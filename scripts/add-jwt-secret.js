@@ -25,7 +25,7 @@ const existing = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
 
 const current = parseEnv(existing).find(([key, value]) => key === 'JWT_SECRET' && value);
 if (current) {
-  console.log(`JWT_SECRET is already set in ${name} — left unchanged.`);
+  console.log(`JWT_SECRET is already set in ${name} - left unchanged.`);
   process.exit(0);
 }
 
@@ -39,10 +39,11 @@ let next;
 if (emptyLine.test(existing)) {
   next = existing.replace(emptyLine, `$1${secret}`);
 } else {
-  const separator = existing && !/\r?\n$/.test(existing) ? eol : '';
-  next = `${existing}${separator}${eol}# App session signing (generated locally by scripts/add-jwt-secret.js)${eol}JWT_SECRET=${secret}${eol}`;
+  // Start on a fresh line, with one blank line before the new entry.
+  const lead = !existing ? '' : /\r?\n$/.test(existing) ? eol : eol + eol;
+  next = `${existing}${lead}# App session signing (generated locally by scripts/add-jwt-secret.js)${eol}JWT_SECRET=${secret}${eol}`;
 }
 fs.writeFileSync(file, next);
 
 console.log(`Added JWT_SECRET to ${name} (value not shown).`);
-console.log('Next: import that file in Vercel → Project → Settings → Environment Variables.');
+console.log('Next: import that file in Vercel -> Project -> Settings -> Environment Variables.');

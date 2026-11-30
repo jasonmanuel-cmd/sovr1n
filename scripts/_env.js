@@ -56,7 +56,7 @@ function loadEnvFiles(root = ROOT) {
         count += 1;
       }
     }
-    loaded.push(`${file} (${count} variables)`);
+    loaded.push(`${file} (${count} variable${count === 1 ? '' : 's'})`);
   }
   return loaded;
 }

@@ -257,6 +257,17 @@ test('add-jwt-secret fills an empty JWT_SECRET line and creates the file when mi
   }
 });
 
+test('setup scripts print plain ASCII (Windows PowerShell mangles anything else when output is piped)', () => {
+  for (const file of ['_env.js', 'db-push.js', 'add-jwt-secret.js', 'verify-wiring.js']) {
+    const code = fs.readFileSync(path.join(ROOT, 'scripts', file), 'utf8')
+      .split('\n')
+      .filter(line => !/^\s*\/\//.test(line)) // comments are never printed
+      .join('\n');
+    const odd = code.match(/[^\x00-\x7F]/g);
+    assert.equal(odd, null, `${file} contains ${odd && [...new Set(odd)].join(' ')}`);
+  }
+});
+
 // ---------------------------------------------------------------
 // AI Gateway client
 // ---------------------------------------------------------------

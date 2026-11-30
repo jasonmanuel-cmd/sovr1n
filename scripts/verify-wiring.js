@@ -170,10 +170,10 @@ async function checkPostgres() {
     if (REQUIRE_REAL) {
       console.log('\nPostgres');
       check('DATABASE_URL is set', false,
-        'not in the environment, .env.local, or .env — run `neon link` or `neon env pull` in this folder first');
+        'not in the environment, .env.local, or .env - run `neon link` or `neon env pull` in this folder first');
       return null;
     }
-    console.log('\nPostgres — DATABASE_URL not set, starting a local embedded Postgres');
+    console.log('\nPostgres - DATABASE_URL not set, starting a local embedded Postgres');
     let embedded;
     try {
       embedded = await startEmbeddedPostgres();
@@ -185,7 +185,7 @@ async function checkPostgres() {
     teardown.push(() => embedded.stop().catch(() => {}));
     process.env.DATABASE_URL = `postgres://verify:verify@localhost:${EMBEDDED_PG_PORT}/sovr1n_verify`;
   } else {
-    console.log(`\nPostgres — real database: ${describeTarget(process.env.DATABASE_URL)}`);
+    console.log(`\nPostgres - real database: ${describeTarget(process.env.DATABASE_URL)}`);
   }
 
   const { Client } = require('pg');
@@ -205,7 +205,7 @@ async function checkPostgres() {
     await admin.connect();
   } catch (err) {
     const hint = err.code === '28P01' || isNetworkError(err)
-      ? ' — check your internet connection, then run `neon env pull` to refresh the connection string'
+      ? ' - check your internet connection, then run `neon env pull` to refresh the connection string'
       : '';
     check('database is reachable', false, `${describeError(err)}${hint}`);
     return null;
@@ -221,7 +221,7 @@ async function checkPostgres() {
      WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`
   );
   const schemaReady = check('schema is in place', rows[0].has_users,
-    rows[0].has_users ? `${rows[0].n} tables` : 'no users table yet — run: node scripts/db-push.js');
+    rows[0].has_users ? `${rows[0].n} tables` : 'no users table yet - run: node scripts/db-push.js');
   if (!schemaReady) return null;
 
   const email = `verify-${Date.now()}@example.com`;
@@ -235,7 +235,7 @@ async function checkPostgres() {
   });
   const registered = check('register writes to Postgres', reg.statusCode === 201,
     reg.statusCode === 500
-      ? 'status 500 — the reason is on the [Register] line above; if it names a missing column or table, run: node scripts/db-push.js'
+      ? 'status 500 - the reason is on the [Register] line above; if it names a missing column or table, run: node scripts/db-push.js'
       : `status ${reg.statusCode}`);
   if (registered) {
     // Leave no test data behind (profiles rows cascade from users).
@@ -277,7 +277,7 @@ async function checkGateway(token) {
     if (REQUIRE_REAL) {
       console.log('\nAI Gateway');
       check('AI Gateway variables are set', false,
-        'NEON_AI_GATEWAY_BASE_URL / NEON_AI_GATEWAY_TOKEN not found — run `neon deploy`, then `neon env pull`');
+        'NEON_AI_GATEWAY_BASE_URL / NEON_AI_GATEWAY_TOKEN not found - run `neon deploy`, then `neon env pull`');
       return;
     }
     const server = await startMockGateway();
@@ -288,7 +288,7 @@ async function checkGateway(token) {
 
   const gateway = require(path.join(ROOT, 'lib', 'ai-gateway.js'));
   const model = gateway.defaultModel();
-  console.log(`\nAI Gateway — ${real ? 'real Neon gateway' : 'local stand-in'} (model ${model})`);
+  console.log(`\nAI Gateway - ${real ? 'real Neon gateway' : 'local stand-in'} (model ${model})`);
 
   // Auth against the gateway contract: GET /v1/models (per the skill). It
   // also reports which models this account can actually call.
@@ -298,7 +298,7 @@ async function checkGateway(token) {
     models = await gateway.listModels();
   } catch (err) {
     problem = err.status === 401
-      ? 'HTTP 401 — the saved token was rejected; run `neon env pull` to refresh it'
+      ? 'HTTP 401 - the saved token was rejected; run `neon env pull` to refresh it'
       : describeError(err);
   }
   const enabled = (models || []).filter(m => m && m.enabled !== false);
@@ -309,7 +309,7 @@ async function checkGateway(token) {
     const blocked = models.find(m => m && m.unavailable_reason) || {};
     const reason = blocked.unavailable_reason || 'no model is enabled';
     const fix = reason === 'paid_plan_required'
-      ? ' — no plan upgrade needed: add a payment card and buy AI Gateway credits'
+      ? ' - no plan upgrade needed: add a payment card and buy AI Gateway credits'
       : '';
     check('gateway has an enabled model', false,
       `${reason}${fix}${blocked.recovery_url ? ` at ${blocked.recovery_url}` : ''}`);
@@ -318,7 +318,7 @@ async function checkGateway(token) {
     const usable = Boolean(wanted && wanted.enabled !== false);
     check(`model ${model} is enabled`, usable, usable ? '' : wanted
       ? `${wanted.unavailable_reason || 'disabled for this account'}`
-      : `not in this branch's catalog — enabled models include ${enabled.slice(0, 6).map(m => m.id).join(', ')}; set AI_MODEL to one of them`);
+      : `not in this branch's catalog - enabled models include ${enabled.slice(0, 6).map(m => m.id).join(', ')}; set AI_MODEL to one of them`);
   }
 
   if (token) {
@@ -334,7 +334,7 @@ async function checkGateway(token) {
       try {
         await gateway.chatComplete({ messages: [{ role: 'user', content: 'Reply with the single word: ok' }] });
       } catch (err) {
-        note = `${err.message}${err.detail ? ` — ${err.detail}` : ''}`;
+        note = `${err.message}${err.detail ? ` - ${err.detail}` : ''}`;
       }
     }
     check('AI describe handler returns a draft', ai.statusCode === 200 && !!draft, note);
@@ -348,7 +348,7 @@ async function checkGateway(token) {
       });
       ok = true;
     } catch (err) {
-      note = `${err.message}${err.detail ? ` — ${err.detail}` : ''}`;
+      note = `${err.message}${err.detail ? ` - ${err.detail}` : ''}`;
     }
     check('AI gateway returns a completion (direct client call)', ok, note);
   }
