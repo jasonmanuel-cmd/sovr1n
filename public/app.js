@@ -152,10 +152,12 @@ const App = {
         }
         case 'create': {
           this.initCreateForm();
+          this.syncAiDraftButtons();
           break;
         }
         case 'post-load': {
           this.initLoadForm();
+          this.syncAiDraftButtons();
           break;
         }
       }
@@ -447,6 +449,24 @@ const App = {
       } catch (err) { Utils.showToast(err.message, 'error'); }
       finally { submit.disabled = false; }
     };
+  },
+
+  // Show the "AI draft" buttons only while the AI service can answer
+  // (GET /api/health?deep=1). A yes is remembered for the visit; a no is
+  // asked again the next time a posting form opens.
+  async syncAiDraftButtons() {
+    if (!this._aiDraftReady) {
+      try {
+        const health = await Utils.api('GET', '/health?deep=1');
+        this._aiDraftReady = !!(health && health.checks && health.checks.aiGateway && health.checks.aiGateway.ok);
+      } catch (_) {
+        this._aiDraftReady = false;
+      }
+    }
+    ['ai-describe-load', 'ai-describe-listing'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.hidden = !this._aiDraftReady;
+    });
   },
 
   // AI writing help for postings (Neon AI Gateway — /api/ai/describe).

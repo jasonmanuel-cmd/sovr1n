@@ -23,6 +23,7 @@
 // ============================================================
 
 const { Pool } = require('pg');
+const { normalizeConnectionString } = require('../lib/db');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -50,7 +51,7 @@ function fail(msg) {
 if (!SUPABASE_URL || !SERVICE_KEY) fail('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
 if (!DATABASE_URL) fail('Set DATABASE_URL (Neon connection string)');
 
-const pool = new Pool({ connectionString: DATABASE_URL });
+const pool = new Pool({ connectionString: normalizeConnectionString(DATABASE_URL) });
 
 // Tagged-template query helper with $n placeholders (same shape as lib/db.js).
 function sql(strings, ...values) {

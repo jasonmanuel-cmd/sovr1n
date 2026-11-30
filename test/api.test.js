@@ -682,8 +682,282 @@ test('AI describe drafts a description through the gateway', async () => {
     assert.match(res.body.description, /oak desk/i);
     assert.equal(called.url, 'https://gateway.example/v1/chat/completions');
     assert.equal(called.opts.headers.Authorization, 'Bearer nt_test');
+    const sent = JSON.parse(called.opts.body);
+    assert.equal(sent.model, 'gpt-5-mini');
+    assert.equal(sent.messages.length, 2);
+    assert.match(sent.messages[1].content, /Title: Oak desk/);
+    assert.ok(!('max_tokens' in sent), 'no output cap: reasoning models need the headroom');
   } finally {
     global.fetch = realFetch;
+    delete process.env.NEON_AI_GATEWAY_BASE_URL;
+    delete process.env.NEON_AI_GATEWAY_TOKEN;
+  }
+});
+
+test('AI describe answers 502 with a friendly message when the gateway refuses', async () => {
+  process.env.NEON_AI_GATEWAY_BASE_URL = 'https://gateway.example';
+  process.env.NEON_AI_GATEWAY_TOKEN = 'nt_test';
+  const realFetch = global.fetch;
+  const realError = console.error;
+  const logged = [];
+  console.error = (...args) => logged.push(args.join(' '));
+  global.fetch = async () => ({
+    ok: false,
+    status: 403,
+    text: async () => '{"error":{"unavailable_reason":"paid_plan_required"}}',
+  });
+  try {
+    const state = defaultState();
+    const handler = loadHandler('api/ai/describe.js', state);
+    const { res } = await call(handler, {
+      method: 'POST', url: '/api/ai/describe',
+      body: { title: 'Oak desk', kind: 'listing' },
+    }, state);
+    assert.equal(res.statusCode, 502);
+    assert.equal(res.body.error, 'AI writing help is unavailable right now.');
+    // The reason reaches the server log, not the visitor.
+    assert.ok(logged.some(line => /403/.test(line) && /paid_plan_required/.test(line)));
+    assert.ok(!JSON.stringify(res.body).includes('paid_plan_required'));
+  } finally {
+    global.fetch = realFetch;
+    console.error = realError;
+    delete process.env.NEON_AI_GATEWAY_BASE_URL;
+    delete process.env.NEON_AI_GATEWAY_TOKEN;
+  }
+});
+
+test('AI describe clamps an over-long draft', async () => {
+  process.env.NEON_AI_GATEWAY_BASE_URL = 'https://gateway.example';
+  process.env.NEON_AI_GATEWAY_TOKEN = 'nt_test';
+  const realFetch = global.fetch;
+  global.fetch = async () => ({
+    ok: true,
+    json: async () => ({ choices: [{ message: { content: 'x'.repeat(5000) } }] }),
+  });
+  try {
+    const state = defaultState();
+    const handler = loadHandler('api/ai/describe.js', state);
+    const { res } = await call(handler, {
+      method: 'POST', url: '/api/ai/describe',
+      body: { title: 'Oak desk', kind: 'listing' },
+    }, state);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.description.length, 1200);
+  } finally {
+    global.fetch = realFetch;
+    delete process.env.NEON_AI_GATEWAY_BASE_URL;
+    delete process.env.NEON_AI_GATEWAY_TOKEN;
+  }
+});
+
+test('AI describe limits drafts per account, whatever the query string', async () => {
+  process.env.NEON_AI_GATEWAY_BASE_URL = 'https://gateway.example';
+  process.env.NEON_AI_GATEWAY_TOKEN = 'nt_test';
+  const realFetch = global.fetch;
+  let gatewayCalls = 0;
+  global.fetch = async () => {
+    gatewayCalls += 1;
+    return { ok: true, json: async () => ({ choices: [{ message: { content: 'A draft.' } }] }) };
+  };
+  try {
+    // A dedicated account, so drafts made by other tests do not count here.
+    const account = { ...USER, id: 'user-ai-limit', email: 'ai-limit@example.com' };
+    const state = defaultState();
+    state.tables.users.push(account);
+    const handler = loadHandler('api/ai/describe.js', state);
+    const statuses = [];
+    for (let i = 0; i < 12; i++) {
+      const { res } = await call(handler, {
+        method: 'POST',
+        // a different address and query string every time: neither may reset the count
+        url: `/api/ai/describe?attempt=${i}`,
+        headers: {
+          authorization: `Bearer ${signSession(account).accessToken}`,
+          'x-forwarded-for': `198.51.100.${i + 1}`,
+        },
+        body: { title: 'Oak desk', kind: 'listing' },
+      }, state);
+      statuses.push(res.statusCode);
+    }
+    assert.deepEqual(statuses.slice(0, 10), Array(10).fill(200));
+    assert.deepEqual(statuses.slice(10), [429, 429]);
+    assert.equal(gatewayCalls, 10, 'refused requests must not reach the gateway');
+  } finally {
+    global.fetch = realFetch;
+    delete process.env.NEON_AI_GATEWAY_BASE_URL;
+    delete process.env.NEON_AI_GATEWAY_TOKEN;
+  }
+});
+
+// ---------------------------------------------------------------
+// Deep health check (GET /api/health?deep=1)
+// ---------------------------------------------------------------
+async function deepHealth({ sql, models, modelsStatus = 200, env = {} }) {
+  const vars = {
+    DATABASE_URL: 'postgres://u:p@db.example/neondb',
+    NEON_AI_GATEWAY_BASE_URL: 'https://gateway.example',
+    NEON_AI_GATEWAY_TOKEN: 'nt_test',
+    AI_MODEL: undefined,
+    ...env,
+  };
+  const saved = {};
+  for (const [k, v] of Object.entries(vars)) {
+    saved[k] = process.env[k];
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  const realFetch = global.fetch;
+  const realError = console.error;
+  console.error = () => {};
+  const seen = { sql: [], fetch: [] };
+  global.fetch = async (url, opts) => {
+    seen.fetch.push({ url, auth: opts.headers.Authorization });
+    if (models instanceof Error) throw models;
+    return {
+      ok: modelsStatus >= 200 && modelsStatus < 300,
+      status: modelsStatus,
+      json: async () => ({ object: 'list', data: models }),
+      text: async () => '{"error":"refused"}',
+    };
+  };
+  try {
+    const handler = loadHandler('api/health.js', defaultState());
+    db.setClient(async (strings, ...values) => {
+      seen.sql.push(strings.join('?').replace(/\s+/g, ' ').trim());
+      return sql(strings, ...values);
+    });
+    const run = () => call(handler, {
+      method: 'GET', url: '/api/health?deep=1', query: { deep: '1' },
+      headers: { 'x-forwarded-for': '203.0.113.77' },
+    });
+    const { res } = await run();
+    return { res, seen, run };
+  } finally {
+    global.fetch = realFetch;
+    console.error = realError;
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+}
+
+test('plain health check does not touch the database or the gateway', async () => {
+  const realFetch = global.fetch;
+  let fetched = 0;
+  global.fetch = async () => { fetched += 1; throw new Error('must not be called'); };
+  try {
+    const handler = loadHandler('api/health.js', defaultState());
+    let queried = 0;
+    db.setClient(async () => { queried += 1; return []; });
+    const { res } = await call(handler, {
+      method: 'GET', url: '/api/health', headers: { 'x-forwarded-for': '203.0.113.70' },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.ok, true);
+    assert.ok(!('checks' in res.body));
+    assert.deepEqual(Object.keys(res.body.env).sort(), ['hasAiGateway', 'hasDatabaseUrl', 'hasJwtSecret']);
+    assert.equal(queried, 0);
+    assert.equal(fetched, 0);
+  } finally {
+    global.fetch = realFetch;
+  }
+});
+
+test('deep health check reports both services healthy', async () => {
+  const { res, seen } = await deepHealth({
+    sql: async () => [{ has_users: true }],
+    models: [{ id: 'gpt-5-mini', enabled: true }, { id: 'claude-haiku-4-5', enabled: true }],
+  });
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.checks, {
+    database: { ok: true },
+    aiGateway: { ok: true, model: 'gpt-5-mini' },
+  });
+  assert.equal(seen.sql.length, 1);
+  assert.match(seen.sql[0], /to_regclass\('public\.users'\)/);
+  assert.deepEqual(seen.fetch, [{ url: 'https://gateway.example/v1/models', auth: 'Bearer nt_test' }]);
+  // Nothing secret in the response.
+  const text = JSON.stringify(res.body);
+  for (const secret of ['nt_test', 'db.example', 'gateway.example', 'u:p@']) {
+    assert.ok(!text.includes(secret), `leaked ${secret}`);
+  }
+});
+
+test('deep health check names what is wrong', async () => {
+  const unpaid = [{
+    id: 'gpt-5-mini', enabled: false, unavailable_reason: 'paid_plan_required',
+    recovery_url: 'https://console.neon.tech/app/org-x/billing',
+  }];
+  let r = await deepHealth({ sql: async () => [{ has_users: false }], models: unpaid });
+  assert.deepEqual(r.res.body.checks, {
+    database: { ok: false, reason: 'schema_missing' },
+    aiGateway: { ok: false, model: 'gpt-5-mini', reason: 'paid_plan_required' },
+  });
+  assert.ok(!JSON.stringify(r.res.body).includes('console.neon.tech'), 'billing link stays out of the public response');
+
+  r = await deepHealth({
+    sql: async () => { throw new Error('connect ETIMEDOUT'); },
+    models: [{ id: 'claude-haiku-4-5', enabled: true }],
+  });
+  assert.deepEqual(r.res.body.checks, {
+    database: { ok: false, reason: 'unreachable' },
+    aiGateway: { ok: false, model: 'gpt-5-mini', reason: 'model_not_in_catalog' },
+  });
+
+  r = await deepHealth({ sql: async () => [{ has_users: true }], models: [], modelsStatus: 401 });
+  assert.deepEqual(r.res.body.checks.aiGateway, { ok: false, model: 'gpt-5-mini', reason: 'token_rejected' });
+
+  r = await deepHealth({ sql: async () => [{ has_users: true }], models: new Error('getaddrinfo ENOTFOUND') });
+  assert.deepEqual(r.res.body.checks.aiGateway, { ok: false, model: 'gpt-5-mini', reason: 'unreachable' });
+
+  r = await deepHealth({
+    sql: async () => [{ has_users: true }],
+    models: [{ id: 'claude-haiku-4-5', enabled: true }],
+    env: { AI_MODEL: 'claude-haiku-4-5' },
+  });
+  assert.deepEqual(r.res.body.checks.aiGateway, { ok: true, model: 'claude-haiku-4-5' });
+
+  r = await deepHealth({
+    sql: async () => [{ has_users: true }],
+    models: [],
+    env: { DATABASE_URL: undefined, NEON_AI_GATEWAY_TOKEN: undefined },
+  });
+  assert.deepEqual(r.res.body.checks, {
+    database: { ok: false, reason: 'not_configured' },
+    aiGateway: { ok: false, reason: 'not_configured' },
+  });
+  assert.equal(r.seen.sql.length, 0);
+  assert.equal(r.seen.fetch.length, 0);
+});
+
+test('deep health check remembers its answer instead of re-probing on every request', async () => {
+  process.env.DATABASE_URL = 'postgres://u:p@db.example/neondb';
+  process.env.NEON_AI_GATEWAY_BASE_URL = 'https://gateway.example';
+  process.env.NEON_AI_GATEWAY_TOKEN = 'nt_test';
+  const realFetch = global.fetch;
+  let fetched = 0;
+  let queried = 0;
+  global.fetch = async () => {
+    fetched += 1;
+    return { ok: true, status: 200, json: async () => ({ data: [{ id: 'gpt-5-mini', enabled: true }] }) };
+  };
+  try {
+    const handler = loadHandler('api/health.js', defaultState());
+    db.setClient(async () => { queried += 1; return [{ has_users: true }]; });
+    for (let i = 0; i < 5; i++) {
+      const { res } = await call(handler, {
+        method: 'GET', url: `/api/health?deep=1&n=${i}`, query: { deep: '1' },
+        headers: { 'x-forwarded-for': '203.0.113.78' },
+      });
+      assert.equal(res.body.checks.database.ok, true);
+      assert.equal(res.body.checks.aiGateway.ok, true);
+    }
+    assert.equal(queried, 1);
+    assert.equal(fetched, 1);
+  } finally {
+    global.fetch = realFetch;
+    delete process.env.DATABASE_URL;
     delete process.env.NEON_AI_GATEWAY_BASE_URL;
     delete process.env.NEON_AI_GATEWAY_TOKEN;
   }

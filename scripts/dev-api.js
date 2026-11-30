@@ -78,7 +78,11 @@ const server = http.createServer(async (req, res) => {
   const q = Object.fromEntries(url.searchParams.entries());
   console.log(`[dev-api] ${method} ${req.url}`);
 
-  if (path === '/api/health') return json(res, 200, { ok: true, mock: true, env: { hasDatabaseUrl: true, hasJwtSecret: true, hasAiGateway: true } });
+  if (path === '/api/health') {
+    const body = { ok: true, mock: true, env: { hasDatabaseUrl: true, hasJwtSecret: true, hasAiGateway: true } };
+    if (q.deep === '1') body.checks = { database: { ok: true }, aiGateway: { ok: true, model: 'mock' } };
+    return json(res, 200, body);
+  }
 
   if (path === '/api/ai/describe' && method === 'POST') {
     const body = await readBody(req);

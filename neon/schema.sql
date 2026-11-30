@@ -1,7 +1,7 @@
 -- ============================================================
 -- SOVR1N — NEON DATABASE SCHEMA
--- Run this once in the Neon SQL Editor (or psql) to create the
--- full schema on a fresh Neon project.
+-- Apply it with `node scripts/db-push.js` (or paste it into the Neon
+-- SQL Editor). Every statement is safe to re-run.
 --
 -- Ported from the Supabase schema (supabase/schema.sql + the v2
 -- and beta-signup migrations) with these deliberate changes:
@@ -36,6 +36,10 @@ CREATE TABLE IF NOT EXISTS public.users (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Columns added after the first version of this file. CREATE TABLE IF NOT
+-- EXISTS leaves an existing table untouched, so add them explicitly here.
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS business_name TEXT;
 
 -- 2. PROFILES (rich identity layer on top of users)
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -430,20 +434,31 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+-- Safe to re-run: each trigger is created only when it is missing.
 DO $$
-DECLARE t TEXT;
+DECLARE
+  t TEXT;
+  rel REGCLASS;
 BEGIN
   FOREACH t IN ARRAY ARRAY[
     'users', 'profiles', 'listings', 'service_providers',
     'loads', 'driver_profiles', 'driver_verification',
     'orders', 'contracts'
   ] LOOP
+    rel := format('public.%I', t)::regclass;
+
+    -- An earlier draft of this file named the trigger set_<table>; drop that
+    -- one so a table never ends up with two copies.
+    IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = rel AND tgname = 'set_' || t) THEN
+      EXECUTE format('DROP TRIGGER %I ON public.%I', 'set_' || t, t);
+    END IF;
+
     IF NOT EXISTS (
-      SELECT 1 FROM pg_trigger WHERE tgname = 'set_' || t || '_updated_at'
+      SELECT 1 FROM pg_trigger WHERE tgrelid = rel AND tgname = 'set_' || t || '_updated_at'
     ) THEN
       EXECUTE format(
-        'CREATE TRIGGER set_%I BEFORE UPDATE ON public.%I FOR EACH ROW EXECUTE FUNCTION update_updated_at()',
-        t, t
+        'CREATE TRIGGER %I BEFORE UPDATE ON public.%I FOR EACH ROW EXECUTE FUNCTION update_updated_at()',
+        'set_' || t || '_updated_at', t
       );
     END IF;
   END LOOP;
