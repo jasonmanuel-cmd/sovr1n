@@ -1,7 +1,7 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, notFound, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit } = require('../../lib/security');
+const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
@@ -10,20 +10,12 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('listings')
-        .select('*, users(full_name, avatar_url)')
-        .eq('id', id)
-        .single();
+      const rows = await query`SELECT * FROM listings WHERE id = ${id}`;
+      if (!rows[0]) return notFound(res, 'Listing not found');
 
-      if (error || !data) return notFound(res, 'Listing not found');
-
-      await supabaseAdmin
-        .from('listings')
-        .update({ views: data.views + 1 })
-        .eq('id', id);
-
-      return res.status(200).json({ listing: data });
+      await query`UPDATE listings SET views = views + 1 WHERE id = ${id}`;
+      const [listing] = await attachUsers([{ ...rows[0], views: (rows[0].views || 0) + 1 }], 'user_id');
+      return res.status(200).json({ listing });
     } catch (err) {
       return serverError(res, err.message);
     }
@@ -36,34 +28,23 @@ module.exports = async function handler(req, res) {
     const { title, description, tags, price, photos, category, is_active } = req.body;
 
     try {
-      const { data: existing } = await supabaseAdmin
-        .from('listings')
-        .select('user_id')
-        .eq('id', id)
-        .single();
+      const existing = await query`SELECT user_id FROM listings WHERE id = ${id}`;
+      if (!existing[0]) return notFound(res, 'Listing not found');
+      if (existing[0].user_id !== user.id) return res.status(403).json({ error: 'Not your listing' });
 
-      if (!existing) return notFound(res, 'Listing not found');
-      if (existing.user_id !== user.id) return res.status(403).json({ error: 'Not your listing' });
-
-      const updates = {};
-      if (title !== undefined) updates.title = title;
-      if (description !== undefined) updates.description = description;
-      if (tags !== undefined) updates.tags = tags;
-      if (price !== undefined) updates.price = price;
-      if (photos !== undefined) updates.photos = photos;
-      if (category !== undefined) updates.category = category;
-      if (is_active !== undefined) updates.is_active = is_active;
-
-      const { data, error } = await supabaseAdmin
-        .from('listings')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) return serverError(res, error.message);
-
-      return res.status(200).json({ listing: data });
+      const rows = await query`
+        UPDATE listings SET
+          title = COALESCE(${title !== undefined ? sanitizeText(title, 120) : null}, title),
+          description = COALESCE(${description !== undefined ? sanitizeText(description, 2000) : null}, description),
+          tags = COALESCE(${Array.isArray(tags) ? tags.map(t => sanitizeText(t, 40)).filter(Boolean) : null}, tags),
+          price = COALESCE(${price !== undefined && Number.isFinite(Number(price)) ? Number(price) : null}, price),
+          photos = COALESCE(${Array.isArray(photos) ? photos.filter(p => typeof p === 'string').slice(0, 8) : null}, photos),
+          category = COALESCE(${category !== undefined ? sanitizeText(category, 60) : null}, category),
+          is_active = COALESCE(${typeof is_active === 'boolean' ? is_active : null}, is_active)
+        WHERE id = ${id}
+        RETURNING *
+      `;
+      return res.status(200).json({ listing: rows[0] });
     } catch (err) {
       return serverError(res, err.message);
     }
@@ -74,22 +55,11 @@ module.exports = async function handler(req, res) {
     if (!user) return;
 
     try {
-      const { data: existing } = await supabaseAdmin
-        .from('listings')
-        .select('user_id')
-        .eq('id', id)
-        .single();
+      const existing = await query`SELECT user_id FROM listings WHERE id = ${id}`;
+      if (!existing[0]) return notFound(res, 'Listing not found');
+      if (existing[0].user_id !== user.id) return res.status(403).json({ error: 'Not your listing' });
 
-      if (!existing) return notFound(res, 'Listing not found');
-      if (existing.user_id !== user.id) return res.status(403).json({ error: 'Not your listing' });
-
-      const { error } = await supabaseAdmin
-        .from('listings')
-        .update({ is_active: false })
-        .eq('id', id);
-
-      if (error) return serverError(res, error.message);
-
+      await query`UPDATE listings SET is_active = FALSE WHERE id = ${id}`;
       return res.status(200).json({ message: 'Listing deleted' });
     } catch (err) {
       return serverError(res, err.message);

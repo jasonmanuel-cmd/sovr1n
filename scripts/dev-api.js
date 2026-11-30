@@ -3,7 +3,7 @@
 //
 // Vite proxies /api to this server while developing (see
 // astro.config.mjs). It is never used in production: Vercel
-// deploys the real handlers in /api/ backed by Supabase.
+// deploys the real handlers in /api/ backed by Neon Postgres.
 //
 // Start it with:  npm run dev:api
 // ============================================================
@@ -78,7 +78,7 @@ const server = http.createServer(async (req, res) => {
   const q = Object.fromEntries(url.searchParams.entries());
   console.log(`[dev-api] ${method} ${req.url}`);
 
-  if (path === '/api/health') return json(res, 200, { ok: true, mock: true, env: { hasSupabaseUrl: true, hasSupabaseAnonKey: true, hasServiceRoleKey: true } });
+  if (path === '/api/health') return json(res, 200, { ok: true, mock: true, env: { hasDatabaseUrl: true, hasJwtSecret: true } });
 
   if (path === '/api/auth/register' && method === 'POST') {
     const body = await readBody(req);

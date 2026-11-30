@@ -1,4 +1,4 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError, created } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
@@ -34,13 +34,11 @@ module.exports = async function handler(req, res) {
 
   try {
     // Check if already signed up
-    const { data: existing } = await supabaseAdmin
-      .from('beta_signups')
-      .select('id')
-      .eq('email', email)
-      .single();
+    const existingRows = await query`
+      SELECT id FROM beta_signups WHERE email = ${email}
+    `;
 
-    if (existing) {
+    if (existingRows.length) {
       return res.status(200).json({
         success: true,
         message: 'You are already signed up for beta testing!',
@@ -49,23 +47,15 @@ module.exports = async function handler(req, res) {
     }
 
     // Insert new signup
-    const { data, error } = await supabaseAdmin
-      .from('beta_signups')
-      .insert({
-        name,
-        email,
-        phone,
-        role,
-        problem,
-        frequency,
-        areas: areas.join(','),
-        status: 'pending',
-        signed_up_at: new Date().toISOString()
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
+    const rows = await query`
+      INSERT INTO beta_signups (name, email, phone, role, problem, frequency, areas, status, signed_up_at)
+      VALUES (
+        ${name}, ${email}, ${phone}, ${role}, ${problem}, ${frequency},
+        ${areas.join(',')}, 'pending', ${new Date().toISOString()}
+      )
+      RETURNING *
+    `;
+    const data = rows[0];
 
     // Send confirmation email.
     // /api/email/send is currently a stub: it logs the message and returns

@@ -1,70 +1,76 @@
-const { createClient } = require('@supabase/supabase-js');
+const { query } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
-const { badRequest, forbidden, notFound, serverError } = require('../../lib/errors');
+const { badRequest, notFound, serverError } = require('../../lib/errors');
 const { applyCors } = require('../../lib/cors');
+const { applySecurityHeaders, rateLimit } = require('../../lib/security');
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_ANON_KEY
-);
+async function decorateOrder(row) {
+  const [listingRows, buyerRows, sellerRows] = await Promise.all([
+    row.listing_id ? query`SELECT id, title, vertical, price_rate FROM listings WHERE id = ${row.listing_id}` : [],
+    query`SELECT id, full_name FROM users WHERE id = ${row.buyer_id}`,
+    query`SELECT id, full_name FROM users WHERE id = ${row.seller_id}`,
+  ]);
+  return {
+    id: row.id,
+    status: row.status,
+    has_reviewed: row.has_reviewed,
+    created_at: row.created_at,
+    listing: listingRows[0] || null,
+    buyer: buyerRows[0] || null,
+    seller: sellerRows[0] || null,
+  };
+}
 
-const VALID_TRANSITIONS = {
-  requesting:  ['in_progress', 'cancelled'],
-  in_progress: ['completed', 'cancelled'],
-  completed:   [],
-  cancelled:   [],
-};
+module.exports = async function handler(req, res) {
+  applySecurityHeaders(res);
+  applyCors(req, res);
+  if (!rateLimit(req, res, { limit: 60 })) return;
+  const { id } = req.query;
 
-module.exports = async (req, res) => {
-  if (!applyCors(req, res, { methods: 'GET, PUT, OPTIONS' })) return;
+  if (req.method !== 'GET') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
   const user = await requireAuth(req, res);
   if (!user) return;
 
+  try {
+    const rows = await query`SELECT * FROM orders WHERE id = ${id}`;
+    const order = rows[0];
+    if (!order) return notFound(res, 'Order not found');
+    if (order.buyer_id !== user.id && order.seller_id !== user.id) {
+      return res.status(403).json({ error: 'Not authorized to view this order' });
+    }
+    return res.status(200).json({ order: await decorateOrder(order) });
+  } catch (err) {
+    return serverError(res, err.message);
+  }
+};
+
+// POST and PATCH share the transition logic in index.js
+module.exports.applyTransition = async function (req, res) {
+  const { transitionStatus } = require('./index');
+  const user = await requireAuth(req, res);
+  if (!user) return;
   const { id } = req.query;
+  const { action } = req.body || {};
 
-  const { data: order, error: fetchErr } = await supabase
-    .from('orders')
-    .select('*')
-    .eq('id', id)
-    .single();
-
-  if (fetchErr || !order) return notFound(res, 'Order not found');
-  if (order.buyer_id !== user.id && order.seller_id !== user.id) {
-    return forbidden(res, 'Not a participant in this order');
-  }
-
-  if (req.method === 'GET') {
-    return res.status(200).json({ order });
-  }
-
-  if (req.method === 'PUT') {
-    const { status } = req.body || {};
-    if (!status) return badRequest(res, 'status is required');
-
-    const allowed = VALID_TRANSITIONS[order.status] || [];
-    if (!allowed.includes(status)) {
-      return badRequest(res, `Cannot transition from '${order.status}' to '${status}'`);
+  try {
+    const rows = await query`SELECT * FROM orders WHERE id = ${id}`;
+    const order = rows[0];
+    if (!order) return notFound(res, 'Order not found');
+    if (order.buyer_id !== user.id && order.seller_id !== user.id) {
+      return res.status(403).json({ error: 'Not authorized to modify this order' });
     }
 
-    // Only the seller can accept (move to in_progress); either party can cancel
-    if (status === 'in_progress' && order.seller_id !== user.id) {
-      return forbidden(res, 'Only the seller can accept an order');
-    }
-    if (status === 'completed' && order.seller_id !== user.id) {
-      return forbidden(res, 'Only the seller can mark an order completed');
-    }
+    const outcome = transitionStatus(order, user, action);
+    if (outcome.error) return badRequest(res, outcome.error);
 
-    const { data: updated, error: updateErr } = await supabase
-      .from('orders')
-      .update({ status })
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (updateErr) return serverError(res, updateErr.message);
-    return res.status(200).json({ order: updated });
+    const updated = await query`
+      UPDATE orders SET status = ${outcome.status} WHERE id = ${id} RETURNING *
+    `;
+    return res.status(200).json({ order: await decorateOrder(updated[0]) });
+  } catch (err) {
+    return serverError(res, err.message);
   }
-
-  return res.status(405).json({ error: 'Method not allowed' });
 };

@@ -1,81 +1,271 @@
-'use strict';
-
-const { test, beforeEach, afterEach } = require('node:test');
-const assert = require('node:assert/strict');
+// ============================================================
+// API tests — Neon-era. Handlers run against an in-memory fake
+// that understands the parameterised SQL shapes the handlers use
+// (INSERT/UPDATE/DELETE/SELECT with simple WHERE clauses). Auth
+// is real: actual scrypt password hashing + real JWTs, verified
+// against the seeded fake users table.
+// ============================================================
+const test = require('node:test');
+const assert = require('node:assert');
 const path = require('node:path');
 
+process.env.JWT_SECRET = 'test-secret';
+process.env.ADMIN_SECRET = 'test-admin-secret';
+
 const ROOT = path.join(__dirname, '..');
+const db = require(path.join(ROOT, 'lib', 'db.js'));
+const { signSession } = require(path.join(ROOT, 'lib', 'auth.js'));
+const { hashPassword } = require(path.join(ROOT, 'lib', 'passwords.js'));
 
-process.env.SUPABASE_URL = 'https://example.supabase.co';
-process.env.SUPABASE_ANON_KEY = 'anon-test-key';
-process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test-key';
+// ---------------------------------------------------------------
+// In-memory SQL fake
+// ---------------------------------------------------------------
+let idCounter = 0;
+function nextId() {
+  idCounter += 1;
+  return `row-${idCounter}`;
+}
 
-const ADMIN_LIB = path.join(ROOT, 'lib', 'supabase-admin.js');
-const BASE_LIB = path.join(ROOT, 'lib', 'supabase.js');
+function norm(strings, values) {
+  let sql = '';
+  strings.forEach((s, i) => {
+    sql += s;
+    if (i < values.length) sql += `$${i + 1}`;
+  });
+  return sql.replace(/\s+/g, ' ').trim().toLowerCase();
+}
 
-function chain(result) {
-  const c = {
-    then(resolve) {
-      return Promise.resolve(result).then(resolve);
-    },
-  };
-  for (const op of [
-    'select', 'eq', 'order', 'range', 'single', 'limit',
-    'insert', 'update', 'delete', 'ilike', 'or', 'overlaps', 'contains',
-  ]) {
-    c[op] = () => c;
+function looseEq(a, b) {
+  if (a === b) return true;
+  if (a == null || b == null) return false;
+  return String(a) === String(b);
+}
+
+function ilikeMatch(value, pattern) {
+  const rx = new RegExp(
+    '^' + String(pattern).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$',
+    'i'
+  );
+  return rx.test(String(value ?? ''));
+}
+
+function splitDeep(text, sepWord) {
+  const parts = [];
+  let depth = 0;
+  let buf = '';
+  const lower = text.toLowerCase();
+  const sep = sepWord === ',' ? ',' : ` ${sepWord} `;
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (depth === 0 && lower.startsWith(sep, i)) {
+      parts.push(buf);
+      buf = '';
+      i += sep.length;
+      continue;
+    }
+    buf += ch;
+    i++;
   }
-  return c;
+  if (buf) parts.push(buf);
+  return parts.map(p => p.trim()).filter(Boolean);
 }
 
-function makeClient(state) {
-  return {
-    from() {
-      return chain(state.queryResult);
-    },
-    auth: {
-      admin: {
-        createUser: async () => state.createUserResult,
-        getUser: async () => state.getUserResult,
-      },
-      signInWithPassword: async () => state.signInResult,
-      signOut: async () => state.signOutResult || { error: null },
-      getUser: async () => state.getUserResult,
-    },
+function evalAtom(atom, row, values) {
+  const a = atom.trim().toLowerCase();
+  let m;
+  if ((m = a.match(/^\$(\d+) is null$/))) return values[Number(m[1]) - 1] == null;
+  if ((m = a.match(/^\$(\d+) = ''$/))) return values[Number(m[1]) - 1] === '';
+  if ((m = a.match(/^\$(\d+)$/))) return values[Number(m[1]) - 1] === true;
+  if ((m = a.match(/^(\w+) = \$(\d+)$/))) return looseEq(row[m[1]], values[Number(m[2]) - 1]);
+  if ((m = a.match(/^(\w+) = any\(\$(\d+)\)$/))) {
+    const list = values[Number(m[2]) - 1];
+    return Array.isArray(list) && list.some(v => looseEq(v, row[m[1]]));
+  }
+  if ((m = a.match(/^(\w+) ilike \$(\d+)$/))) return ilikeMatch(row[m[1]], values[Number(m[2]) - 1]);
+  if ((m = a.match(/^(\w+) = (true|false)$/))) return row[m[1]] === (m[2] === 'true');
+  if ((m = a.match(/^exists \(select 1 from unnest\((\w+)\) as (\w+) where \2 ilike \$(\d+)\)$/))) {
+    const tags = row[m[1]];
+    return Array.isArray(tags) && tags.some(t => ilikeMatch(t, values[Number(m[3]) - 1]));
+  }
+  throw new Error(`fakeSql: cannot evaluate atom "${atom}"`);
+}
+
+function evalGroup(group, row, values) {
+  let text = group.trim();
+  while (text.startsWith('(') && text.endsWith(')')) text = text.slice(1, -1);
+  const ors = splitDeep(text, 'or');
+  return ors.some(part => {
+    const ands = splitDeep(part, 'and');
+    return ands.every(atom => evalAtom(atom, row, values));
+  });
+}
+
+function evalWhere(where, row, values) {
+  if (!where) return true;
+  return splitDeep(where, 'and').every(g => evalGroup(g, row, values));
+}
+
+function table(state, name) {
+  if (!state.tables[name]) state.tables[name] = [];
+  return state.tables[name];
+}
+
+function applyReturning(rows, returning) {
+  if (!returning || returning.trim() === '*') return rows;
+  return rows;
+}
+
+function parseInsertValue(slot, values) {
+  const s = slot.trim();
+  let m;
+  if ((m = s.match(/^\$(\d+)$/))) return values[Number(m[1]) - 1];
+  if ((m = s.match(/^'([^']*)'$/))) return m[1];
+  if (s === 'true') return true;
+  if (s === 'false') return false;
+  if (s === 'null') return null;
+  if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+  throw new Error(`fakeSql: cannot parse insert value "${slot}"`);
+}
+
+function fakeSql(state) {
+  return async (strings, ...values) => {
+    if (state.failNext) {
+      const err = state.failNext;
+      state.failNext = null;
+      throw err;
+    }
+    if (state.results && state.results.length) {
+      return state.results.shift();
+    }
+
+    let sql = norm(strings, values);
+    // Strip ordering/pagination tails — the fake ignores them.
+    sql = sql.replace(/ limit \$\d+( offset \$\d+)?$/, '');
+    sql = sql.replace(/ offset \$\d+$/, '');
+    sql = sql.replace(/ order by [\w ,.]+$/, '');
+
+    // INSERT
+    let m = sql.match(/^insert into (\w+) \(([^)]+)\) values \(([^)]+)\)( returning .*)?$/);
+    if (m) {
+      const cols = m[2].split(',').map(c => c.trim());
+      const slots = splitDeep(m[3], ',');
+      const row = { id: nextId(), created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+      cols.forEach((col, i) => {
+        row[col] = parseInsertValue(slots[i], values);
+      });
+      table(state, m[1]).push(row);
+      return [{ ...row }];
+    }
+
+    // SELECT count(*)
+    m = sql.match(/^select count\(\*\)::int as count from (\w+)(?: where (.*?))?$/);
+    if (m) {
+      const rows = table(state, m[1]).filter(r => evalWhere(m[2], r, values));
+      return [{ count: rows.length }];
+    }
+
+    // SELECT
+    m = sql.match(/^select (.*?) from (\w+)(?: where (.*?))?$/);
+    if (m) {
+      const rows = table(state, m[2]).filter(r => evalWhere(m[3], r, values));
+      return rows.map(r => ({ ...r }));
+    }
+
+    // UPDATE
+    m = sql.match(/^update (\w+) set (.*?)(?: where (.*?))?( returning .*)?$/);
+    if (m) {
+      const assignments = splitDeep(m[2], ',');
+      const rows = table(state, m[1]).filter(r => evalWhere(m[3], r, values));
+      for (const row of rows) {
+        for (const assign of assignments) {
+          let a;
+          if ((a = assign.match(/^(\w+) = coalesce\(\$(\d+), \w+\)$/))) {
+            const v = values[Number(a[2]) - 1];
+            if (v != null) row[a[1]] = v;
+          } else if ((a = assign.match(/^(\w+) = \$(\d+)$/))) {
+            row[a[1]] = values[Number(a[2]) - 1];
+          } else if ((a = assign.match(/^(\w+) = (\w+) \+ 1$/))) {
+            row[a[1]] = (row[a[1]] || 0) + 1;
+          } else if ((a = assign.match(/^(\w+) = (true|false)$/))) {
+            row[a[1]] = a[2] === 'true';
+          } else if ((a = assign.match(/^(\w+) = '([^']*)'$/))) {
+            row[a[1]] = a[2];
+          } else if ((a = assign.match(/^(\w+) = (-?\d+(\.\d+)?)$/))) {
+            row[a[1]] = Number(a[2]);
+          } else if ((a = assign.match(/^(\w+) = null$/))) {
+            row[a[1]] = null;
+          } else {
+            throw new Error(`fakeSql: cannot evaluate assignment "${assign}"`);
+          }
+        }
+        row.updated_at = new Date().toISOString();
+      }
+      return applyReturning(rows.map(r => ({ ...r })), m[4]);
+    }
+
+    // DELETE
+    m = sql.match(/^delete from (\w+)(?: where (.*?))?$/);
+    if (m) {
+      const keep = [];
+      const removed = [];
+      for (const row of table(state, m[1])) {
+        (evalWhere(m[2], row, values) ? removed : keep).push(row);
+      }
+      state.tables[m[1]] = keep;
+      return [];
+    }
+
+    throw new Error(`fakeSql: cannot parse SQL: ${sql}`);
   };
 }
 
-const USER = { id: 'user-1', email: 'driver@example.com', user_metadata: { full_name: 'Ada Driver' } };
+// ---------------------------------------------------------------
+// Harness
+// ---------------------------------------------------------------
+const USER = {
+  id: 'user-1',
+  email: 'driver@example.com',
+  full_name: 'Ada Driver',
+  city: 'Bakersfield',
+  avatar_url: null,
+  roles: ['customer'],
+  is_verified: false,
+};
 
 function defaultState() {
   return {
-    queryResult: { data: [], error: null, count: 0 },
-    createUserResult: { data: { user: { id: 'user-9', email: 'new@example.com' } }, error: null },
-    getUserResult: { data: { user: USER }, error: null },
-    signInResult: {
-      data: {
-        user: USER,
-        session: {
-          access_token: 'token',
-          refresh_token: 'refresh',
-          expires_in: 3600,
+    tables: {
+      users: [{ ...USER }],
+      listings: [
+        { id: 'listing-1', user_id: 'user-1', title: 'Sofa', city: 'Bakersfield', type: 'market', category: 'furniture', is_active: true, views: 3, tags: ['furniture'], created_at: new Date().toISOString() },
+      ],
+      loads: [
+        {
+          id: 'load-1', poster_id: 'user-1', title: 'Sofa', city: 'Bakersfield',
+          pickup_address: 'A', dropoff_address: 'B', cargo_tier: 'large',
+          offered_price: 40, status: 'open', views: 0,
+          created_at: new Date().toISOString(),
         },
-      },
-      error: null,
+      ],
+      service_providers: [
+        { id: 'provider-1', user_id: 'user-1', city: 'Bakersfield', business_name: 'Ada Moves', category: 'moving', is_active: true, rating_avg: 0, created_at: new Date().toISOString() },
+      ],
+      profiles: [],
+      beta_signups: [],
+      search_log: [],
+      orders: [],
+      reviews: [],
     },
-    signOutResult: { error: null },
+    failNext: null,
+    results: [],
   };
 }
 
 function loadHandler(relPath, state) {
-  for (const lib of [ADMIN_LIB, BASE_LIB, path.join(ROOT, 'lib', 'auth.js')]) {
-    delete require.cache[require.resolve(lib)];
-  }
-  const adminMod = require(ADMIN_LIB);
-  const baseMod = require(BASE_LIB);
-  adminMod.supabaseAdmin = makeClient(state);
-  baseMod.supabase = makeClient(state);
-
+  db.setClient(fakeSql(state));
   const abs = path.join(ROOT, relPath);
   delete require.cache[require.resolve(abs)];
   return require(abs);
@@ -84,7 +274,7 @@ function loadHandler(relPath, state) {
 function mockReq(overrides = {}) {
   return {
     method: 'GET',
-    headers: { authorization: 'Bearer test-token' },
+    headers: { authorization: `Bearer ${signSession(USER).accessToken}` },
     query: {},
     body: {},
     socket: { remoteAddress: '127.0.0.1' },
@@ -125,34 +315,33 @@ async function call(handler, reqOverrides = {}, state = defaultState()) {
 // ---------------------------------------------------------------
 test('every API route the frontend calls responds with a real status (no 404)', async (t) => {
   const routes = [
-    ['api/health.js', 'GET', '/api/health'],
-    ['api/auth/login.js', 'POST', '/api/auth/login'],
-    ['api/auth/register.js', 'POST', '/api/auth/register'],
-    ['api/auth/logout.js', 'POST', '/api/auth/logout'],
-    ['api/auth/profile.js', 'GET', '/api/auth/profile'],
-    ['api/auth/profile.js', 'PUT', '/api/auth/profile'],
-    ['api/loads/index.js', 'GET', '/api/loads?city=Bakersfield&status=open&limit=20'],
-    ['api/loads/index.js', 'POST', '/api/loads'],
-    ['api/loads/[id].js', 'GET', '/api/loads/load-1'],
-    ['api/loads/[id].js', 'PUT', '/api/loads/load-1'],
-    ['api/loads/[id].js', 'DELETE', '/api/loads/load-1'],
-    ['api/listings/index.js', 'GET', '/api/listings?city=Bakersfield&limit=50'],
-    ['api/listings/index.js', 'POST', '/api/listings'],
-    ['api/listings/[id].js', 'GET', '/api/listings/listing-1'],
-    ['api/listings/[id].js', 'PUT', '/api/listings/listing-1'],
-    ['api/listings/[id].js', 'DELETE', '/api/listings/listing-1'],
-    ['api/listings/search.js', 'GET', '/api/listings/search?q=sofa&city=Bakersfield'],
-    ['api/providers/index.js', 'GET', '/api/providers?city=Bakersfield&limit=20'],
-    ['api/providers/index.js', 'POST', '/api/providers'],
-    ['api/providers/[id].js', 'GET', '/api/providers/provider-1'],
+    ['api/health.js', 'GET', '/api/health', {}],
+    ['api/auth/login.js', 'POST', '/api/auth/login', {}],
+    ['api/auth/register.js', 'POST', '/api/auth/register', {}],
+    ['api/auth/logout.js', 'POST', '/api/auth/logout', {}],
+    ['api/auth/profile.js', 'GET', '/api/auth/profile', {}],
+    ['api/auth/profile.js', 'PUT', '/api/auth/profile', {}],
+    ['api/loads/index.js', 'GET', '/api/loads?city=Bakersfield&status=open&limit=20', {}],
+    ['api/loads/index.js', 'POST', '/api/loads', {}],
+    ['api/loads/[id].js', 'GET', '/api/loads/load-1', { id: 'load-1' }],
+    ['api/loads/[id].js', 'PUT', '/api/loads/load-1', { id: 'load-1' }],
+    ['api/loads/[id].js', 'DELETE', '/api/loads/load-1', { id: 'load-1' }],
+    ['api/listings/index.js', 'GET', '/api/listings?city=Bakersfield&limit=50', {}],
+    ['api/listings/index.js', 'POST', '/api/listings', {}],
+    ['api/listings/[id].js', 'GET', '/api/listings/listing-1', { id: 'listing-1' }],
+    ['api/listings/[id].js', 'PUT', '/api/listings/listing-1', { id: 'listing-1' }],
+    ['api/listings/[id].js', 'DELETE', '/api/listings/listing-1', { id: 'listing-1' }],
+    ['api/listings/search.js', 'GET', '/api/listings/search?q=sofa&city=Bakersfield', { q: 'sofa', city: 'Bakersfield' }],
+    ['api/providers/index.js', 'GET', '/api/providers?city=Bakersfield&limit=20', {}],
+    ['api/providers/index.js', 'POST', '/api/providers', {}],
+    ['api/providers/[id].js', 'GET', '/api/providers/provider-1', { id: 'provider-1' }],
   ];
 
-  for (const [file, method, url] of routes) {
+  for (const [file, method, url, query] of routes) {
     await t.test(`${method} ${file}`, async () => {
       const state = defaultState();
-      state.queryResult = { data: [], error: null, count: 0 };
       const handler = loadHandler(file, state);
-      const { res } = await call(handler, { method, url, query: { id: 'load-1' } });
+      const { res } = await call(handler, { method, url, query }, state);
       assert.ok(res.statusCode >= 200 && res.statusCode < 500, `${file} returned ${res.statusCode}`);
       assert.notEqual(res.statusCode, 404, `${file} must not 404`);
       assert.ok(res.body && typeof res.body === 'object', `${file} should return JSON`);
@@ -161,54 +350,49 @@ test('every API route the frontend calls responds with a real status (no 404)', 
 });
 
 // ---------------------------------------------------------------
-// Registration duplicate-check bug
+// Registration
 // ---------------------------------------------------------------
 test('register returns 409 (not 500) when the email is already registered', async () => {
   const state = defaultState();
-  // Exact format Supabase emits for an existing email
-  state.createUserResult = {
-    data: null,
-    error: {
-      code: 'user_already_exists',
-      message: 'A user with this email address has already been registered',
-    },
-  };
+  state.failNext = Object.assign(
+    new Error('duplicate key value violates unique constraint "users_email_key"'),
+    { code: '23505' }
+  );
   const handler = loadHandler('api/auth/register.js', state);
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/auth/register',
     body: { email: 'taken@example.com', password: 'secret123', fullName: 'Taken User' },
-  });
+  }, state);
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.error, 'Email already registered');
 });
 
 test('register also detects duplicate even without the error code', async () => {
   const state = defaultState();
-  state.createUserResult = {
-    data: null,
-    error: { code: '', message: 'User already registered' },
-  };
+  state.failNext = new Error('User already registered');
   const handler = loadHandler('api/auth/register.js', state);
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/auth/register',
     body: { email: 'taken2@example.com', password: 'secret123', fullName: 'Taken Two' },
-  });
+  }, state);
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.error, 'Email already registered');
 });
 
-test('register accepts a new, non-duplicate user', async () => {
+test('register accepts a new, non-duplicate user and logs them in', async () => {
   const state = defaultState();
   const handler = loadHandler('api/auth/register.js', state);
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/auth/register',
     body: { email: 'new@example.com', password: 'secret123', fullName: 'New User', city: 'Bakersfield' },
-  });
+  }, state);
   assert.equal(res.statusCode, 201);
   assert.equal(res.body.user.email, 'new@example.com');
+  assert.ok(state.tables.users.some(u => u.email === 'new@example.com'));
+  assert.ok(state.tables.profiles.some(p => p.id === res.body.user.id));
 });
 
 test('register rejects invalid input with 400 instead of crashing', async () => {
@@ -221,17 +405,47 @@ test('register rejects invalid input with 400 instead of crashing', async () => 
   assert.equal(res.statusCode, 400);
 });
 
+test('full auth round-trip: register, login with real password, hit profile with JWT', async () => {
+  const state = defaultState();
+  const register = loadHandler('api/auth/register.js', state);
+  const regRes = await call(register, {
+    method: 'POST',
+    url: '/api/auth/register',
+    body: { email: 'roundtrip@example.com', password: 'secret123', fullName: 'Round Trip' },
+  }, state);
+  assert.equal(regRes.res.statusCode, 201);
+
+  const login = loadHandler('api/auth/login.js', state);
+  const loginRes = await call(login, {
+    method: 'POST',
+    url: '/api/auth/login',
+    body: { email: 'roundtrip@example.com', password: 'secret123' },
+  }, state);
+  assert.equal(loginRes.res.statusCode, 200);
+  assert.equal(loginRes.res.body.user.email, 'roundtrip@example.com');
+  assert.ok(loginRes.res.body.session.accessToken);
+
+  const profile = loadHandler('api/auth/profile.js', state);
+  const profRes = await call(profile, {
+    method: 'GET',
+    url: '/api/auth/profile',
+    headers: { authorization: `Bearer ${loginRes.res.body.session.accessToken}` },
+  }, state);
+  assert.equal(profRes.res.statusCode, 200);
+  assert.equal(profRes.res.body.profile.fullName, 'Round Trip');
+});
+
 // ---------------------------------------------------------------
 // Clean error handling + sanitized server errors
 // ---------------------------------------------------------------
 test('server errors are sanitized - raw internals never reach the client', async () => {
   const state = defaultState();
-  state.queryResult = { data: null, error: { message: 'SECRET_INTERNAL_DB_DETAIL', code: 'PGRST999' } };
+  state.failNext = new Error('SECRET_INTERNAL_DB_DETAIL');
   const handler = loadHandler('api/loads/index.js', state);
   const { res } = await call(handler, {
     method: 'GET',
     url: '/api/loads?city=Bakersfield&limit=20',
-  });
+  }, state);
   assert.equal(res.statusCode, 500);
   assert.equal(res.body.error, 'Something went wrong. Please try again.');
   assert.ok(!JSON.stringify(res.body).includes('SECRET_INTERNAL_DB_DETAIL'));
@@ -239,26 +453,25 @@ test('server errors are sanitized - raw internals never reach the client', async
 
 test('login failure returns a generic message, not the raw provider error', async () => {
   const state = defaultState();
-  state.signInResult = { data: null, error: { message: 'Invalid login credentials', code: 'invalid_credentials' } };
   const handler = loadHandler('api/auth/login.js', state);
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/auth/login',
-    body: { email: 'a@b.com', password: 'wrong' },
-  });
+    body: { email: 'driver@example.com', password: 'wrong-password' },
+  }, state);
   assert.equal(res.statusCode, 401);
   assert.equal(res.body.error, 'Invalid email or password');
 });
 
 test('unauthorized requests get a clean 401 (no crash)', async () => {
   const state = defaultState();
-  state.getUserResult = { data: { user: null }, error: { message: 'JWT expired' } };
   const handler = loadHandler('api/loads/index.js', state);
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/loads',
+    headers: { authorization: 'Bearer expired-or-garbage' },
     body: { title: 'x', pickupAddress: 'a', dropoffAddress: 'b', cargoTier: 'small', offeredPrice: 10 },
-  });
+  }, state);
   assert.equal(res.statusCode, 401);
 });
 
@@ -267,45 +480,30 @@ test('unauthorized requests get a clean 401 (no crash)', async () => {
 // ---------------------------------------------------------------
 test('loads GET returns open loads for the board', async () => {
   const state = defaultState();
-  state.queryResult = {
-    data: [
-      {
-        id: 'load-1', title: 'Sofa', pickup_address: 'A', dropoff_address: 'B',
-        cargo_tier: 'large', offered_price: 40, status: 'open', created_at: new Date().toISOString(),
-        users: { full_name: 'Poster' },
-      },
-    ],
-    error: null,
-    count: 1,
-  };
   const handler = loadHandler('api/loads/index.js', state);
   const { res } = await call(handler, {
     method: 'GET',
     url: '/api/loads?city=Bakersfield&status=open',
     query: { city: 'Bakersfield', status: 'open' },
-  });
+  }, state);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.total, 1);
   assert.equal(res.body.loads[0].title, 'Sofa');
+  assert.equal(res.body.loads[0].users.full_name, 'Ada Driver');
 });
 
 test('loads POST persists a real load and returns it', async () => {
   const state = defaultState();
-  state.queryResult = {
-    data: {
-      id: 'load-2', poster_id: 'user-1', title: 'Desk', pickup_address: 'A',
-      dropoff_address: 'B', cargo_tier: 'medium', offered_price: 25, status: 'open',
-    },
-    error: null,
-  };
   const handler = loadHandler('api/loads/index.js', state);
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/loads',
     body: { title: 'Desk', pickupAddress: 'A', dropoffAddress: 'B', cargoTier: 'medium', offeredPrice: 25 },
-  });
+  }, state);
   assert.equal(res.statusCode, 201);
-  assert.equal(res.body.load.id, 'load-2');
+  assert.equal(res.body.load.title, 'Desk');
+  assert.equal(res.body.load.poster_id, 'user-1');
+  assert.ok(state.tables.loads.some(l => l.title === 'Desk'));
 });
 
 test('loads POST validates required fields cleanly', async () => {
@@ -320,42 +518,36 @@ test('loads POST validates required fields cleanly', async () => {
 
 test('only the load poster can cancel/delete, and it soft-cancels', async () => {
   const state = defaultState();
-  // Poster owns the load
-  state.queryResult = { data: { poster_id: 'user-1', status: 'open' }, error: null };
   const handler = loadHandler('api/loads/[id].js', state);
-  const owned = await call(handler, { method: 'DELETE', url: '/api/loads/load-1', query: { id: 'load-1' } });
+  const owned = await call(handler, { method: 'DELETE', url: '/api/loads/load-1', query: { id: 'load-1' } }, state);
   assert.equal(owned.res.statusCode, 200);
+  assert.equal(state.tables.loads.find(l => l.id === 'load-1').status, 'cancelled');
 
-  // A different user gets 403
-  state.queryResult = { data: { poster_id: 'someone-else', status: 'open' }, error: null };
+  state.tables.loads.push({ id: 'load-2', poster_id: 'someone-else', title: 'X', status: 'open' });
   const handler2 = loadHandler('api/loads/[id].js', state);
-  const denied = await call(handler2, { method: 'DELETE', url: '/api/loads/load-1', query: { id: 'load-1' } });
+  const denied = await call(handler2, { method: 'DELETE', url: '/api/loads/load-2', query: { id: 'load-2' } }, state);
   assert.equal(denied.res.statusCode, 403);
 });
 
 test('load detail returns full detail fields for drivers', async () => {
   const state = defaultState();
-  state.queryResult = {
-    data: {
-      id: 'load-1', title: 'Fridge', pickup_address: 'Pickup Ave', dropoff_address: 'Drop St',
-      description: 'Fridge in box', cargo_tier: 'heavy', weight_kg: 80, dimensions: '1x1x2',
-      offered_price: 60, status: 'open', created_at: new Date().toISOString(),
-      users: { full_name: 'Poster Person', city: 'Bakersfield', avatar_url: null },
-    },
-    error: null,
-  };
+  state.tables.loads = [{
+    id: 'load-1', poster_id: 'user-1', title: 'Fridge', pickup_address: 'Pickup Ave', dropoff_address: 'Drop St',
+    description: 'Fridge in box', cargo_tier: 'heavy', weight_kg: 80, dimensions: '1x1x2',
+    offered_price: 60, status: 'open', created_at: new Date().toISOString(),
+  }];
   const handler = loadHandler('api/loads/[id].js', state);
   const { res } = await call(handler, {
     method: 'GET',
     url: '/api/loads/load-1',
     query: { id: 'load-1' },
-  });
+  }, state);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.load.pickup_address, 'Pickup Ave');
   assert.equal(res.body.load.dropoff_address, 'Drop St');
   assert.equal(res.body.load.offered_price, 60);
   assert.equal(res.body.load.status, 'open');
-  assert.equal(res.body.load.users.full_name, 'Poster Person');
+  assert.equal(res.body.load.users.full_name, 'Ada Driver');
 });
 
 // ---------------------------------------------------------------
@@ -363,15 +555,15 @@ test('load detail returns full detail fields for drivers', async () => {
 // ---------------------------------------------------------------
 test('profile PUT persists roles (RLS regression - no 500)', async () => {
   const state = defaultState();
-  state.queryResult = { data: { id: 'user-1', full_name: 'Ada', roles: ['customer'] }, error: null };
   const handler = loadHandler('api/auth/profile.js', state);
   const { res } = await call(handler, {
     method: 'PUT',
     url: '/api/auth/profile',
     body: { addRole: 'driver' },
-  });
+  }, state);
   assert.equal(res.statusCode, 200);
   assert.ok(Array.isArray(res.body.roles));
+  assert.ok(res.body.roles.includes('driver'));
 });
 
 test('security headers are applied on API responses', async () => {
@@ -399,6 +591,18 @@ test('rate limiting is active and returns 429 on excess', async () => {
 test('unsupported methods return 405, not a crash', async () => {
   const state = defaultState();
   const handler = loadHandler('api/loads/index.js', state);
-  const { res } = await call(handler, { method: 'PATCH', url: '/api/loads' });
+  const { res } = await call(handler, { method: 'PATCH', url: '/api/loads' }, state);
   assert.equal(res.statusCode, 405);
+});
+
+// ---------------------------------------------------------------
+// Password hashing
+// ---------------------------------------------------------------
+test('password hashing round-trips and rejects tampering', () => {
+  const hash = hashPassword('secret123');
+  const { verifyPassword } = require(path.join(ROOT, 'lib', 'passwords.js'));
+  assert.ok(verifyPassword('secret123', hash));
+  assert.ok(!verifyPassword('wrong', hash));
+  assert.ok(!verifyPassword('secret123', 'garbage'));
+  assert.notEqual(hash, hashPassword('secret123')); // fresh salt every time
 });

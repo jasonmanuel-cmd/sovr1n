@@ -1,40 +1,38 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit } = require('../../lib/security');
+const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
-  if (!rateLimit(req, res, { limit: req.method === 'POST' ? 15 : 120 })) return;
+  if (!rateLimit(req, res, { limit: req.method === 'GET' ? 120 : 30 })) return;
 
   if (req.method === 'GET') {
-    const { city, type, category } = req.query;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-    const offset = (page - 1) * limit;
+    const { city, type, category, status } = req.query;
+    const limit = Math.min(parseInt(req.query.limit, 10) || 50, 100);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
 
     try {
-      let query = supabaseAdmin
-        .from('listings')
-        .select('*, users(full_name, avatar_url)', { count: 'exact' })
-        .eq('is_active', true)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
-
-      if (city) query = query.eq('city', city);
-      if (type) query = query.eq('type', type);
-      if (category) query = query.eq('category', category);
-
-      const { data, error, count } = await query;
-
-      if (error) return serverError(res, error.message);
-
-      return res.status(200).json({
-        listings: data,
-        total: count,
-        page: parseInt(page),
-        limit: parseInt(limit),
-      });
+      const rows = await query`
+        SELECT * FROM listings
+        WHERE is_active = TRUE
+          AND (${sanitizeText(city, 100) || null} IS NULL OR city = ${sanitizeText(city, 100)})
+          AND (${sanitizeText(type, 20) || null} IS NULL OR type = ${sanitizeText(type, 20)})
+          AND (${sanitizeText(category, 60) || null} IS NULL OR category = ${sanitizeText(category, 60)})
+          AND (${sanitizeText(status, 20) || null} IS NULL OR status = ${sanitizeText(status, 20)})
+        ORDER BY created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      const countRows = await query`
+        SELECT count(*)::int AS count FROM listings
+        WHERE is_active = TRUE
+          AND (${sanitizeText(city, 100) || null} IS NULL OR city = ${sanitizeText(city, 100)})
+          AND (${sanitizeText(type, 20) || null} IS NULL OR type = ${sanitizeText(type, 20)})
+          AND (${sanitizeText(category, 60) || null} IS NULL OR category = ${sanitizeText(category, 60)})
+          AND (${sanitizeText(status, 20) || null} IS NULL OR status = ${sanitizeText(status, 20)})
+      `;
+      const listings = await attachUsers(rows, 'user_id');
+      return res.status(200).json({ listings, total: countRows[0]?.count ?? listings.length, page: Math.floor(offset / limit) + 1, limit });
     } catch (err) {
       return serverError(res, err.message);
     }
@@ -44,36 +42,27 @@ module.exports = async function handler(req, res) {
     const user = await requireAuth(req, res);
     if (!user) return;
 
-    const { title, description, type, tags, price, photos, category, city } = req.body;
-
-    if (!title || !type) {
-      return badRequest(res, 'Title and type are required');
-    }
-
-    if (!['market', 'service'].includes(type)) {
-      return badRequest(res, 'Type must be market or service');
-    }
+    const { title, description, tags, price, photos, category, type } = req.body;
+    if (!title || !category || !type) return badRequest(res, 'title, category, and type are required');
+    if (!['market', 'service'].includes(type)) return badRequest(res, 'type must be market or service');
 
     try {
-      const { data, error } = await supabaseAdmin
-        .from('listings')
-        .insert({
-          user_id: user.id,
-          city: city || 'Bakersfield',
-          type,
-          title,
-          description: description || '',
-          tags: tags || [],
-          price: price || null,
-          photos: photos || [],
-          category: category || null,
-        })
-        .select()
-        .single();
-
-      if (error) return serverError(res, error.message);
-
-      return res.status(201).json({ listing: data });
+      const rows = await query`
+        INSERT INTO listings (user_id, city, type, title, description, tags, price, photos, category)
+        VALUES (
+          ${user.id},
+          ${user.city || 'Bakersfield'},
+          ${type},
+          ${sanitizeText(title, 120)},
+          ${sanitizeText(description, 2000)},
+          ${Array.isArray(tags) ? tags.map(t => sanitizeText(t, 40)).filter(Boolean) : []},
+          ${Number(price) || null},
+          ${Array.isArray(photos) ? photos.filter(p => typeof p === 'string').slice(0, 8) : []},
+          ${sanitizeText(category, 60)}
+        )
+        RETURNING *
+      `;
+      return res.status(201).json({ listing: rows[0] });
     } catch (err) {
       return serverError(res, err.message);
     }

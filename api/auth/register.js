@@ -1,4 +1,5 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query } = require('../../lib/db');
+const { hashPassword } = require('../../lib/passwords');
 const { badRequest, conflict, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
 
@@ -19,28 +20,29 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { data, error } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: fullName, phone, city },
-    });
-    if (error) {
-      const code = String(error.code || '');
-      const message = String(error.message || '');
-      const isDuplicate =
-        code === 'user_already_exists' ||
-        /already (been )?(registered|exists)/i.test(message) ||
-        /duplicate/i.test(message) ||
-        /email.*(already|taken)/i.test(message);
-      if (isDuplicate) return conflict(res, 'Email already registered');
-      console.error('[Register] Auth error:', error);
-      return serverError(res);
-    }
+    const passwordHash = hashPassword(password);
+    const rows = await query`
+      INSERT INTO users (email, password_hash, full_name, phone, city)
+      VALUES (${email}, ${passwordHash}, ${fullName}, ${phone}, ${city})
+      RETURNING id, email
+    `;
+    const user = rows[0];
+
+    // Mirror the old Supabase signup trigger: keep a profiles row in sync.
+    await query`
+      INSERT INTO profiles (id, display_name, user_type)
+      VALUES (${user.id}, ${fullName}, 'individual')
+    `;
+
     return res.status(201).json({
-      user: { id: data.user.id, email: data.user.email, fullName, city },
+      user: { id: user.id, email: user.email, fullName, city },
     });
   } catch (error) {
+    // Unique violation on users.email
+    const isDuplicate =
+      error?.code === '23505' ||
+      /duplicate|unique|already registered/i.test(String(error?.message || ''));
+    if (isDuplicate) return conflict(res, 'Email already registered');
     console.error('[Register] Server error:', error);
     return serverError(res);
   }

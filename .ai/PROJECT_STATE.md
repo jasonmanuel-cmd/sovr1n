@@ -148,3 +148,42 @@ Complete the beta pipeline:
 1. Get Supabase anon key + service role key → set in Vercel → update app/config.js
 2. Verify sovr1n.com domain in Resend (requires DNS access from domain registrant)
 3. Set Stripe keys in Vercel when ready for payments
+
+## Status 2026-11-30 (2): Supabase → Neon migration (fresh start)
+
+Branch arena/a15539cf-sovr1n. The site now runs on Neon Postgres with
+first-party email/password + JWT auth. Supabase is fully removed from the
+runtime (the paused project + 402-blocked org billing is no longer in the
+critical path).
+
+What changed:
+- `neon/schema.sql` — complete schema (run once in the Neon SQL Editor).
+  Ported from supabase/schema.sql + migrations, with fixes for tables/columns
+  the API code always expected but the old schema never had (driver_verification,
+  contracts, load_status_history, loads.driver_id/contract_id, users.email +
+  password_hash). No RLS: authorization lives in the API layer (requireAuth +
+  ownership checks). `npm run db:push` applies it via psql.
+- `lib/db.js` — parameterised SQL via @neondatabase/serverless `neon()`.
+  `lib/passwords.js` — scrypt hashing. `lib/auth.js` — HS256 JWTs (jsonwebtoken),
+  7-day sessions, user resolved from users table per request.
+- All 16 API handlers rewritten to SQL (auth/login+register+profile, listings,
+  search, loads, update-status, providers, orders, reviews, contracts/generate,
+  driver/verify, beta/signup+testers, health). Response shapes unchanged —
+  the frontend needed zero changes.
+- `test/api.test.js` reworked around an in-memory SQL fake + real
+  password/JWT round-trip. 47 tests pass (was 45).
+- Env vars: `DATABASE_URL` + `JWT_SECRET` (set in Vercel dashboard; secrets
+  never in chat). /api/health reports hasDatabaseUrl/hasJwtSecret.
+- `scripts/import-supabase-data.js` — optional later import of old Supabase
+  data (beta signups, listings, users, …) once org billing allows reads.
+  Imported users get unusable passwords (no Supabase auth carry-over).
+
+USER-ONLY steps to go live on Neon:
+1. Create a project at neon.tech
+2. Run neon/schema.sql in its SQL Editor
+3. In Vercel → Project → Settings → Environment Variables: add DATABASE_URL
+   (Neon connection string) and JWT_SECRET (long random string) for
+   Production + Preview, then redeploy.
+
+Verification here is limited to tests + build (sandbox cannot reach neon.tech);
+final check = a Vercel preview deploy once the env vars exist.

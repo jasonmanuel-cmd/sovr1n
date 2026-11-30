@@ -1,4 +1,4 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
@@ -264,24 +264,18 @@ module.exports = async function handler(req, res) {
     const contractId = contractText.match(/Contract ID:\s+(\S+)/)?.[1] || 'UNKNOWN';
 
     // Store contract in database
-    const { data, error } = await supabaseAdmin
-      .from('contracts')
-      .insert({
-        contract_id: contractId,
-        buyer_id: req.body.buyerId,
-        driver_id: req.body.driverId,
-        load_id: req.body.loadId || null,
-        buyer_data: contractData,
-        agreed_price: agreedPrice,
-        platform_fee: agreedPrice * 0.10,
-        driver_earnings: agreedPrice * 0.90,
-        status: 'pending',
-        contract_text: contractText
-      })
-      .select('id, contract_id, status, created_at')
-      .single();
-
-    if (error) throw error;
+    const rows = await query`
+      INSERT INTO contracts (
+        contract_id, buyer_id, driver_id, load_id, buyer_data,
+        agreed_price, platform_fee, driver_earnings, status, contract_text
+      ) VALUES (
+        ${contractId}, ${req.body.buyerId}, ${req.body.driverId}, ${req.body.loadId || null},
+        ${JSON.stringify(contractData)}, ${agreedPrice}, ${agreedPrice * 0.10},
+        ${agreedPrice * 0.90}, 'pending', ${contractText}
+      )
+      RETURNING id, contract_id, status, created_at
+    `;
+    const data = rows[0];
 
     return res.status(201).json({
       success: true,

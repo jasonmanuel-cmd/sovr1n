@@ -7,9 +7,8 @@ module.exports = async function handler(req, res) {
   res.status(200).json({
     ok: true,
     env: {
-      hasSupabaseUrl: !!process.env.SUPABASE_URL,
-      hasSupabaseAnonKey: !!process.env.SUPABASE_ANON_KEY,
-      hasServiceRoleKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+      hasDatabaseUrl: !!process.env.DATABASE_URL,
+      hasJwtSecret: !!process.env.JWT_SECRET,
     },
   });
 };

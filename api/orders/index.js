@@ -1,60 +1,84 @@
-const { createClient } = require('@supabase/supabase-js');
+const { query } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applyCors } = require('../../lib/cors');
+const { applySecurityHeaders, rateLimit } = require('../../lib/security');
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_ANON_KEY
-);
+async function decorateOrders(rows) {
+  if (!rows.length) return [];
+  const listingIds = [...new Set(rows.map(o => o.listing_id).filter(Boolean))];
+  const userIds = [...new Set(rows.flatMap(o => [o.buyer_id, o.seller_id]).filter(Boolean))];
 
-module.exports = async (req, res) => {
-  if (!applyCors(req, res, { methods: 'GET, POST, OPTIONS' })) return;
+  const [listings, users] = await Promise.all([
+    listingIds.length
+      ? query`SELECT id, title, vertical, price_rate FROM listings WHERE id = ANY(${listingIds})`
+      : [],
+    userIds.length
+      ? query`SELECT id, full_name FROM users WHERE id = ANY(${userIds})`
+      : [],
+  ]);
+  const listingById = new Map(listings.map(l => [l.id, l]));
+  const userById = new Map(users.map(u => [u.id, u]));
+
+  return rows.map(o => ({
+    id: o.id,
+    status: o.status,
+    has_reviewed: o.has_reviewed,
+    created_at: o.created_at,
+    listing: o.listing_id ? listingById.get(o.listing_id) || null : null,
+    buyer: userById.get(o.buyer_id) || null,
+    seller: userById.get(o.seller_id) || null,
+  }));
+}
+
+module.exports = async function handler(req, res) {
+  applySecurityHeaders(res);
+  applyCors(req, res);
+  if (!rateLimit(req, res, { limit: 60 })) return;
+
+  if (req.method !== 'GET') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
   const user = await requireAuth(req, res);
   if (!user) return;
 
-  if (req.method === 'GET') {
-    const { status } = req.query;
-
-    let query = supabase
-      .from('orders')
-      .select(`
-        id, status, has_reviewed, created_at,
-        listing:listing_id ( id, title, vertical, price ),
-        buyer:buyer_id ( id, full_name ),
-        seller:seller_id ( id, full_name )
-      `)
-      .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (status) query = query.eq('status', status);
-
-    const { data, error } = await query;
-    if (error) return serverError(res, error.message);
-    return res.status(200).json({ orders: data || [] });
+  try {
+    const rows = await query`
+      SELECT * FROM orders
+      WHERE buyer_id = ${user.id} OR seller_id = ${user.id}
+      ORDER BY created_at DESC
+    `;
+    const orders = await decorateOrders(rows);
+    return res.status(200).json({ orders });
+  } catch (err) {
+    return serverError(res, err.message);
   }
-
-  if (req.method === 'POST') {
-    const { listing_id, seller_id } = req.body || {};
-    if (!seller_id) return badRequest(res, 'seller_id is required');
-    if (seller_id === user.id) return badRequest(res, 'Cannot place an order on your own listing');
-
-    const { data, error } = await supabase
-      .from('orders')
-      .insert({
-        buyer_id: user.id,
-        seller_id,
-        listing_id: listing_id || null,
-        status: 'requesting',
-      })
-      .select()
-      .single();
-
-    if (error) return serverError(res, error.message);
-    return res.status(201).json({ order: data });
-  }
-
-  return res.status(405).json({ error: 'Method not allowed' });
 };
+
+// Shared transition rules for POST and PATCH (kept identical to the
+// original state machine).
+function transitionStatus(order, user, action) {
+  const isSeller = user.id === order.seller_id;
+
+  if (action === 'accept') {
+    if (order.status !== 'requesting') return { error: 'Order is not awaiting acceptance' };
+    if (!isSeller) return { error: 'Only the seller can accept an order' };
+    return { status: 'in_progress' };
+  }
+
+  if (action === 'complete') {
+    if (order.status !== 'in_progress') return { error: 'Order is not in progress' };
+    if (!isSeller) return { error: 'Only the seller can mark an order complete' };
+    return { status: 'completed' };
+  }
+
+  if (action === 'cancel') {
+    if (['completed', 'cancelled'].includes(order.status)) return { error: 'Order is already closed' };
+    return { status: 'cancelled' };
+  }
+
+  return { error: 'Unknown action' };
+}
+
+module.exports.transitionStatus = transitionStatus;

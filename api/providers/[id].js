@@ -1,4 +1,4 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query, attachUsers } = require('../../lib/db');
 const { notFound, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit } = require('../../lib/security');
 
@@ -13,15 +13,10 @@ module.exports = async function handler(req, res) {
   const { id } = req.query;
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from('service_providers')
-      .select('*, users(full_name, avatar_url, city)')
-      .eq('id', id)
-      .single();
-
-    if (error || !data) return notFound(res, 'Provider not found');
-
-    return res.status(200).json({ provider: data });
+    const rows = await query`SELECT * FROM service_providers WHERE id = ${id}`;
+    if (!rows[0]) return notFound(res, 'Provider not found');
+    const [provider] = await attachUsers(rows, 'user_id');
+    return res.status(200).json({ provider });
   } catch (err) {
     return serverError(res, err.message);
   }

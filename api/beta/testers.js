@@ -1,4 +1,4 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query } = require('../../lib/db');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit } = require('../../lib/security');
 const { requireAdmin } = require('../../lib/admin-auth');
@@ -16,12 +16,9 @@ module.exports = async function handler(req, res) {
   // GET /api/beta/testers - list all testers
   if (req.method === 'GET') {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('beta_signups')
-        .select('*')
-        .order('signed_up_at', { ascending: false });
-
-      if (error) throw error;
+      const data = await query`
+        SELECT * FROM beta_signups ORDER BY signed_up_at DESC
+      `;
 
       return res.status(200).json({
         success: true,
@@ -44,23 +41,18 @@ module.exports = async function handler(req, res) {
         return badRequest(res, 'Tester ID required');
       }
 
-      const updateData = {};
-      if (status) updateData.status = status;
-      if (notes) updateData.notes = notes;
-      updateData.updated_at = new Date().toISOString();
-
-      const { data, error } = await supabaseAdmin
-        .from('beta_signups')
-        .update(updateData)
-        .eq('id', testerId)
-        .select()
-        .single();
-
-      if (error) throw error;
+      const rows = await query`
+        UPDATE beta_signups SET
+          status = COALESCE(${status || null}, status),
+          notes = COALESCE(${notes !== undefined ? notes : null}, notes),
+          updated_at = ${new Date().toISOString()}
+        WHERE id = ${testerId}
+        RETURNING *
+      `;
 
       return res.status(200).json({
         success: true,
-        tester: data,
+        tester: rows[0],
         message: 'Tester updated'
       });
     } catch (error) {
@@ -78,12 +70,7 @@ module.exports = async function handler(req, res) {
         return badRequest(res, 'Tester ID required');
       }
 
-      const { error } = await supabaseAdmin
-        .from('beta_signups')
-        .delete()
-        .eq('id', testerId);
-
-      if (error) throw error;
+      await query`DELETE FROM beta_signups WHERE id = ${testerId}`;
 
       return res.status(200).json({
         success: true,

@@ -10,13 +10,14 @@
     "preview": "astro preview",
     "test": "node --test \"test/*.test.js\"",
     "deploy": "vercel --prod",
-    "db:push": "supabase db push"
+    "db:push": "psql \"$DATABASE_URL\" -f neon/schema.sql"
   },
   "dependencies": {
     "@astrojs/vercel": "^11.0.22",
-    "@supabase/supabase-js": "^2.119.2",
+    "@neondatabase/serverless": "^1.2.2",
     "@vercel/speed-insights": "^2.1.0",
     "astro": "^7.4.13",
+    "jsonwebtoken": "^9.0.3",
     "stripe": "^23.2.0"
   },
   "devDependencies": {
