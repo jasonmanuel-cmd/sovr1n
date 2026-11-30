@@ -89,9 +89,11 @@
         .mesh-bg {
             position: fixed; inset: 0; z-index: 0; pointer-events: none;
             background:
-                radial-gradient(800px 500px at 8% -5%, rgba(74, 158, 255, 0.09), transparent 60%),
-                radial-gradient(700px 480px at 92% 12%, rgba(26, 92, 176, 0.06), transparent 58%),
-                radial-gradient(600px 420px at 78% 88%, rgba(138, 180, 212, 0.04), transparent 55%);
+                radial-gradient(900px 600px at 50% -12%, rgba(74, 158, 255, 0.10), transparent 62%),
+                radial-gradient(800px 500px at 8% -5%, rgba(74, 158, 255, 0.07), transparent 60%),
+                radial-gradient(700px 480px at 92% 12%, rgba(26, 92, 176, 0.07), transparent 58%),
+                radial-gradient(600px 420px at 78% 88%, rgba(138, 180, 212, 0.05), transparent 55%),
+                linear-gradient(180deg, transparent 0%, rgba(10, 10, 15, 0.35) 100%);
         }
 
         .font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
@@ -99,21 +101,23 @@
         .btn-primary {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
             padding: 12px 24px; border: none; border-radius: var(--rad-md);
-            background: linear-gradient(135deg, var(--warm), var(--warm-dim));
+            background: linear-gradient(160deg, #5aa8ff, var(--warm) 45%, var(--warm-dim));
             color: #f0f4ff; font-family: var(--font-body); font-size: 14px; font-weight: 600;
             cursor: pointer; transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
-            box-shadow: 0 4px 16px rgba(74, 158, 255, 0.3); letter-spacing: 0.01em;
+            box-shadow: 0 4px 16px rgba(74, 158, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            letter-spacing: 0.01em;
         }
-        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(74, 158, 255, 0.45); filter: brightness(1.08); }
-        .btn-primary:active { transform: translateY(0); filter: brightness(0.95); }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(74, 158, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22); filter: brightness(1.06); }
+        .btn-primary:active { transform: translateY(0); filter: brightness(0.96); }
 
         .btn-secondary {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
             padding: 12px 24px; border: 1px solid var(--border); border-radius: var(--rad-md);
-            background: var(--surface-2); color: var(--cream); font-family: var(--font-body); font-size: 14px; font-weight: 500;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+            color: var(--cream); font-family: var(--font-body); font-size: 14px; font-weight: 500;
             cursor: pointer; transition: all var(--transition);
         }
-        .btn-secondary:hover { border-color: var(--border-hover); background: var(--surface-3); transform: translateY(-1px); }
+        .btn-secondary:hover { border-color: var(--border-hover); background: var(--surface-3); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
 
         .btn-ghost {
             display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -133,42 +137,90 @@
             padding: 0 20px 40px;
         }
         .marketplace-hero {
-            text-align: center; padding: clamp(14px, 5vw, 44px) 0 24px;
+            text-align: center; padding: clamp(18px, 6vw, 52px) 0 26px;
         }
         .marketplace-hero img {
-            display: block; height: clamp(56px, 12vw, 88px); width: auto; max-width: 100%;
-            margin: 0 auto 14px; border-radius: var(--rad-md); filter: drop-shadow(0 0 28px rgba(74, 158, 255, 0.35));
+            display: block; height: clamp(58px, 12vw, 92px); width: auto; max-width: 100%;
+            margin: 0 auto 18px; border-radius: var(--rad-md);
+            filter: drop-shadow(0 10px 32px rgba(74, 158, 255, 0.28));
         }
+        .hero-overline {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 14px; margin-bottom: 16px;
+            border: 1px solid var(--border); border-radius: var(--rad-pill);
+            background: rgba(255, 255, 255, 0.02);
+            font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+            color: var(--teal);
+        }
+        .hero-overline .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--warm); box-shadow: 0 0 8px var(--warm); }
         .marketplace-hero h1 {
-            font: 700 clamp(24px, 5vw, 38px)/1.15 var(--font-display);
-            text-wrap: balance;
+            font: 600 clamp(26px, 5.4vw, 42px)/1.12 var(--font-display);
+            letter-spacing: -0.025em; text-wrap: balance;
+        }
+        .marketplace-hero h1 .accent {
+            background: linear-gradient(115deg, var(--cream) 15%, var(--warm) 55%, var(--teal) 95%);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent; color: transparent;
         }
         .marketplace-hero p {
-            max-width: 36ch; margin: 10px auto 0; color: var(--muted);
+            max-width: 42ch; margin: 14px auto 0; color: var(--muted); font-size: 15px; line-height: 1.7;
         }
         .beta-invitation {
-            margin: 0 0 22px; padding: 16px; display: flex; align-items: center;
-            justify-content: space-between; gap: 12px; flex-wrap: wrap;
-            border: 1px solid var(--border); border-radius: var(--rad-lg);
-            background: linear-gradient(150deg, var(--warm-glow), var(--surface-1));
+            margin: 0 0 26px; padding: 18px 20px; display: flex; align-items: center;
+            justify-content: space-between; gap: 16px; flex-wrap: wrap;
+            border: 1px solid rgba(74, 158, 255, 0.22); border-radius: var(--rad-lg);
+            background:
+                linear-gradient(150deg, rgba(74, 158, 255, 0.10), rgba(74, 158, 255, 0.02) 55%),
+                var(--surface-1);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+        .beta-copy { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .beta-icon {
+            width: 42px; height: 42px; flex: none; border-radius: var(--rad-md);
+            display: grid; place-items: center; color: var(--warm);
+            background: rgba(74, 158, 255, 0.12); border: 1px solid rgba(74, 158, 255, 0.28);
         }
         .beta-invitation h2 { font: 600 17px/1.3 var(--font-display); }
-        .beta-invitation p { margin-top: 4px; color: var(--muted); font-size: 13px; }
+        .beta-invitation p { margin-top: 3px; color: var(--muted); font-size: 13px; }
         .beta-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .beta-actions a { text-decoration: none; }
-        .marketplace-roles { display: grid; gap: 12px; margin-bottom: 24px; }
+        .marketplace-roles { display: grid; gap: 12px; margin-bottom: 28px; }
         .marketplace-role {
-            padding: 14px; background: var(--surface-1);
-            border: 1px solid var(--border); border-radius: var(--rad-md);
+            padding: 18px 16px 16px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 40%), var(--surface-1);
+            border: 1px solid var(--border); border-radius: var(--rad-lg);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
         }
-        .marketplace-role h2 { font: 600 17px/1.3 var(--font-display); margin-bottom: 10px; }
+        .marketplace-role h2 {
+            font: 600 15px/1.3 var(--font-display); margin-bottom: 12px; color: var(--cream);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .marketplace-role h2::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, var(--border), transparent);
+        }
         .role-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
         .role-actions button {
-            display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            min-height: 48px; padding: 10px; text-align: left; font: 600 14px var(--font-display);
-            color: var(--cream);
+            display: flex; align-items: center; gap: 10px;
+            min-height: 54px; padding: 10px 12px; text-align: left; color: var(--cream);
+            transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
         }
-        .role-actions svg { flex: 0 0 20px; }
+        .role-actions button:hover {
+            transform: translateY(-1px); border-color: rgba(74, 158, 255, 0.35);
+            box-shadow: var(--shadow-md), 0 0 20px rgba(74, 158, 255, 0.06);
+        }
+        .role-icon {
+            width: 36px; height: 36px; flex: none; border-radius: var(--rad-sm);
+            display: grid; place-items: center;
+            background: rgba(74, 158, 255, 0.10); border: 1px solid rgba(74, 158, 255, 0.22);
+            color: var(--warm);
+        }
+        .role-icon.teal { background: rgba(138, 180, 212, 0.10); border-color: rgba(138, 180, 212, 0.24); color: var(--teal); }
+        .role-label { flex: 1; min-width: 0; }
+        .role-label strong { display: block; font: 600 14px/1.3 var(--font-display); }
+        .role-label span { display: block; font-size: 11px; color: var(--dim); margin-top: 2px; }
+        .role-actions .chevron { flex: none; color: var(--dim); transition: color var(--transition), transform var(--transition); }
+        .role-actions button:hover .chevron { color: var(--warm); transform: translateX(2px); }
         @media (min-width: 680px) {
             .marketplace-roles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .role-actions { grid-template-columns: 1fr; }
@@ -203,10 +255,11 @@
         .input-error { border-color: var(--error) !important; }
 
         .card {
-            background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--rad-lg);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 30%), var(--surface-1);
+            border: 1px solid var(--border); border-radius: var(--rad-lg);
             overflow: hidden; transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
         }
-        .card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .card:hover { border-color: rgba(74, 158, 255, 0.35); transform: translateY(-2px); box-shadow: var(--shadow-lg), 0 0 24px rgba(74, 158, 255, 0.07); }
         .card-interactive { cursor: pointer; }
 
         .badge {
@@ -217,6 +270,10 @@
         .badge-amber { background: rgba(74, 158, 255, 0.12); color: var(--warm); border: 1px solid rgba(74, 158, 255, 0.3); }
         .badge-teal { background: rgba(138, 180, 212, 0.1); color: var(--teal); border: 1px solid rgba(138, 180, 212, 0.25); }
         .badge-dim { background: var(--surface-3); color: var(--muted); border: 1px solid var(--border); }
+        .badge-small { background: rgba(138, 180, 212, 0.10); color: var(--teal); border: 1px solid rgba(138, 180, 212, 0.28); }
+        .badge-medium { background: rgba(74, 158, 255, 0.10); color: var(--warm); border: 1px solid rgba(74, 158, 255, 0.28); }
+        .badge-large { background: rgba(251, 191, 36, 0.08); color: var(--warning); border: 1px solid rgba(251, 191, 36, 0.25); }
+        .badge-heavy { background: rgba(248, 113, 113, 0.08); color: var(--error); border: 1px solid rgba(248, 113, 113, 0.25); }
 
         .modal-bg {
             position: fixed; inset: 0; background: rgba(5, 5, 10, 0.75);
@@ -272,9 +329,14 @@
             padding: 6px 0 env(safe-area-inset-bottom, 6px); z-index: 15;
         }
         .bottom-nav a {
+            position: relative;
             display: flex; flex-direction: column; align-items: center; gap: 2px;
             text-decoration: none; padding: 8px 14px; min-width: 48px;
             color: var(--dim); font-size: 10px; font-weight: 500; transition: color var(--transition);
+        }
+        .bottom-nav a.active::before {
+            content: ''; position: absolute; top: 2px; width: 18px; height: 2px; border-radius: 2px;
+            background: var(--warm); box-shadow: 0 0 8px rgba(74, 158, 255, 0.8);
         }
         .bottom-nav a:hover, .bottom-nav a.active { color: var(--warm); }
         .bottom-nav a svg { width: 20px; height: 20px; }
@@ -315,7 +377,8 @@
 
         .error-banner {
             background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.25);
-            border-radius: var(--rad-md); padding: 18px; text-align: center; margin: 16px 0;
+            border-radius: var(--rad-md); padding: 18px; margin: 16px 0;
+            display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
         }
         .error-banner .error-title { font-weight: 600; color: var(--cream); margin-bottom: 4px; }
         .error-banner .error-desc { font-size: 13px; color: var(--dim); }
@@ -400,12 +463,13 @@
 
         .chat-fab {
             position: fixed; bottom: 24px; right: 24px; width: 52px; height: 52px; border-radius: 50%;
-            background: linear-gradient(135deg, var(--warm), var(--warm-dim));
+            background: linear-gradient(160deg, #5aa8ff, var(--warm) 45%, var(--warm-dim));
             color: #f0f4ff; border: none; font-size: 22px; cursor: pointer;
-            z-index: 25; box-shadow: 0 6px 20px rgba(74, 158, 255, 0.35);
+            z-index: 25;
+            box-shadow: 0 6px 20px rgba(74, 158, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
             display: grid; place-items: center; transition: transform var(--transition), box-shadow var(--transition);
         }
-        .chat-fab:hover { transform: scale(1.05); box-shadow: 0 8px 28px rgba(74, 158, 255, 0.5); }
+        .chat-fab:hover { transform: scale(1.05); box-shadow: 0 8px 28px rgba(74, 158, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
 
         .chat-panel {
             position: fixed; bottom: 0; right: 0; width: min(380px, 100vw); height: min(480px, 78vh);
@@ -437,6 +501,62 @@
         }
         .chat-send:hover { transform: scale(1.05); }
 
+        .city-chip-row {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+            margin: 0 auto 30px; max-width: 580px;
+        }
+        .city-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 13px; border-radius: var(--rad-pill);
+            border: 1px solid var(--border); background: var(--surface-1);
+            color: var(--muted); font-size: 12px; font-weight: 500;
+            cursor: pointer; transition: color var(--transition), border-color var(--transition), background var(--transition), box-shadow var(--transition);
+        }
+        .city-chip svg { color: var(--dim); transition: color var(--transition); }
+        .city-chip:hover { color: var(--cream); border-color: var(--border-hover); background: var(--surface-2); }
+        .city-chip:hover svg { color: var(--warm); }
+        .city-chip.is-current {
+            color: var(--cream); border-color: rgba(74, 158, 255, 0.45);
+            background: rgba(74, 158, 255, 0.10); box-shadow: 0 0 16px rgba(74, 158, 255, 0.12);
+        }
+        .city-chip.is-current svg { color: var(--warm); }
+        #drawer-city-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .trending-section { margin: 34px 0 10px; }
+        .section-head { margin-bottom: 16px; }
+        .section-head h2 {
+            font: 600 18px/1.3 var(--font-display); display: flex; align-items: center; gap: 9px; color: var(--cream);
+        }
+        .section-head .spark {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--warm), var(--teal));
+            box-shadow: 0 0 10px rgba(74, 158, 255, 0.7);
+        }
+        .section-head p { margin-top: 4px; color: var(--dim); font-size: 13px; }
+        .trending-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+
+        .scroll-reveal {
+            opacity: 0; transform: translateY(18px);
+            transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        .scroll-reveal.revealed { opacity: 1; transform: none; }
+
+        .site-footer {
+            position: relative; z-index: 1;
+            border-top: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(10, 10, 15, 0), rgba(10, 10, 15, 0.7));
+            padding: 38px 20px 30px; text-align: center;
+        }
+        .footer-mark { display: block; height: 26px; width: auto; margin: 0 auto 10px; opacity: 0.85; }
+        .footer-tagline { color: var(--dim); font-size: 12.5px; letter-spacing: 0.02em; margin-bottom: 20px; }
+        .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-bottom: 18px; }
+        .footer-links a {
+            color: var(--muted); font-size: 13px; text-decoration: none; padding: 4px 2px;
+            transition: color var(--transition);
+        }
+        .footer-links a:hover { color: var(--warm); }
+        .footer-fine { color: var(--dim); font-size: 11px; letter-spacing: 0.04em; }
+
         @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         .fade-up { animation: fadeUp 0.4s cubic-bezier(0.32, 0.72, 0, 1) forwards; opacity: 0; }
@@ -451,6 +571,7 @@
         .stars { display: inline-flex; gap: 1px; }
         .star { color: var(--border); font-size: 13px; }
         .star.filled { color: var(--warm); }
+        .star.half { color: var(--warm); opacity: 0.45; }
         .rating-count { color: var(--dim); font-size: 11px; margin-left: 4px; }
 
         .leaflet-container { background: var(--surface-1); font-family: var(--font-body); border: 1px solid var(--border); border-radius: var(--rad-md); }
@@ -473,6 +594,7 @@
             .chat-fab { bottom: 76px; right: 14px; width: 48px; height: 48px; }
             .bottom-nav { transform: translateY(0) !important; }
             main { padding-bottom: 80px !important; }
+            .site-footer { padding-bottom: 92px; }
         }
         @media (min-width: 641px) {
             .bottom-nav { display: none !important; }
@@ -895,14 +1017,20 @@
 <main id="main-content" class="marketplace-home">
     <div class="marketplace-hero fade-up">
         <img src="/sovr1n-wordmark.png" alt="SOVR1N">
-        <h1>Bakersfield’s local marketplace</h1>
+        <div class="hero-overline"><span class="dot"></span> Kern County &middot; California</div>
+        <h1>Bakersfield’s <span class="accent">local marketplace</span></h1>
         <p>Shop locally, hire a service provider, or find someone to move a load.</p>
     </div>
 
     <section class="beta-invitation fade-up delay-1">
-        <div>
-            <h2>Join the public beta</h2>
-            <p>Try SOVR1N and tell us what would make it work better for you.</p>
+        <div class="beta-copy">
+            <div class="beta-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L19.5 11l-5.6 2.2L12 19l-1.9-5.8L4.5 11l5.6-2.2z"/></svg>
+            </div>
+            <div>
+                <h2>Join the public beta</h2>
+                <p>Try SOVR1N and tell us what would make it work better for you.</p>
+            </div>
         </div>
         <div class="beta-actions">
             <a href="/beta-signup" class="btn-primary btn-sm">Join the beta</a>
@@ -927,12 +1055,14 @@
             <h2>Market</h2>
             <div class="role-actions">
                 <button class="card card-interactive" onclick="App.openModule('services-buyer')">
-                    <span>Shoppers</span>
-                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="1.8"><path d="M6 7h12l1.5 12.5a2 2 0 0 1-2 2.5H6.5a2 2 0 0 1-2-2.5L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
+                    <span class="role-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 12.5a2 2 0 0 1-2 2.5H6.5a2 2 0 0 1-2-2.5L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg></span>
+                    <span class="role-label"><strong>Shoppers</strong><span>Browse local goods</span></span>
+                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
                 </button>
                 <button class="card card-interactive" onclick="App.openModule('create')">
-                    <span>Shop owners</span>
-                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="1.8"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>
+                    <span class="role-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg></span>
+                    <span class="role-label"><strong>Shop owners</strong><span>List items &amp; wares</span></span>
+                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
                 </button>
             </div>
         </section>
@@ -941,12 +1071,14 @@
             <h2>Services</h2>
             <div class="role-actions">
                 <button class="card card-interactive" onclick="App.openModule('services-buyer')">
-                    <span>Customers</span>
-                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8ab4d4" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span class="role-icon teal"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                    <span class="role-label"><strong>Customers</strong><span>Find trusted help</span></span>
+                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
                 </button>
                 <button class="card card-interactive" onclick="App.openModule('service-providers')">
-                    <span>Providers</span>
-                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8ab4d4" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span class="role-icon teal"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                    <span class="role-label"><strong>Providers</strong><span>Offer your services</span></span>
+                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
                 </button>
             </div>
         </section>
@@ -955,44 +1087,52 @@
             <h2>Transportation</h2>
             <div class="role-actions">
                 <button class="card card-interactive" onclick="Marketplace.openTransportation()">
-                    <span>Drivers</span>
-                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="1.8"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                    <span class="role-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>
+                    <span class="role-label"><strong>Drivers</strong><span>Haul &amp; earn</span></span>
+                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
                 </button>
                 <button class="card card-interactive" onclick="Marketplace.openTransportation()">
-                    <span>Load board</span>
-                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="1.8"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11v6M9 14h6"/></svg>
+                    <span class="role-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11v6M9 14h6"/></svg></span>
+                    <span class="role-label"><strong>Load board</strong><span>Post or find freight</span></span>
+                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
                 </button>
             </div>
         </section>
     </div>
 
-    <div class="fade-up delay-3" style="position:relative;margin:0 auto 20px;max-width:560px;border-radius:var(--rad-lg);overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow-md);">
-        <div id="city-map" style="width:100%;height:180px;background:var(--surface-1);"></div>
+    <div class="fade-up delay-3" style="position:relative;margin:0 auto 14px;max-width:560px;border-radius:var(--rad-lg);overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow-md);">
+        <div id="city-map" style="width:100%;height:220px;background:var(--surface-1);"></div>
         <div style="position:absolute;bottom:10px;left:12px;z-index:400;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--rad-pill);background:rgba(10,10,15,0.85);backdrop-filter:blur(8px);border:1px solid var(--border);color:var(--cream);font-size:12px;font-weight:600;">
             <span style="width:6px;height:6px;border-radius:50%;background:var(--warm);box-shadow:0 0 8px var(--warm);"></span>
             <span id="current-city-label">Bakersfield</span>, CA
         </div>
     </div>
 
-    <div id="home-city-list" class="fade-up delay-4" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:0 auto 28px;max-width:560px;"></div>
+    <div id="home-city-list" class="city-chip-row fade-up delay-4"></div>
 
     <!-- TRENDING -->
-    <section class="scroll-reveal" style="margin:28px 0 10px;">
-        <h2 class="font-display" style="font-size:18px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
-            <span style="width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--warm),var(--teal));box-shadow:0 0 10px rgba(74,158,255,0.7);"></span>
-            Trending near you
-        </h2>
-        <div id="trending-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;"></div>
+    <section class="scroll-reveal trending-section">
+        <div class="section-head">
+            <h2><span class="spark"></span> Trending near you</h2>
+            <p>Fresh listings from around <span class="city-name">Bakersfield</span></p>
+        </div>
+        <div id="trending-grid" class="trending-grid"></div>
     </section>
 
     <div aria-live="polite" aria-atomic="true" class="sr-only" id="status-announcer"></div>
 </main>
 
-<footer style="border-top:1px solid var(--border);padding:14px 20px;text-align:center;background:rgba(10,10,15,0.6);position:relative;z-index:1;">
-    <a href="#" onclick="App.openModule('about');return false;" style="margin:0 10px;color:var(--muted);font-size:13px;text-decoration:none;">About</a>
-    <a href="mailto:hello@sovr1n.com" style="margin:0 10px;color:var(--muted);font-size:13px;text-decoration:none;">Contact</a>
-    <a href="#" onclick="App.openModule('terms');return false;" style="margin:0 10px;color:var(--muted);font-size:13px;text-decoration:none;">Terms</a>
-    <a href="#" onclick="App.openModule('share');return false;" style="margin:0 10px;color:var(--muted);font-size:13px;text-decoration:none;">Share sovr1n</a>
+<footer class="site-footer">
+    <img class="footer-mark" src="/sovr1n-wordmark.png" alt="SOVR1N">
+    <p class="footer-tagline">Independent resources, local confidence.</p>
+    <nav class="footer-links" aria-label="Footer">
+        <a href="#" onclick="App.openModule('about');return false;">About</a>
+        <a href="mailto:hello@sovr1n.com">Contact</a>
+        <a href="#" onclick="App.openModule('faq');return false;">FAQ</a>
+        <a href="#" onclick="App.openModule('terms');return false;">Terms</a>
+        <a href="#" onclick="App.openModule('share');return false;">Share sovr1n</a>
+    </nav>
+    <p class="footer-fine">&copy; 2026 sovr1n &middot; Bakersfield, California &middot; <a href="mailto:hello@sovr1n.com" style="color:inherit;">hello@sovr1n.com</a></p>
 </footer>
 
 <!-- CHAT FAB -->
@@ -1001,7 +1141,7 @@
 </button>
 
 <!-- CHAT PANEL -->
-<div class="chat-panel" id="chat-panel">
+<div class="chat-panel" id="chat-panel" role="dialog" aria-label="Messages">
     <div class="chat-header">
         <div>
             <div class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Messages</div>
@@ -1010,13 +1150,17 @@
         <button class="back-btn" onclick="App.toggleChat()" aria-label="Close messages" style="width:32px;height:32px;font-size:14px;">&times;</button>
     </div>
     <div class="chat-messages" id="chat-messages">
-        <div class="chat-msg received">Hey! Is the couch still available?</div>
-        <div class="chat-msg sent">Yes &mdash; can you pick up this weekend?</div>
-        <div class="chat-msg received">Saturday works. What time?</div>
+        <div class="empty-state" style="margin:auto;padding:32px 24px;">
+            <div class="empty-state-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            </div>
+            <p style="font-weight:600;color:var(--cream);margin-bottom:4px;">Messaging is on the way</p>
+            <p>Direct chat between buyers, sellers, and drivers arrives in the next beta update.</p>
+        </div>
     </div>
     <div class="chat-input-row">
-        <input type="text" class="chat-input" placeholder="Type a message..." id="chat-input" onkeydown="if(event.key==='Enter')App.sendChatMsg()">
-        <button class="chat-send" onclick="App.sendChatMsg()">
+        <input type="text" class="chat-input" placeholder="Messaging coming soon" id="chat-input" disabled aria-disabled="true">
+        <button class="chat-send" disabled aria-label="Send" style="opacity:.45;cursor:not-allowed;">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9z"/></svg>
         </button>
     </div>
@@ -1079,13 +1223,13 @@
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
             <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
-            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Services near <span class="module-city">Bakersfield</span></span></h2>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Marketplace near <span class="module-city">Bakersfield</span></span></h2>
         </div>
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
         <div class="input-icon" style="margin-bottom:16px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input type="text" class="input-base" placeholder="Search services..." data-module="services-buyer" oninput="Search.handleSearch(this.value,'services-buyer')">
+            <input type="text" class="input-base" placeholder="Search listings &amp; services..." data-module="services-buyer" oninput="Search.handleSearch(this.value,'services-buyer')">
         </div>
         <div id="search-results-services-buyer" style="margin-bottom:12px;"></div>
         <div style="display:flex;flex-direction:column;gap:12px;" id="listings-services"></div>
@@ -1143,7 +1287,7 @@
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
         <div style="display:flex;gap:8px;margin-bottom:16px;">
-            <button class="btn-primary btn-sm" style="flex:1;">Browse Loads</button>
+            <button class="btn-primary btn-sm" style="flex:1;" onclick="App.loadModuleData('load-board')">Browse Loads</button>
             <button class="btn-secondary btn-sm" style="flex:1;" onclick="App.openModule('post-load')">Post a Load</button>
         </div>
         <div class="input-icon" style="margin-bottom:16px;">
@@ -1459,26 +1603,13 @@
     App.toggleChat = function() {
         var panel = document.getElementById('chat-panel');
         panel.classList.toggle('open');
-        if (panel.classList.contains('open')) document.getElementById('chat-input').focus();
     };
-    App.sendChatMsg = function() {
-        var input = document.getElementById('chat-input');
-        var text = input.value.trim();
-        if (!text) return;
-        var msgs = document.getElementById('chat-messages');
-        var div = document.createElement('div');
-        div.className = 'chat-msg sent';
-        div.textContent = text;
-        msgs.appendChild(div);
-        input.value = '';
-        msgs.scrollTop = msgs.scrollHeight;
-        setTimeout(function() {
-            var r = document.createElement('div');
-            r.className = 'chat-msg received';
-            r.textContent = 'Got it — someone will respond soon.';
-            msgs.appendChild(r);
-            msgs.scrollTop = msgs.scrollHeight;
-        }, 1200);
+    // Contact actions open Messages, which honestly shows its beta status.
+    App.openContactNotice = function() {
+        App.closeDetailView();
+        var panel = document.getElementById('chat-panel');
+        if (panel && !panel.classList.contains('open')) App.toggleChat();
+        Utils.showToast('Messaging is coming soon — contact options arrive with chat.', 'info');
     };
     window.shareCopy = function() {
         try { navigator.clipboard.writeText(window.location.href); Utils.showToast('Link copied!', 'success'); }
@@ -1494,6 +1625,22 @@
                 if (document.getElementById('chat-panel')?.classList.contains('open')) App.toggleChat();
             }
         });
+
+    // Gentle scroll-in for below-the-fold sections.
+    var revealables = document.querySelectorAll('.scroll-reveal');
+    if ('IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('revealed');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12 });
+        revealables.forEach(function(el) { observer.observe(el); });
+    } else {
+        revealables.forEach(function(el) { el.classList.add('revealed'); });
+    }
     })();
     </script>
 

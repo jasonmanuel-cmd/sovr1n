@@ -72,11 +72,11 @@ const Utils = {
 
   renderStars(rating, count = 0) {
     const full = Math.floor(rating);
-    const half = rating % 1 >= 0.5 ? 1 : 0;
+    const half = rating - full >= 0.5 && rating - full < 1 ? 1 : 0;
     const empty = 5 - full - half;
     let html = '<span class="stars">';
     for (let i = 0; i < full; i++) html += '<span class="star filled">★</span>';
-    if (half) html += '<span class="star filled">★</span>';
+    if (half) html += '<span class="star half">★</span>';
     for (let i = 0; i < empty; i++) html += '<span class="star">★</span>';
     html += `</span>`;
     if (count > 0) html += `<span class="rating-count">(${count})</span>`;

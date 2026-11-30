@@ -10,6 +10,24 @@ const Marketplace = {
   boardRequest: 0,
   profileRequest: 0,
 
+  // Load descriptions persist scheduling/notes details as labelled lines
+  // (see api/loads/index.js). Parse them back for the board table.
+  parseLoadDescription(description) {
+    const text = description || '';
+    const grab = label => (text.match(new RegExp('^' + label + ':\\s*(.+)$', 'mi')) || [])[1] || '';
+    const summary = text
+      .split('\n')
+      .filter(line => line.trim() !== '—' && !/^(Delivery timeframe|Prior damage|Vehicle needed):/i.test(line))
+      .join('\n')
+      .trim();
+    return {
+      summary,
+      timeframe: grab('Delivery timeframe'),
+      priorDamage: grab('Prior damage'),
+      vehicle: grab('Vehicle needed'),
+    };
+  },
+
   openTransportation() {
     document.querySelectorAll('[data-transport-city]').forEach(el => { el.textContent = App.currentCity; });
     const cards = document.getElementById('transport-classes');
@@ -69,10 +87,13 @@ const Marketplace = {
   loadRow(load) {
     const row = document.createElement('tr');
     const zip = address => address?.match(/\b\d{5}(?:-\d{4})?\s*$/)?.[0].trim();
+    const details = this.parseLoadDescription(load.description);
     const cells = [
-      [load.title, load.description].filter(Boolean).join(' · '),
-      zip(load.pickup_address), zip(load.dropoff_address), load.timeframe,
-      Utils.formatPrice(load.offered_price), load.notes,
+      [load.title, details.summary].filter(Boolean).join(' · '),
+      zip(load.pickup_address), zip(load.dropoff_address),
+      load.timeframe || details.timeframe,
+      Utils.formatPrice(load.offered_price),
+      load.notes || details.priorDamage,
     ];
     cells.forEach(value => { row.insertCell().textContent = value || '—'; });
     row.insertCell().append(this.action('View details', () => App.openLoadDetail(load.id)));

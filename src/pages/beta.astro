@@ -72,9 +72,11 @@
         .mesh-bg {
             position: fixed; inset: 0; z-index: 0; pointer-events: none;
             background:
-                radial-gradient(800px 500px at 8% -5%, rgba(74, 158, 255, 0.09), transparent 60%),
-                radial-gradient(700px 480px at 92% 12%, rgba(26, 92, 176, 0.06), transparent 58%),
-                radial-gradient(600px 420px at 78% 88%, rgba(138, 180, 212, 0.04), transparent 55%);
+                radial-gradient(900px 600px at 50% -12%, rgba(74, 158, 255, 0.10), transparent 62%),
+                radial-gradient(800px 500px at 8% -5%, rgba(74, 158, 255, 0.07), transparent 60%),
+                radial-gradient(700px 480px at 92% 12%, rgba(26, 92, 176, 0.07), transparent 58%),
+                radial-gradient(600px 420px at 78% 88%, rgba(138, 180, 212, 0.05), transparent 55%),
+                linear-gradient(180deg, transparent 0%, rgba(10, 10, 15, 0.35) 100%);
         }
 
         /* ---- NAV ---- */
@@ -111,13 +113,14 @@
         .btn-primary {
             display: inline-flex; align-items: center; justify-content: center; gap: 8px;
             padding: 12px 24px; border: none; border-radius: var(--rad-md);
-            background: linear-gradient(135deg, var(--warm), var(--warm-dim));
+            background: linear-gradient(160deg, #5aa8ff, var(--warm) 45%, var(--warm-dim));
             color: #f0f4ff; font-family: var(--font-body); font-size: 14px; font-weight: 600;
             cursor: pointer; transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
-            box-shadow: 0 4px 16px rgba(74, 158, 255, 0.3); letter-spacing: 0.01em;
+            box-shadow: 0 4px 16px rgba(74, 158, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            letter-spacing: 0.01em;
         }
-        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(74, 158, 255, 0.45); filter: brightness(1.08); }
-        .btn-primary:active { transform: translateY(0); filter: brightness(0.95); }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(74, 158, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22); filter: brightness(1.06); }
+        .btn-primary:active { transform: translateY(0); filter: brightness(0.96); }
 
         .btn-primary-lg {
             padding: 16px 36px; font-size: 16px;

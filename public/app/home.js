@@ -56,18 +56,14 @@
     el.innerHTML = cities.map(c => {
       const isCurrent = c.name === App.currentCity;
       return `
-        <button type="button" class="city-option" data-name="${Utils.escapeHtml(c.name)}"
-          style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 14px;border-radius:var(--rad-md);border:1px solid ${isCurrent ? 'rgba(232,164,56,0.5)' : 'var(--border)'};background:${isCurrent ? 'rgba(232,164,56,0.08)' : 'var(--surface-1)'};color:var(--cream);font-size:13px;font-weight:500;cursor:pointer;transition:all var(--transition);margin-bottom:4px;">
-          <span style="display:flex;align-items:center;gap:8px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${isCurrent ? 'var(--warm)' : 'var(--dim)'}" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            ${Utils.escapeHtml(c.name)}
-          </span>
-          ${isCurrent ? '<span style="font-size:10px;font-weight:700;color:var(--warm);">Current</span>' : ''}
+        <button type="button" class="city-chip${isCurrent ? ' is-current' : ''}" data-name="${Utils.escapeHtml(c.name)}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>${Utils.escapeHtml(c.name)}</span>
         </button>
       `;
     }).join('');
 
-    el.querySelectorAll('.city-option').forEach(btn => {
+    el.querySelectorAll('.city-chip').forEach(btn => {
       btn.addEventListener('click', () => {
         App.selectCity(btn.dataset.name);
       });
@@ -112,19 +108,10 @@
   };
 
   App.selectCity = function (name) {
-    const cityObj = (window.CRAIGSLIST_CITIES || []).find(c => c.name === name);
-
     App.setCity(name);
-    document.querySelectorAll('.module-city').forEach(el => { el.textContent = name; });
-    const label = document.getElementById('current-city-label');
-    if (label) label.textContent = name;
-
-    if (cityObj) App.flyToCity(cityObj);
-
     App.closeHamburgerDrawer();
     App.renderCityList(window.CRAIGSLIST_CITIES || [], 'home-city-list');
     App.renderCityList(window.CRAIGSLIST_CITIES || [], 'drawer-city-list');
-
     App.pendingCityForRouting = name;
     App.openRoleModal();
   };
