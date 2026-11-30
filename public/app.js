@@ -10,7 +10,9 @@ const App = {
     this.loadListingsForCurrentCity();
 
     document.getElementById('city-select')?.addEventListener('change', (e) => {
-      this.setCity(e.target.value);
+      // Route through the shared city flow (map, lists, role routing).
+      if (typeof App.selectCity === 'function') App.selectCity(e.target.value);
+      else this.setCity(e.target.value);
     });
 
     document.addEventListener('keydown', (e) => {
@@ -33,14 +35,20 @@ const App = {
     if (saved && validCities.includes(saved)) {
       this.currentCity = saved;
     }
+    window.currentCity = this.currentCity;
     this.updateCityDisplay();
   },
 
   setCity(city) {
     this.currentCity = city;
+    window.currentCity = city;
     localStorage.setItem('sourcn_city', city);
     this.updateCityDisplay();
-    this.closeCityModal();
+    document.querySelectorAll('.module-city').forEach(el => { el.textContent = city; });
+    const label = document.getElementById('current-city-label');
+    if (label) label.textContent = city;
+    const cityObj = (window.CRAIGSLIST_CITIES || []).find(c => c.name === city);
+    if (cityObj && typeof this.flyToCity === 'function') this.flyToCity(cityObj);
     Listings.clearCache();
     this.loadListingsForCurrentCity();
   },
@@ -108,7 +116,8 @@ const App = {
     try {
       switch (moduleId) {
         case 'services-buyer': {
-          const listings = await Listings.load(city, 'service');
+          // Shoppers browse the full marketplace — items and services, with type chips.
+          const listings = await Listings.load(city);
           listings.forEach(l => { this._listingsCache[l.id] = l; });
           Listings.renderList(listings, 'listings-services');
           break;
@@ -145,7 +154,7 @@ const App = {
       }
     } catch (err) {
       const containerId = skeletonMap[moduleId];
-      if (containerId) Listings.renderError(err.message, containerId);
+      if (containerId) Listings.renderError(err.message, containerId, `App.loadModuleData('${moduleId}')`);
       console.error(`Failed to load ${moduleId}:`, err);
     }
   },
@@ -169,6 +178,7 @@ const App = {
     const priceHtml = listing.price ? Utils.formatPrice(listing.price) : '';
 
     panel.innerHTML = `
+      <div class="handle" aria-hidden="true"></div>
       <button class="modal-close detail-close" onclick="App.closeDetailView()" aria-label="Close details">&times;</button>
       <div class="detail-hero">
         ${photo ? `<img src="${Utils.escapeHtml(photo)}" alt="${Utils.escapeHtml(listing.title)}" class="detail-photo">` : `<div class="detail-photo-placeholder" aria-hidden="true">${svgIcon('box', 36)}</div>`}
@@ -194,7 +204,7 @@ const App = {
           ${listing.tags.map(t => `<span class="badge badge-dim">${Utils.escapeHtml(t)}</span>`).join('')}
         </div>
       </div>` : ''}
-      <button class="btn-primary" style="width:100%;margin-top:16px;" onclick="App.closeDetailView()">${svgIcon('messaging', 16)} Contact Seller</button>
+      <button class="btn-primary" style="width:100%;margin-top:16px;" onclick="App.openContactNotice()">${svgIcon('messaging', 16)} Contact Seller</button>
     `;
 
     overlay.classList.add('active');
@@ -235,7 +245,7 @@ const App = {
         trending.innerHTML = '<div class="empty-state"><div class="empty-state-icon">' + svgIcon('box', 28) + '</div><p>No trending items yet. Be the first to post!</p></div>';
       }
     } catch (err) {
-      Listings.renderError(err.message, 'trending-grid');
+      Listings.renderError(err.message, 'trending-grid', 'App.loadListingsForCurrentCity()');
       console.error('Failed to load trending:', err);
     }
   },
@@ -341,6 +351,7 @@ const App = {
       const statusClass = load.status === 'cancelled' ? 'badge-dim' : 'badge-amber';
 
       panel.innerHTML = `
+        <div class="handle" aria-hidden="true"></div>
         <button class="modal-close detail-close" onclick="App.closeDetailView()" aria-label="Close details">&times;</button>
         <div class="detail-hero">
           <div class="detail-photo-placeholder" aria-hidden="true">${svgIcon('truck', 38)}</div>
@@ -376,7 +387,7 @@ const App = {
           </div>
         </div>
         ${isOwner && load.status === 'open' ? `<div style="display:flex;gap:8px;margin-top:16px;"><button class="btn-secondary" style="flex:1;" onclick="App.editLoad('${load.id}')">${svgIcon('file', 14)} Edit</button><button class="btn-secondary" style="flex:1;color:var(--error);border-color:rgba(248,113,113,0.3);" onclick="App.cancelLoad('${load.id}')">${svgIcon('x', 14)} Cancel</button></div>` : ''}
-        ${!isOwner ? `<button class="btn-primary" style="width:100%;margin-top:16px;" onclick="App.closeDetailView()">${svgIcon('messaging', 16)} Contact driver</button>` : ''}
+        ${!isOwner ? `<button class="btn-primary" style="width:100%;margin-top:16px;" onclick="App.openContactNotice()">${svgIcon('messaging', 16)} Contact driver</button>` : ''}
       `;
       overlay.classList.add('active'); panel.classList.add('active'); document.body.classList.add('scroll-lock');
     } catch (err) { Utils.showToast(err.message, 'error'); }
@@ -944,6 +955,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 window.addEventListener('unhandledrejection', (e) => {
+  // Log quietly — user-facing errors are already surfaced with toasts at call sites.
   console.warn('Unhandled promise rejection:', e.reason);
-  Utils.showToast('Something went wrong. Please try again.', 'error');
 });

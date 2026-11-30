@@ -5,6 +5,7 @@
   "description": "Sourc'n - Local Markets & Commerce",
   "scripts": {
     "dev": "astro dev",
+    "dev:api": "node scripts/dev-api.js",
     "build": "astro build",
     "preview": "astro preview",
     "test": "node --test \"test/*.test.js\"",

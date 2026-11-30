@@ -10,7 +10,10 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            background:
+                radial-gradient(900px 600px at 50% -12%, rgba(74, 158, 255, 0.12), transparent 62%),
+                radial-gradient(700px 480px at 92% 12%, rgba(26, 92, 176, 0.10), transparent 58%),
+                #0a0a0f;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -102,7 +105,7 @@
         select:focus,
         textarea:focus {
             outline: none;
-            border-color: #0066cc;
+            border-color: #4a9eff;
             background: #fff;
         }
         textarea {
@@ -117,17 +120,18 @@
         button[type="submit"] {
             width: 100%;
             padding: 15px;
-            background: #0066cc;
+            background: linear-gradient(160deg, #5aa8ff, #4a9eff 45%, #1a5cb0);
             color: white;
             border: none;
             border-radius: 8px;
             font-size: 16px;
             font-weight: 700;
             cursor: pointer;
-            transition: background 0.2s, transform 0.1s;
+            transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
             margin-top: 8px;
+            box-shadow: 0 4px 16px rgba(74, 158, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
         }
-        button[type="submit"]:hover { background: #0052a3; }
+        button[type="submit"]:hover { filter: brightness(1.06); box-shadow: 0 8px 28px rgba(74, 158, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
         button[type="submit"]:active { transform: scale(0.99); }
         button[type="submit"]:disabled {
             background: #aaa;

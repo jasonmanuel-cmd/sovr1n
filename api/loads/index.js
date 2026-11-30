@@ -5,6 +5,25 @@ const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/sec
 
 const CARGO_TIERS = new Set(['small', 'medium', 'large', 'heavy']);
 
+const VEHICLE_TYPE_LABELS = {
+  'car-pickup': 'Car/Pickup (sedan, SUV, truck)',
+  'hotshot': 'Hot Shot (F250/350 + flatbed)',
+  'class-a': 'Class A (semi truck + trailer)',
+};
+
+// The loads table has no columns yet for scheduling/notes data the form
+// collects. Persist those details inside the description so nothing the
+// user typed is silently dropped (the UI parses these lines back out).
+function composeLoadDescription(base, { timeframe, priorDamage, vehicleType }) {
+  const lines = [];
+  if (timeframe) lines.push(`Delivery timeframe: ${timeframe}`);
+  if (priorDamage) lines.push(`Prior damage: ${priorDamage}`);
+  const vehicleLabel = VEHICLE_TYPE_LABELS[vehicleType] || vehicleType;
+  if (vehicleLabel) lines.push(`Vehicle needed: ${vehicleLabel}`);
+  if (!lines.length) return base;
+  return [base, '—', ...lines].filter(part => part != null && part !== '').join('\n');
+}
+
 function parsePage(value, fallback, max) {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), max) : fallback;
@@ -56,6 +75,9 @@ module.exports = async function handler(req, res) {
   const city = sanitizeText(req.body?.city, 100) || 'Bakersfield';
   const cargoTier = sanitizeText(req.body?.cargoTier, 20);
   const dimensions = sanitizeText(req.body?.dimensions, 200) || null;
+  const timeframe = sanitizeText(req.body?.timeframe, 200);
+  const priorDamage = sanitizeText(req.body?.priorDamage, 1000);
+  const vehicleType = sanitizeText(req.body?.vehicleType, 40);
   const offeredPrice = Number(req.body?.offeredPrice);
   const weightKg = req.body?.weightKg === '' || req.body?.weightKg == null ? null : Number(req.body.weightKg);
 
@@ -72,7 +94,7 @@ module.exports = async function handler(req, res) {
         poster_id: user.id,
         city,
         title,
-        description,
+        description: composeLoadDescription(description, { timeframe, priorDamage, vehicleType }),
         cargo_tier: cargoTier,
         weight_kg: weightKg,
         dimensions,

@@ -61,13 +61,17 @@ const Listings = {
     `).join('');
   },
 
-  renderError(message, containerId) {
+  renderError(message, containerId, retryAction = '') {
     const container = document.getElementById(containerId);
     if (!container) return;
+    const retry = retryAction
+      ? `<button class="btn-secondary btn-sm" style="margin-top:12px;" onclick="${retryAction}">Try again</button>`
+      : '';
     container.innerHTML = `
       <div class="error-banner" role="alert">
         <span class="error-banner-icon" aria-hidden="true">!</span>
         <span>${Utils.escapeHtml(message)}</span>
+        ${retry}
       </div>
     `;
   },

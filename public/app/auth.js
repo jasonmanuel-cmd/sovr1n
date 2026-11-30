@@ -165,10 +165,24 @@ const Auth = {
         password,
         city,
       });
-      Utils.showToast('Account created! Please sign in.', 'success');
+      Utils.showToast('Account created!', 'success');
       this.closeAllModals();
-      this.openModal('login-modal');
-      document.getElementById('login-email').value = email;
+      // Sign the new account straight in and land on the profile.
+      try {
+        const data = await Utils.api('POST', '/auth/login', { email, password });
+        localStorage.setItem('sourcn_session', JSON.stringify(data.session));
+        this.currentUser = data.user;
+        this.updateUI();
+        Utils.showToast('Welcome to sovr1n!', 'success');
+        this.onAuthSuccess();
+        if (!App.pendingCityForRouting && typeof Marketplace !== 'undefined' && Marketplace.openProfile) {
+          Marketplace.openProfile();
+        }
+      } catch (_) {
+        this.openModal('login-modal');
+        const loginEmail = document.getElementById('login-email');
+        if (loginEmail) loginEmail.value = email;
+      }
     } catch (err) {
       this.showFieldError(emailInput, err.message);
     } finally {

@@ -1,5 +1,11 @@
 # PROJECT STATE
 
+## Status 2026-11-30
+
+Design + functionality pass on branch `arena/378bdd51-sovr1n`. Refined the Chrome Design System (hero overline + gradient headline, glass beta banner, icon-tile role cards, city chips, taller map, scroll-reveal trending, richer footer, refined buttons/sheets/toasts) across `src/pages/index.astro`, `beta.astro`, `beta-signup.astro`, and `public/marketplace.css`. Fixed client bugs: `App.setCity` crash on missing `closeCityModal` (broke city switching), `window.currentCity` never synced (search always used Bakersfield), drivers/load-board search queried listings instead of loads, provider search queried listings instead of providers, fake chat thread + canned auto-reply replaced with an honest "messaging coming soon" state, dead Contact buttons wired to that state, register now auto-signs-in to the profile, error banners gained Try again, listings search API now matches title/description as well as tags, and load posts persist timeframe/prior damage/vehicle inside the description (parsed back into the board table).
+
+BLOCKER: Supabase project `pebqmuumwygrpjofdwfy` is paused and `restore_project` is denied — the org has unpaid invoices ("Settle outstanding payments before trying to restore project"). Until billing is settled and the project restored, every DB-backed API on production returns 500 (health is fine). A dev-only mock API (`scripts/dev-api.js`, `npm run dev:api`, proxied by `astro.config.mjs` in dev only) lets the site be developed/previewed meanwhile.
+
 ## Profile and transportation wireframes
 
 The homepage uses the SOVR1N wordmark supplied in the wireframe PDFs. Transportation now opens a four-class selector and filtered board, and the account control opens a private profile dashboard with owned listings.
