@@ -9,6 +9,7 @@ module.exports = async function handler(req, res) {
     env: {
       hasDatabaseUrl: !!process.env.DATABASE_URL,
       hasJwtSecret: !!process.env.JWT_SECRET,
+      hasAiGateway: !!(process.env.NEON_AI_GATEWAY_BASE_URL && process.env.NEON_AI_GATEWAY_TOKEN),
     },
   });
 };

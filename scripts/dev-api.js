@@ -78,7 +78,12 @@ const server = http.createServer(async (req, res) => {
   const q = Object.fromEntries(url.searchParams.entries());
   console.log(`[dev-api] ${method} ${req.url}`);
 
-  if (path === '/api/health') return json(res, 200, { ok: true, mock: true, env: { hasDatabaseUrl: true, hasJwtSecret: true } });
+  if (path === '/api/health') return json(res, 200, { ok: true, mock: true, env: { hasDatabaseUrl: true, hasJwtSecret: true, hasAiGateway: true } });
+
+  if (path === '/api/ai/describe' && method === 'POST') {
+    const body = await readBody(req);
+    return json(res, 200, { description: `${body.title || 'This posting'} is available locally in ${body.city || 'Bakersfield'} — good condition, ready for pickup. (Mock AI draft — the real Neon AI Gateway writes this in production.)` });
+  }
 
   if (path === '/api/auth/register' && method === 'POST') {
     const body = await readBody(req);

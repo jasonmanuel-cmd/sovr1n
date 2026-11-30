@@ -449,6 +449,37 @@ const App = {
     };
   },
 
+  // AI writing help for postings (Neon AI Gateway — /api/ai/describe).
+  async aiDescribe(kind) {
+    if (!Auth.isLoggedIn()) {
+      Auth.openModal('login-modal', kind === 'load' ? 'post-load' : 'post-listing');
+      return;
+    }
+    const form = document.getElementById(kind === 'load' ? 'post-load-form' : 'create-listing-form');
+    if (!form) return;
+    const data = Object.fromEntries(new FormData(form));
+    const btn = document.getElementById(kind === 'load' ? 'ai-describe-load' : 'ai-describe-listing');
+    if (btn) { btn.disabled = true; btn.textContent = 'Writing\u2026'; }
+    try {
+      const result = await Utils.api('POST', '/ai/describe', {
+        title: data.title || '',
+        kind,
+        category: data.category || '',
+        city: this.currentCity,
+        cargoTier: data.cargoTier || '',
+        details: data.description || '',
+      });
+      if (result.description) {
+        form.elements.description.value = result.description;
+        Utils.showToast('Draft written \u2014 review and edit it', 'success');
+      }
+    } catch (err) {
+      Utils.showToast(err.message, 'error');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'AI draft'; }
+    }
+  },
+
   initCreateForm() {
     const form = document.getElementById('create-listing-form');
     if (!form) return;

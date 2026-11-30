@@ -210,3 +210,9 @@ const CONFIG (DEFAULT_CITY/CITIES/CARGO_TIERS/CATEGORIES) the whole frontend
 depends on — restored both files minus only the Supabase keys. Verified with
 a 14-check jsdom UI smoke (gating, class question, validation, dashboard
 routing) + 50 API tests.
+
+## Task 4 — Set up this app on Neon (in progress)
+- neon CLI 9.10.0 installed; `neon init -y` against org org-aged-river-38797928 / project floral-glade-26253389 / branch production, services postgres+ai-gateway → `.agents/skills/`, `neon.ts`, `.neon` link.
+- `neon login` cannot reach api/console/auth.neon.tech from this sandbox (egress allowlist) — needs the user to authenticate, then `neon deploy` + `neon env pull` run.
+- Wiring per agent skills: pg + attachDatabasePool (@vercel/functions, Fluid compute) in lib/db.js; lib/ai-gateway.js → ${NEON_AI_GATEWAY_BASE_URL}/v1/chat/completions; /api/ai/describe (+AI draft buttons); import script + db:push moved to DATABASE_URL_UNPOOLED; `node@22.23.5` devDep so `npm run build` passes on the sandbox Node.
+- Proven locally: 52/52 tests; `npm run build` OK; `scripts/verify-wiring.js` 8/8 (real pg → embedded Postgres + schema.sql round-trip; real gateway client → local OpenAI-compatible stand-in).

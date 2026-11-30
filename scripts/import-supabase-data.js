@@ -22,11 +22,13 @@
 //   * Rows are fetched from the Supabase REST API in pages of 1000.
 // ============================================================
 
-const { neon } = require('@neondatabase/serverless');
+const { Pool } = require('pg');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const DATABASE_URL = process.env.DATABASE_URL;
+// Bulk tooling runs over the direct (unpooled) connection, per the
+// Neon agent skills: DATABASE_URL_UNPOOLED for migrations/imports.
+const DATABASE_URL = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 const RUN = process.argv.includes('--run');
 
 const TABLES = [
@@ -48,7 +50,17 @@ function fail(msg) {
 if (!SUPABASE_URL || !SERVICE_KEY) fail('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
 if (!DATABASE_URL) fail('Set DATABASE_URL (Neon connection string)');
 
-const sql = neon(DATABASE_URL);
+const pool = new Pool({ connectionString: DATABASE_URL });
+
+// Tagged-template query helper with $n placeholders (same shape as lib/db.js).
+function sql(strings, ...values) {
+  let text = '';
+  strings.forEach((part, i) => {
+    text += part;
+    if (i < values.length) text += `$${i + 1}`;
+  });
+  return pool.query(text, values).then(r => r.rows);
+}
 
 async function fetchAll(table) {
   const rows = [];
@@ -127,6 +139,7 @@ async function main() {
     console.log(`  imported ${rows.length} row(s) into ${table}`);
   }
 
+  await pool.end();
   console.log('\nDone. Imported users have unusable passwords (no Supabase auth carry-over).');
 }
 

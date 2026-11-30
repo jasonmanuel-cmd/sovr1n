@@ -660,6 +660,46 @@ test('unsupported methods return 405, not a crash', async () => {
 });
 
 // ---------------------------------------------------------------
+// AI writing help (Neon AI Gateway)
+// ---------------------------------------------------------------
+test('AI describe drafts a description through the gateway', async () => {
+  process.env.NEON_AI_GATEWAY_BASE_URL = 'https://gateway.example';
+  process.env.NEON_AI_GATEWAY_TOKEN = 'nt_test';
+  const realFetch = global.fetch;
+  let called;
+  global.fetch = async (url, opts) => {
+    called = { url, opts };
+    return { ok: true, json: async () => ({ choices: [{ message: { content: 'A sturdy oak desk, lightly used.' } }] }) };
+  };
+  try {
+    const state = defaultState();
+    const handler = loadHandler('api/ai/describe.js', state);
+    const { res } = await call(handler, {
+      method: 'POST', url: '/api/ai/describe',
+      body: { title: 'Oak desk', kind: 'listing', category: 'Furniture', city: 'Bakersfield' },
+    }, state);
+    assert.equal(res.statusCode, 200);
+    assert.match(res.body.description, /oak desk/i);
+    assert.equal(called.url, 'https://gateway.example/v1/chat/completions');
+    assert.equal(called.opts.headers.Authorization, 'Bearer nt_test');
+  } finally {
+    global.fetch = realFetch;
+    delete process.env.NEON_AI_GATEWAY_BASE_URL;
+    delete process.env.NEON_AI_GATEWAY_TOKEN;
+  }
+});
+
+test('AI describe returns 503 when the gateway is not configured', async () => {
+  const state = defaultState();
+  const handler = loadHandler('api/ai/describe.js', state);
+  const { res } = await call(handler, {
+    method: 'POST', url: '/api/ai/describe',
+    body: { title: 'Oak desk', kind: 'listing' },
+  }, state);
+  assert.equal(res.statusCode, 503);
+});
+
+// ---------------------------------------------------------------
 // Password hashing
 // ---------------------------------------------------------------
 test('password hashing round-trips and rejects tampering', () => {

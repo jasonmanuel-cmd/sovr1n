@@ -1332,7 +1332,13 @@
         <form id="post-load-form" style="display:flex;flex-direction:column;gap:16px;">
             <div><label class="field-label">LOAD TITLE <span style="font-size:11px;color:var(--dim);">(brief summary)</span></label><input name="title" class="input-base" placeholder="e.g. Move sofa to Oildale" required></div>
 
-            <div><label class="field-label">DESCRIPTION <span style="font-size:11px;color:var(--dim);">(details about the load)</span></label><textarea name="description" class="input-base" rows="3" placeholder="What needs to be moved..."></textarea></div>
+            <div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+                    <label class="field-label">DESCRIPTION <span style="font-size:11px;color:var(--dim);">(details about the load)</span></label>
+                    <button type="button" class="btn-secondary btn-sm" id="ai-describe-load" onclick="App.aiDescribe('load')">AI draft</button>
+                </div>
+                <textarea name="description" class="input-base" rows="3" placeholder="What needs to be moved..."></textarea>
+            </div>
 
             <div><label class="field-label">PRIOR DAMAGE? <span style="font-size:11px;color:var(--dim);">(note any existing damage to protect driver)</span></label><textarea name="priorDamage" class="input-base" rows="2" placeholder="e.g. Small scratch on top, bottom right corner dent..."></textarea></div>
 
@@ -1397,7 +1403,13 @@
                 </div>
             </div>
             <div><label class="field-label">TITLE</label><input name="title" class="input-base" placeholder="e.g. Moving help needed" required></div>
-            <div><label class="field-label">DESCRIPTION</label><textarea name="description" class="input-base" rows="3" placeholder="Details, location, timing..."></textarea></div>
+            <div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+                    <label class="field-label">DESCRIPTION</label>
+                    <button type="button" class="btn-secondary btn-sm" id="ai-describe-listing" onclick="App.aiDescribe('listing')">AI draft</button>
+                </div>
+                <textarea name="description" class="input-base" rows="3" placeholder="Details, location, timing..."></textarea>
+            </div>
             <div><label class="field-label">PRICE</label><input name="price" type="number" step="0.01" min="0" class="input-base" placeholder="$0.00"></div>
             <div><label class="field-label">TAGS (comma separated)</label><input name="tags" class="input-base" placeholder="e.g. furniture, moving, urgent"></div>
             <div><label class="field-label">CATEGORY</label>
