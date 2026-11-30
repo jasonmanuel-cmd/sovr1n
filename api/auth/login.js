@@ -19,8 +19,8 @@ module.exports = async function handler(req, res) {
 
   try {
     const rows = await query`
-      SELECT id, email, password_hash, full_name, phone, city, avatar_url,
-             roles, is_verified
+      SELECT id, email, password_hash, full_name, business_name, phone, city,
+             avatar_url, roles, is_verified, vehicle_class
       FROM users WHERE email = ${email}
     `;
     const user = rows[0];
@@ -34,11 +34,13 @@ module.exports = async function handler(req, res) {
         id: user.id,
         email: user.email,
         fullName: user.full_name || '',
+        businessName: user.business_name || '',
         phone: user.phone || '',
         city: user.city || 'Bakersfield',
         roles: user.roles || [],
         avatarUrl: user.avatar_url || null,
         isVerified: user.is_verified || false,
+        vehicleClass: user.vehicle_class || null,
       },
       session: signSession(user),
     });

@@ -86,6 +86,13 @@ const App = {
   },
 
   openModule(moduleId) {
+    // Posting requires an account: ask the visitor to sign in or sign up
+    // first (shop owner / provider listings and load board posts).
+    const POST_INTENTS = { 'create': 'post-listing', 'post-load': 'post-load' };
+    if (POST_INTENTS[moduleId] && !Auth.isLoggedIn()) {
+      Auth.openModal('login-modal', POST_INTENTS[moduleId]);
+      return;
+    }
     this.closeAllModules();
     const mod = document.getElementById(`mod-${moduleId}`);
     if (mod) {
@@ -424,7 +431,10 @@ const App = {
     if (!form) return;
     form.onsubmit = async (event) => {
       event.preventDefault();
-      if (!Auth.isLoggedIn()) { Utils.showToast('Please sign in to post a load', 'error'); return; }
+      if (!Auth.isLoggedIn()) {
+        Auth.openModal('login-modal', 'post-load');
+        return;
+      }
       const submit = document.getElementById('post-load-submit');
       submit.disabled = true;
       const data = Object.fromEntries(new FormData(form));
@@ -446,7 +456,7 @@ const App = {
     form.onsubmit = async (e) => {
       e.preventDefault();
       if (!Auth.isLoggedIn()) {
-        Utils.showToast('Please sign in to create a listing', 'error');
+        Auth.openModal('login-modal', 'post-listing');
         return;
       }
 

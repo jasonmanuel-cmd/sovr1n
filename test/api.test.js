@@ -352,6 +352,16 @@ test('every API route the frontend calls responds with a real status (no 404)', 
 // ---------------------------------------------------------------
 // Registration
 // ---------------------------------------------------------------
+const VALID_REGISTER = {
+  email: 'taken@example.com',
+  password: 'Secret123',
+  firstName: 'Taken',
+  lastName: 'User',
+  businessName: 'Taken Co',
+  phone: '(661) 555-0100',
+  city: 'Bakersfield',
+};
+
 test('register returns 409 (not 500) when the email is already registered', async () => {
   const state = defaultState();
   state.failNext = Object.assign(
@@ -362,7 +372,7 @@ test('register returns 409 (not 500) when the email is already registered', asyn
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/auth/register',
-    body: { email: 'taken@example.com', password: 'secret123', fullName: 'Taken User' },
+    body: { ...VALID_REGISTER },
   }, state);
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.error, 'Email already registered');
@@ -375,23 +385,29 @@ test('register also detects duplicate even without the error code', async () => 
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/auth/register',
-    body: { email: 'taken2@example.com', password: 'secret123', fullName: 'Taken Two' },
+    body: { ...VALID_REGISTER, email: 'taken2@example.com' },
   }, state);
   assert.equal(res.statusCode, 409);
   assert.equal(res.body.error, 'Email already registered');
 });
 
-test('register accepts a new, non-duplicate user and logs them in', async () => {
+test('register accepts a new, non-duplicate user and stores the sign-up fields', async () => {
   const state = defaultState();
   const handler = loadHandler('api/auth/register.js', state);
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/auth/register',
-    body: { email: 'new@example.com', password: 'secret123', fullName: 'New User', city: 'Bakersfield' },
+    body: { ...VALID_REGISTER, email: 'new@example.com', firstName: 'New', lastName: 'User' },
   }, state);
   assert.equal(res.statusCode, 201);
   assert.equal(res.body.user.email, 'new@example.com');
-  assert.ok(state.tables.users.some(u => u.email === 'new@example.com'));
+  assert.equal(res.body.user.fullName, 'New User');
+  assert.equal(res.body.user.businessName, 'Taken Co');
+  const row = state.tables.users.find(u => u.email === 'new@example.com');
+  assert.ok(row);
+  assert.equal(row.full_name, 'New User');
+  assert.equal(row.business_name, 'Taken Co');
+  assert.equal(row.phone, '(661) 555-0100');
   assert.ok(state.tables.profiles.some(p => p.id === res.body.user.id));
 });
 
@@ -400,9 +416,52 @@ test('register rejects invalid input with 400 instead of crashing', async () => 
   const { res } = await call(handler, {
     method: 'POST',
     url: '/api/auth/register',
-    body: { email: 'not-an-email', password: '123', fullName: '' },
+    body: { email: 'not-an-email', password: '123', firstName: '', lastName: '' },
   });
   assert.equal(res.statusCode, 400);
+});
+
+test('register requires a password with at least one capital letter', async () => {
+  const state = defaultState();
+  const handler = loadHandler('api/auth/register.js', state);
+  const { res } = await call(handler, {
+    method: 'POST',
+    url: '/api/auth/register',
+    body: { ...VALID_REGISTER, password: 'secret123' },
+  }, state);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /capital letter/i);
+});
+
+test('register stores the driver class for load board sign-ups and rejects invalid ones', async () => {
+  const state = defaultState();
+  const handler = loadHandler('api/auth/register.js', state);
+  const ok = await call(handler, {
+    method: 'POST',
+    url: '/api/auth/register',
+    body: { ...VALID_REGISTER, email: 'driver1@example.com', vehicleClass: 'class-a' },
+  }, state);
+  assert.equal(ok.res.statusCode, 201);
+  assert.equal(ok.res.body.user.vehicleClass, 'class-a');
+
+  const bad = await call(loadHandler('api/auth/register.js', state), {
+    method: 'POST',
+    url: '/api/auth/register',
+    body: { ...VALID_REGISTER, email: 'driver2@example.com', vehicleClass: 'semi-truck-9000' },
+  }, state);
+  assert.equal(bad.res.statusCode, 400);
+});
+
+test('register validates the phone number', async () => {
+  const state = defaultState();
+  const handler = loadHandler('api/auth/register.js', state);
+  const { res } = await call(handler, {
+    method: 'POST',
+    url: '/api/auth/register',
+    body: { ...VALID_REGISTER, phone: 'call-me' },
+  }, state);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.error, /phone/i);
 });
 
 test('full auth round-trip: register, login with real password, hit profile with JWT', async () => {
@@ -411,7 +470,10 @@ test('full auth round-trip: register, login with real password, hit profile with
   const regRes = await call(register, {
     method: 'POST',
     url: '/api/auth/register',
-    body: { email: 'roundtrip@example.com', password: 'secret123', fullName: 'Round Trip' },
+    body: {
+      email: 'roundtrip@example.com', password: 'Secret123',
+      firstName: 'Round', lastName: 'Trip', businessName: 'Trip Co', phone: '6615550123',
+    },
   }, state);
   assert.equal(regRes.res.statusCode, 201);
 
@@ -419,10 +481,11 @@ test('full auth round-trip: register, login with real password, hit profile with
   const loginRes = await call(login, {
     method: 'POST',
     url: '/api/auth/login',
-    body: { email: 'roundtrip@example.com', password: 'secret123' },
+    body: { email: 'roundtrip@example.com', password: 'Secret123' },
   }, state);
   assert.equal(loginRes.res.statusCode, 200);
   assert.equal(loginRes.res.body.user.email, 'roundtrip@example.com');
+  assert.equal(loginRes.res.body.user.businessName, 'Trip Co');
   assert.ok(loginRes.res.body.session.accessToken);
 
   const profile = loadHandler('api/auth/profile.js', state);
@@ -432,7 +495,8 @@ test('full auth round-trip: register, login with real password, hit profile with
     headers: { authorization: `Bearer ${loginRes.res.body.session.accessToken}` },
   }, state);
   assert.equal(profRes.res.statusCode, 200);
-  assert.equal(profRes.res.body.profile.fullName, 'Round Trip');
+  assert.equal(profRes.res.body.fullName, 'Round Trip');
+  assert.equal(profRes.res.body.businessName, 'Trip Co');
 });
 
 // ---------------------------------------------------------------

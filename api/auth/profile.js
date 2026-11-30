@@ -4,6 +4,7 @@ const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isValidPhone } = require('../../lib/security');
 
 const VALID_ROLES = ['customer', 'service_provider', 'driver', 'load_board'];
+const VALID_VEHICLE_CLASSES = new Set(['car-pickup', 'hotshot', 'class-b', 'class-a']);
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
@@ -17,10 +18,12 @@ module.exports = async function handler(req, res) {
         id: user.id,
         email: user.email,
         fullName: user.full_name || '',
+        businessName: user.business_name || '',
         phone: user.phone || '',
         city: user.city || '',
         avatarUrl: user.avatar_url || null,
         roles: user.roles || [],
+        vehicleClass: user.vehicle_class || null,
         createdAt: user.created_at,
       };
 
@@ -49,20 +52,25 @@ module.exports = async function handler(req, res) {
         profile.business = businessRows[0] || null;
       }
 
-      return res.status(200).json({ profile });
+      // The frontend (Auth.loadProfile / Marketplace.openProfile) consumes
+      // this endpoint as the bare profile object.
+      return res.status(200).json(profile);
     } catch (err) {
       return serverError(res, err.message);
     }
   }
 
   if (req.method === 'PUT') {
-    const { fullName, phone, city, avatarUrl, addRole } = req.body || {};
+    const { fullName, businessName, phone, city, avatarUrl, addRole, vehicleClass } = req.body || {};
 
     if (addRole !== undefined && !VALID_ROLES.includes(addRole)) {
       return badRequest(res, 'Invalid role');
     }
     if (phone !== undefined && phone && !isValidPhone(phone)) {
       return badRequest(res, 'Enter a valid phone number');
+    }
+    if (vehicleClass !== undefined && vehicleClass && !VALID_VEHICLE_CLASSES.has(vehicleClass)) {
+      return badRequest(res, "Invalid driver's class");
     }
 
     try {
@@ -74,21 +82,25 @@ module.exports = async function handler(req, res) {
       const rows = await query`
         UPDATE users SET
           full_name = COALESCE(${fullName !== undefined ? sanitizeText(fullName, 120) : null}, full_name),
+          business_name = COALESCE(${businessName !== undefined ? sanitizeText(businessName, 120) : null}, business_name),
           phone = COALESCE(${phone !== undefined ? sanitizeText(phone, 40) : null}, phone),
           city = COALESCE(${city !== undefined ? sanitizeText(city, 100) : null}, city),
           avatar_url = COALESCE(${avatarUrl !== undefined ? sanitizeText(avatarUrl, 500) : null}, avatar_url),
+          vehicle_class = COALESCE(${vehicleClass !== undefined ? sanitizeText(vehicleClass, 20) : null}, vehicle_class),
           roles = ${roles}
         WHERE id = ${user.id}
-        RETURNING id, full_name, phone, city, avatar_url, roles
+        RETURNING id, full_name, business_name, phone, city, avatar_url, roles, vehicle_class
       `;
 
       return res.status(200).json({
         id: rows[0].id,
         fullName: rows[0].full_name || '',
+        businessName: rows[0].business_name || '',
         phone: rows[0].phone || '',
         city: rows[0].city || '',
         avatarUrl: rows[0].avatar_url || null,
         roles: rows[0].roles || [],
+        vehicleClass: rows[0].vehicle_class || null,
       });
     } catch (err) {
       return serverError(res, err.message);

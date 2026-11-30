@@ -187,3 +187,26 @@ USER-ONLY steps to go live on Neon:
 
 Verification here is limited to tests + build (sandbox cannot reach neon.tech);
 final check = a Vercel preview deploy once the env vars exist.
+
+## Status 2026-11-30 (3): Gated posting + business sign-up flow
+
+Branch arena/a15539cf-sovr1n (same PR #41). Posting on Shop owners, Providers,
+and the Load board now requires an account: the post CTAs (create-listing and
+post-load modules, incl. Marketplace.addLoad) open the sign-in/sign-up modal
+with an intent note, and after sign-up or sign-in the user lands on their
+profile dashboard (my-profile), which has Add listing / Add load buttons.
+
+Sign-up form: first name, last name, business name, phone, email, password
+(>= 6 chars, at least one capital letter — enforced client + server side).
+The load-board flow additionally asks the driver's class (car-pickup / hotshot
+/ class-b / class-a → users.vehicle_class). Register API now takes
+firstName/lastName/businessName/phone/vehicleClass; users table gained
+business_name. GET /auth/profile returns the bare profile object (fixed a
+wrapper mismatch that made the dashboard render empty after reload).
+lib/security.js gained isValidPhone (handlers referenced it but it never
+existed). FIXED a regression from the migration: public/app/config.js and
+app/config.js had been overwritten with an APP_CONFIG stub, destroying the
+const CONFIG (DEFAULT_CITY/CITIES/CARGO_TIERS/CATEGORIES) the whole frontend
+depends on — restored both files minus only the Supabase keys. Verified with
+a 14-check jsdom UI smoke (gating, class question, validation, dashboard
+routing) + 50 API tests.

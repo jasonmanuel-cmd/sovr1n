@@ -102,7 +102,7 @@ const Marketplace = {
 
   addLoad() {
     if (!Auth.isLoggedIn()) {
-      Auth.openModal('login-modal');
+      Auth.openModal('login-modal', 'post-load');
       return;
     }
     App.openModule('post-load');
@@ -154,13 +154,23 @@ const Marketplace = {
     if (/^https:\/\//i.test(profile.avatarUrl || '')) avatar.src = profile.avatarUrl;
     const details = document.createElement('dl');
     const createdAt = new Date(profile.createdAt || '');
+    const DRIVER_CLASS_LABELS = {
+      'car-pickup': 'Class C — Car / pickup',
+      'hotshot': 'Hotshot — Pickup + trailer',
+      'class-b': 'Class B — CDL straight truck',
+      'class-a': 'Class A — CDL semi',
+    };
     const fields = {
-      'Business name': profile.business?.business_name,
+      'Business name': profile.business?.business_name || profile.businessName,
       Name: profile.fullName,
+      Phone: profile.phone,
       Rating: profile.business?.rating_count ? Number(profile.business.rating_avg).toFixed(1) + ' / 5' : 'No ratings yet',
       'Profile age': Number.isNaN(createdAt.getTime()) ? '—' : 'Member since ' + createdAt.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
       'City / area': profile.city,
     };
+    if (profile.vehicleClass) {
+      fields["Driver's class"] = DRIVER_CLASS_LABELS[profile.vehicleClass] || profile.vehicleClass;
+    }
     Object.entries(fields).forEach(([label, value]) => {
       const term = document.createElement('dt');
       const description = document.createElement('dd');

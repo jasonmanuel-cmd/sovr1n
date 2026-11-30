@@ -1,9 +1,21 @@
-export const CONFIG = {
+const CONFIG = {
   API_BASE: '/api',
-  MARKETPLACE_NAME: 'Sovr1n',
-  MARKETPLACE_LOCATION: 'Bakersfield & Kern County',
-  CURRENCY: 'USD',
-  SUPPORT_PHONE: '(661) 555-0199',
-  SUPPORT_EMAIL: 'support@sovr1n.com',
-  STRIPE_PUBLISHABLE_KEY: ''
+  DEFAULT_CITY: 'Bakersfield',
+  CITIES: [
+    'Bakersfield', 'Oildale', 'Lamont', 'Arvin', 'Shafter',
+    'Wasco', 'Delano', 'McFarland', 'Taft', 'Maricopa',
+    'Tehachapi', 'Frazier Park', 'California City', 'Mojave', 'Ridgecrest'
+  ],
+  CARGO_TIERS: {
+    small: { label: 'Small', desc: 'Fits in a sedan trunk', icon: 'box' },
+    medium: { label: 'Medium', desc: 'Fits in an SUV/crossover', icon: 'boxOpen' },
+    large: { label: 'Large', desc: 'Needs a pickup or van', icon: 'truck' },
+    heavy: { label: 'Heavy/XL', desc: 'Needs a box truck or flatbed', icon: 'container' },
+  },
+  CATEGORIES: [
+    'Furniture', 'Electronics', 'Appliances', 'Vehicles', 'Produce',
+    'Livestock', 'Tools', 'Building Materials', 'Household', 'Other'
+  ],
 };
+
+window.CONFIG = CONFIG;

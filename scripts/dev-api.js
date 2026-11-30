@@ -82,7 +82,8 @@ const server = http.createServer(async (req, res) => {
 
   if (path === '/api/auth/register' && method === 'POST') {
     const body = await readBody(req);
-    return json(res, 201, { user: { id: nextId('u'), email: body.email, fullName: body.fullName, city: body.city || 'Bakersfield' } });
+    const fullName = body.fullName || [body.firstName, body.lastName].filter(Boolean).join(' ');
+    return json(res, 201, { user: { id: nextId('u'), email: body.email, fullName, businessName: body.businessName || '', city: body.city || 'Bakersfield', vehicleClass: body.vehicleClass || null } });
   }
   if (path === '/api/auth/login' && method === 'POST') {
     return json(res, 200, { session: { accessToken: 'dev-token' }, user: db.users[0] });

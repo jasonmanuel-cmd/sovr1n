@@ -3,7 +3,7 @@ const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
 
-const VALID_VEHICLE_CLASSES = new Set(['car-pickup', 'hotshot', 'class-a']);
+const VALID_VEHICLE_CLASSES = new Set(['car-pickup', 'hotshot', 'class-b', 'class-a']);
 
 function safeServerError(res, error) {
   console.error('[Driver Verify API]', error);

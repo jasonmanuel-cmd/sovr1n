@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT,
   full_name TEXT NOT NULL DEFAULT '',
+  business_name TEXT,
   phone TEXT,
   city TEXT NOT NULL DEFAULT 'Bakersfield',
   avatar_url TEXT,
