@@ -1,7 +1,7 @@
 const { query } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
+const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
 
 function safeServerError(res, error) {
   console.error('[Contracts API]', error);
@@ -232,8 +232,22 @@ module.exports = async function handler(req, res) {
   }
 
   const agreedPrice = Number(req.body.agreedPrice);
-  if (!Number.isFinite(agreedPrice) || agreedPrice <= 0) {
+  if (!Number.isFinite(agreedPrice) || agreedPrice <= 0 || agreedPrice >= 1e8) {
     return badRequest(res, 'Agreed price must be a positive number');
+  }
+
+  // The party and load references are optional, but when given they must be
+  // real ids: the columns are UUID foreign keys.
+  const references = {};
+  for (const field of ['buyerId', 'driverId', 'loadId']) {
+    const value = req.body[field];
+    if (value === undefined || value === null || value === '') {
+      references[field] = null;
+    } else if (isUuid(value)) {
+      references[field] = value;
+    } else {
+      return badRequest(res, `${field} is not a valid id`);
+    }
   }
 
   // Sanitize inputs
@@ -269,8 +283,8 @@ module.exports = async function handler(req, res) {
         contract_id, buyer_id, driver_id, load_id, buyer_data,
         agreed_price, platform_fee, driver_earnings, status, contract_text
       ) VALUES (
-        ${contractId}, ${req.body.buyerId}, ${req.body.driverId}, ${req.body.loadId || null},
-        ${JSON.stringify(contractData)}, ${agreedPrice}, ${agreedPrice * 0.10},
+        ${contractId}, ${references.buyerId}, ${references.driverId}, ${references.loadId},
+        ${JSON.stringify(contractData)}::jsonb, ${agreedPrice}, ${agreedPrice * 0.10},
         ${agreedPrice * 0.90}, 'pending', ${contractText}
       )
       RETURNING id, contract_id, status, created_at
@@ -287,6 +301,10 @@ module.exports = async function handler(req, res) {
       driverEarnings: (agreedPrice * 0.90).toFixed(2)
     });
   } catch (error) {
+    // A reference to a user or load that does not exist.
+    if (error && error.code === '23503') {
+      return badRequest(res, 'buyerId, driverId, or loadId does not match an existing record');
+    }
     return safeServerError(res, error);
   }
 };

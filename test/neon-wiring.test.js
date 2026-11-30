@@ -162,7 +162,7 @@ test('parseEnv reads what the Neon CLI and Windows editors produce', () => {
     'DATABASE_URL="postgresql://u:p@h/db?sslmode=require&x=1"',
     "DATABASE_URL_UNPOOLED='postgresql://u:p@h2/db'",
     'export NEON_AI_GATEWAY_BASE_URL=https://br-x-api.ai.us-east-1.aws.neon.tech',
-    '  NEON_AI_GATEWAY_TOKEN = nt_live_abc=def  ',
+    '  SPACED_SETTING = left=right  ',
     '',
     'not a pair',
     'EMPTY=',
@@ -173,7 +173,7 @@ test('parseEnv reads what the Neon CLI and Windows editors produce', () => {
     ['DATABASE_URL', 'postgresql://u:p@h/db?sslmode=require&x=1'],
     ['DATABASE_URL_UNPOOLED', 'postgresql://u:p@h2/db'],
     ['NEON_AI_GATEWAY_BASE_URL', 'https://br-x-api.ai.us-east-1.aws.neon.tech'],
-    ['NEON_AI_GATEWAY_TOKEN', 'nt_live_abc=def'],
+    ['SPACED_SETTING', 'left=right'],
     ['EMPTY', ''],
     ['ESCAPED', 'pa"ss\\word=1'],
   ]);

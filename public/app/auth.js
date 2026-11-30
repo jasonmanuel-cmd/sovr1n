@@ -143,6 +143,17 @@ const Auth = {
     return !!this.currentUser;
   },
 
+  // The signed-in session's access token ('' when signed out). The
+  // contract, driver-verification, and load-status calls in app.js send it.
+  getToken() {
+    try {
+      const session = JSON.parse(localStorage.getItem('sourcn_session') || 'null');
+      return (session && session.accessToken) || '';
+    } catch (_) {
+      return '';
+    }
+  },
+
   async login() {
     const emailInput = document.getElementById('login-email');
     const passwordInput = document.getElementById('login-password');

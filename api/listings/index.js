@@ -1,38 +1,38 @@
-const { query, attachUsers } = require('../../lib/db');
+const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
+const { stringList, priceOrNull } = require('../../lib/values');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
-  if (!rateLimit(req, res, { limit: req.method === 'GET' ? 120 : 30 })) return;
+  if (!rateLimit(req, res, { limit: req.method === 'POST' ? 15 : 120 })) return;
 
   if (req.method === 'GET') {
-    const { city, type, category, status } = req.query;
-    const limit = Math.min(parseInt(req.query.limit, 10) || 50, 100);
-    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+    const city = sanitizeText(req.query.city, 100);
+    const type = sanitizeText(req.query.type, 20);
+    const category = sanitizeText(req.query.category, 100);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const offset = (page - 1) * limit;
+
+    const where = [sql`is_active = TRUE`];
+    if (city) where.push(sql`city = ${city}`);
+    if (type) where.push(sql`type = ${type}`);
+    if (category) where.push(sql`category = ${category}`);
+    const filter = sql.join(where, ' AND ');
 
     try {
       const rows = await query`
         SELECT * FROM listings
-        WHERE is_active = TRUE
-          AND (${sanitizeText(city, 100) || null} IS NULL OR city = ${sanitizeText(city, 100)})
-          AND (${sanitizeText(type, 20) || null} IS NULL OR type = ${sanitizeText(type, 20)})
-          AND (${sanitizeText(category, 60) || null} IS NULL OR category = ${sanitizeText(category, 60)})
-          AND (${sanitizeText(status, 20) || null} IS NULL OR status = ${sanitizeText(status, 20)})
+        WHERE ${filter}
         ORDER BY created_at DESC
         LIMIT ${limit} OFFSET ${offset}
       `;
-      const countRows = await query`
-        SELECT count(*)::int AS count FROM listings
-        WHERE is_active = TRUE
-          AND (${sanitizeText(city, 100) || null} IS NULL OR city = ${sanitizeText(city, 100)})
-          AND (${sanitizeText(type, 20) || null} IS NULL OR type = ${sanitizeText(type, 20)})
-          AND (${sanitizeText(category, 60) || null} IS NULL OR category = ${sanitizeText(category, 60)})
-          AND (${sanitizeText(status, 20) || null} IS NULL OR status = ${sanitizeText(status, 20)})
-      `;
-      const listings = await attachUsers(rows, 'user_id');
-      return res.status(200).json({ listings, total: countRows[0]?.count ?? listings.length, page: Math.floor(offset / limit) + 1, limit });
+      const counted = await query`SELECT count(*)::int AS count FROM listings WHERE ${filter}`;
+      const listings = await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']);
+
+      return res.status(200).json({ listings, total: counted[0].count, page, limit });
     } catch (err) {
       return serverError(res, err.message);
     }
@@ -42,26 +42,35 @@ module.exports = async function handler(req, res) {
     const user = await requireAuth(req, res);
     if (!user) return;
 
-    const { title, description, tags, price, photos, category, type } = req.body;
-    if (!title || !category || !type) return badRequest(res, 'title, category, and type are required');
-    if (!['market', 'service'].includes(type)) return badRequest(res, 'type must be market or service');
+    const body = req.body || {};
+    const title = sanitizeText(body.title, 200);
+    const type = body.type;
+
+    if (!title || !type) {
+      return badRequest(res, 'Title and type are required');
+    }
+
+    if (!['market', 'service'].includes(type)) {
+      return badRequest(res, 'Type must be market or service');
+    }
 
     try {
       const rows = await query`
         INSERT INTO listings (user_id, city, type, title, description, tags, price, photos, category)
         VALUES (
           ${user.id},
-          ${user.city || 'Bakersfield'},
+          ${sanitizeText(body.city, 100) || 'Bakersfield'},
           ${type},
-          ${sanitizeText(title, 120)},
-          ${sanitizeText(description, 2000)},
-          ${Array.isArray(tags) ? tags.map(t => sanitizeText(t, 40)).filter(Boolean) : []},
-          ${Number(price) || null},
-          ${Array.isArray(photos) ? photos.filter(p => typeof p === 'string').slice(0, 8) : []},
-          ${sanitizeText(category, 60)}
+          ${title},
+          ${sanitizeText(body.description, 5000)},
+          ${stringList(body.tags, 40, 30)},
+          ${priceOrNull(body.price)},
+          ${stringList(body.photos, 2000, 12)},
+          ${sanitizeText(body.category, 100) || null}
         )
         RETURNING *
       `;
+
       return res.status(201).json({ listing: rows[0] });
     } catch (err) {
       return serverError(res, err.message);

@@ -1,4 +1,4 @@
-const { query, attachUsers } = require('../../lib/db');
+const { query, sql, attachUsers } = require('../../lib/db');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
 
@@ -10,54 +10,56 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const q = sanitizeText(req.query.q, 200).trim();
-  const city = sanitizeText(req.query.city, 100).trim();
-  const limit = Math.min(parseInt(req.query.limit, 10) || 20, 50);
-  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+  const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 200) : '';
+  const city = sanitizeText(req.query.city, 100);
+  const type = sanitizeText(req.query.type, 20);
+  const category = sanitizeText(req.query.category, 100);
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
 
-  if (!q && !city) {
-    return badRequest(res, 'Provide a search term or a city');
+  if (!q.trim()) return badRequest(res, 'Search query (q) is required');
+
+  const offset = (page - 1) * limit;
+  const searchTags = q.toLowerCase().split(/\s+/).filter(Boolean);
+  // Characters with a meaning inside a LIKE pattern are treated as spaces.
+  const textQuery = q.replace(/[%_,()'"\\]/g, ' ').trim();
+
+  // Match words in the title or description, or any overlap with the tags.
+  const matches = [sql`tags && ${searchTags}::text[]`];
+  if (textQuery) {
+    const pattern = `%${textQuery}%`;
+    matches.push(sql`title ILIKE ${pattern}`, sql`description ILIKE ${pattern}`);
   }
 
+  const where = [sql`is_active = TRUE`, sql`(${sql.join(matches, ' OR ')})`];
+  if (city) where.push(sql`city = ${city}`);
+  if (type) where.push(sql`type = ${type}`);
+  if (category) where.push(sql`category = ${category}`);
+
   try {
-    const term = q ? `%${q}%` : '%';
     const rows = await query`
       SELECT * FROM listings
-      WHERE is_active = TRUE
-        AND (${q} = '' OR title ILIKE ${term}
-             OR description ILIKE ${term}
-             OR category ILIKE ${term}
-             OR EXISTS (SELECT 1 FROM unnest(tags) AS t WHERE t ILIKE ${term}))
-        AND (${city} = '' OR city = ${city})
+      WHERE ${sql.join(where, ' AND ')}
       ORDER BY created_at DESC
       LIMIT ${limit} OFFSET ${offset}
     `;
-    const countRows = await query`
-      SELECT count(*)::int AS count FROM listings
-      WHERE is_active = TRUE
-        AND (${q} = '' OR title ILIKE ${term}
-             OR description ILIKE ${term}
-             OR category ILIKE ${term}
-             OR EXISTS (SELECT 1 FROM unnest(tags) AS t WHERE t ILIKE ${term}))
-        AND (${city} = '' OR city = ${city})
-    `;
+    const listings = await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']);
+    const resultsCount = listings.length;
 
-    const total = countRows[0]?.count ?? rows.length;
-    const listings = await attachUsers(rows, 'user_id');
-
-    // Track zero-result searches for the ops checklist.
-    if (total === 0 && q) {
+    if (resultsCount === 0) {
+      // Zero-result searches are kept for the ops checklist; never fail the
+      // search because the log could not be written.
       try {
         await query`
           INSERT INTO search_log (query, city, results_count)
-          VALUES (${q}, ${city || 'all'}, 0)
+          VALUES (${q}, ${city || 'Bakersfield'}, 0)
         `;
       } catch (logErr) {
         console.error('[Search] log failed:', logErr.message);
       }
     }
 
-    return res.status(200).json({ listings, total, query: q, page: Math.floor(offset / limit) + 1, limit });
+    return res.status(200).json({ listings, total: resultsCount, query: q, page, limit });
   } catch (err) {
     return serverError(res, err.message);
   }

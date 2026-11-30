@@ -1,0 +1,8 @@
+# Findings that are not secrets. One fingerprint per line:
+#   <commit>:<file>:<rule>:<line>
+#
+# A made-up token in an env-file parsing test ("nt_live_abc=def"), flagged
+# by the generic-api-key rule. The fixture was renamed in a later commit;
+# these entries cover the commit that first added it.
+3af8dd7482aaf5f5603d1315352e6b6af8defbe0:test/neon-wiring.test.js:generic-api-key:165
+3af8dd7482aaf5f5603d1315352e6b6af8defbe0:test/neon-wiring.test.js:generic-api-key:176

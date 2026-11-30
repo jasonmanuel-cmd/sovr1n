@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "dev:api": "node scripts/dev-api.js",
+    "dev:api:real": "node scripts/serve-api.js",
     "build": "astro build",
     "preview": "astro preview",
     "test": "node --test \"test/*.test.js\"",

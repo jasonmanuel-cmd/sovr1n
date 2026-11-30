@@ -1,7 +1,8 @@
-const { query, attachUsers } = require('../../lib/db');
+const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
-const { badRequest, notFound, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
+const { notFound, serverError } = require('../../lib/errors');
+const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
+const { stringList, priceOrNull } = require('../../lib/values');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
@@ -9,12 +10,14 @@ module.exports = async function handler(req, res) {
   const { id } = req.query;
 
   if (req.method === 'GET') {
+    if (!isUuid(id)) return notFound(res, 'Listing not found');
     try {
       const rows = await query`SELECT * FROM listings WHERE id = ${id}`;
       if (!rows[0]) return notFound(res, 'Listing not found');
 
-      await query`UPDATE listings SET views = views + 1 WHERE id = ${id}`;
-      const [listing] = await attachUsers([{ ...rows[0], views: (rows[0].views || 0) + 1 }], 'user_id');
+      await query`UPDATE listings SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`;
+
+      const [listing] = await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']);
       return res.status(200).json({ listing });
     } catch (err) {
       return serverError(res, err.message);
@@ -24,26 +27,28 @@ module.exports = async function handler(req, res) {
   if (req.method === 'PUT') {
     const user = await requireAuth(req, res);
     if (!user) return;
+    if (!isUuid(id)) return notFound(res, 'Listing not found');
 
-    const { title, description, tags, price, photos, category, is_active } = req.body;
+    const { title, description, tags, price, photos, category, is_active } = req.body || {};
 
     try {
       const existing = await query`SELECT user_id FROM listings WHERE id = ${id}`;
       if (!existing[0]) return notFound(res, 'Listing not found');
       if (existing[0].user_id !== user.id) return res.status(403).json({ error: 'Not your listing' });
 
-      const rows = await query`
-        UPDATE listings SET
-          title = COALESCE(${title !== undefined ? sanitizeText(title, 120) : null}, title),
-          description = COALESCE(${description !== undefined ? sanitizeText(description, 2000) : null}, description),
-          tags = COALESCE(${Array.isArray(tags) ? tags.map(t => sanitizeText(t, 40)).filter(Boolean) : null}, tags),
-          price = COALESCE(${price !== undefined && Number.isFinite(Number(price)) ? Number(price) : null}, price),
-          photos = COALESCE(${Array.isArray(photos) ? photos.filter(p => typeof p === 'string').slice(0, 8) : null}, photos),
-          category = COALESCE(${category !== undefined ? sanitizeText(category, 60) : null}, category),
-          is_active = COALESCE(${typeof is_active === 'boolean' ? is_active : null}, is_active)
-        WHERE id = ${id}
-        RETURNING *
-      `;
+      const updates = [];
+      if (title !== undefined) updates.push(sql`title = ${sanitizeText(title, 200)}`);
+      if (description !== undefined) updates.push(sql`description = ${sanitizeText(description, 5000)}`);
+      if (tags !== undefined) updates.push(sql`tags = ${stringList(tags, 40, 30)}`);
+      if (price !== undefined) updates.push(sql`price = ${priceOrNull(price)}`);
+      if (photos !== undefined) updates.push(sql`photos = ${stringList(photos, 2000, 12)}`);
+      if (category !== undefined) updates.push(sql`category = ${sanitizeText(category, 100) || null}`);
+      if (is_active !== undefined) updates.push(sql`is_active = ${is_active === true || is_active === 'true'}`);
+
+      const rows = updates.length
+        ? await query`UPDATE listings SET ${sql.join(updates)} WHERE id = ${id} RETURNING *`
+        : await query`SELECT * FROM listings WHERE id = ${id}`;
+
       return res.status(200).json({ listing: rows[0] });
     } catch (err) {
       return serverError(res, err.message);
@@ -53,6 +58,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'DELETE') {
     const user = await requireAuth(req, res);
     if (!user) return;
+    if (!isUuid(id)) return notFound(res, 'Listing not found');
 
     try {
       const existing = await query`SELECT user_id FROM listings WHERE id = ${id}`;
@@ -60,6 +66,7 @@ module.exports = async function handler(req, res) {
       if (existing[0].user_id !== user.id) return res.status(403).json({ error: 'Not your listing' });
 
       await query`UPDATE listings SET is_active = FALSE WHERE id = ${id}`;
+
       return res.status(200).json({ message: 'Listing deleted' });
     } catch (err) {
       return serverError(res, err.message);

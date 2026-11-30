@@ -1,4 +1,4 @@
-const { query } = require('../../lib/db');
+const { query, sql } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isValidPhone } = require('../../lib/security');
@@ -6,106 +6,103 @@ const { applySecurityHeaders, rateLimit, sanitizeText, isValidPhone } = require(
 const VALID_ROLES = ['customer', 'service_provider', 'driver', 'load_board'];
 const VALID_VEHICLE_CLASSES = new Set(['car-pickup', 'hotshot', 'class-b', 'class-a']);
 
+// The frontend (Auth.loadProfile / Marketplace.renderProfile) reads this
+// object directly from the response root.
+function profilePayload(data) {
+  return {
+    id: data.id,
+    email: data.email,
+    fullName: data.full_name || '',
+    businessName: data.business_name || '',
+    phone: data.phone || '',
+    city: data.city || '',
+    avatarUrl: data.avatar_url || null,
+    roles: data.roles || [],
+    isVerified: data.is_verified || false,
+    vehicleClass: data.vehicle_class || null,
+  };
+}
+
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
-  if (!rateLimit(req, res, { limit: 60 })) return;
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (!rateLimit(req, res, { limit: 30 })) return;
   const user = await requireAuth(req, res);
   if (!user) return;
 
-  if (req.method === 'GET') {
-    try {
-      const profile = {
-        id: user.id,
-        email: user.email,
-        fullName: user.full_name || '',
-        businessName: user.business_name || '',
-        phone: user.phone || '',
-        city: user.city || '',
-        avatarUrl: user.avatar_url || null,
-        roles: user.roles || [],
-        vehicleClass: user.vehicle_class || null,
-        createdAt: user.created_at,
-      };
-
-      if (req.query.view === 'dashboard') {
-        const [listingRows, loadRows, businessRows] = await Promise.all([
+  try {
+    if (req.method === 'GET') {
+      // requireAuth already loaded the current users row.
+      if (req.query?.view === 'dashboard') {
+        const [listings, loads, provider] = await Promise.all([
           query`
-            SELECT id, title, type, is_active, views, created_at
+            SELECT id, type, title, description, price, is_active
             FROM listings WHERE user_id = ${user.id}
-            ORDER BY created_at DESC LIMIT 20
+            ORDER BY created_at DESC
           `,
           query`
-            SELECT id, title, cargo_tier, status, offered_price, pickup_address,
-                   dropoff_address, created_at
+            SELECT id, title, offered_price, status
             FROM loads WHERE poster_id = ${user.id}
-            ORDER BY created_at DESC LIMIT 20
+            ORDER BY created_at DESC
           `,
           query`
-            SELECT id, business_name, category, rating_avg, rating_count,
-                   subscription_status, is_active
+            SELECT business_name, rating_avg, rating_count
             FROM service_providers WHERE user_id = ${user.id}
-            LIMIT 1
+            ORDER BY created_at DESC LIMIT 1
           `,
         ]);
-        profile.listings = listingRows;
-        profile.loads = loadRows;
-        profile.business = businessRows[0] || null;
+        return res.status(200).json({
+          ...profilePayload(user),
+          createdAt: user.created_at,
+          listings,
+          loads,
+          business: provider[0] || null,
+        });
       }
 
-      // The frontend (Auth.loadProfile / Marketplace.openProfile) consumes
-      // this endpoint as the bare profile object.
-      return res.status(200).json(profile);
-    } catch (err) {
-      return serverError(res, err.message);
-    }
-  }
-
-  if (req.method === 'PUT') {
-    const { fullName, businessName, phone, city, avatarUrl, addRole, vehicleClass } = req.body || {};
-
-    if (addRole !== undefined && !VALID_ROLES.includes(addRole)) {
-      return badRequest(res, 'Invalid role');
-    }
-    if (phone !== undefined && phone && !isValidPhone(phone)) {
-      return badRequest(res, 'Enter a valid phone number');
-    }
-    if (vehicleClass !== undefined && vehicleClass && !VALID_VEHICLE_CLASSES.has(vehicleClass)) {
-      return badRequest(res, "Invalid driver's class");
+      return res.status(200).json({ ...profilePayload(user), createdAt: user.created_at });
     }
 
-    try {
-      let roles = user.roles || [];
-      if (addRole && !roles.includes(addRole)) {
-        roles = [...roles, addRole];
+    if (req.method === 'PUT') {
+      const { fullName, businessName, phone, city, avatarUrl, addRole, vehicleClass } = req.body || {};
+
+      if (addRole !== undefined && !VALID_ROLES.includes(addRole)) {
+        return badRequest(res, `Role must be one of: ${VALID_ROLES.join(', ')}`);
+      }
+      if (phone !== undefined && phone && !isValidPhone(phone)) {
+        return badRequest(res, 'Enter a valid phone number');
+      }
+      if (vehicleClass !== undefined && vehicleClass && !VALID_VEHICLE_CLASSES.has(vehicleClass)) {
+        return badRequest(res, "Invalid driver's class");
       }
 
-      const rows = await query`
-        UPDATE users SET
-          full_name = COALESCE(${fullName !== undefined ? sanitizeText(fullName, 120) : null}, full_name),
-          business_name = COALESCE(${businessName !== undefined ? sanitizeText(businessName, 120) : null}, business_name),
-          phone = COALESCE(${phone !== undefined ? sanitizeText(phone, 40) : null}, phone),
-          city = COALESCE(${city !== undefined ? sanitizeText(city, 100) : null}, city),
-          avatar_url = COALESCE(${avatarUrl !== undefined ? sanitizeText(avatarUrl, 500) : null}, avatar_url),
-          vehicle_class = COALESCE(${vehicleClass !== undefined ? sanitizeText(vehicleClass, 20) : null}, vehicle_class),
-          roles = ${roles}
-        WHERE id = ${user.id}
-        RETURNING id, full_name, business_name, phone, city, avatar_url, roles, vehicle_class
-      `;
+      const updates = [];
+      if (fullName !== undefined) updates.push(sql`full_name = ${sanitizeText(fullName, 120)}`);
+      if (businessName !== undefined) updates.push(sql`business_name = ${sanitizeText(businessName, 120) || null}`);
+      if (phone !== undefined) updates.push(sql`phone = ${sanitizeText(phone, 40) || null}`);
+      // city is required on the row; an empty value leaves it as it is.
+      if (city !== undefined && sanitizeText(city, 100)) updates.push(sql`city = ${sanitizeText(city, 100)}`);
+      if (avatarUrl !== undefined) updates.push(sql`avatar_url = ${sanitizeText(avatarUrl, 500) || null}`);
+      if (vehicleClass !== undefined) updates.push(sql`vehicle_class = ${sanitizeText(vehicleClass, 20) || null}`);
+      if (addRole !== undefined) {
+        // Append inside the statement so two requests cannot overwrite each other.
+        updates.push(sql`roles = CASE
+          WHEN ${addRole}::text = ANY(COALESCE(roles, '{}'::text[])) THEN roles
+          ELSE array_append(COALESCE(roles, '{}'::text[]), ${addRole}::text)
+        END`);
+      }
 
-      return res.status(200).json({
-        id: rows[0].id,
-        fullName: rows[0].full_name || '',
-        businessName: rows[0].business_name || '',
-        phone: rows[0].phone || '',
-        city: rows[0].city || '',
-        avatarUrl: rows[0].avatar_url || null,
-        roles: rows[0].roles || [],
-        vehicleClass: rows[0].vehicle_class || null,
-      });
-    } catch (err) {
-      return serverError(res, err.message);
+      const rows = updates.length
+        ? await query`UPDATE users SET ${sql.join(updates)} WHERE id = ${user.id} RETURNING *`
+        : await query`SELECT * FROM users WHERE id = ${user.id}`;
+
+      if (!rows[0]) return serverError(res, 'Profile not found');
+
+      return res.status(200).json(profilePayload(rows[0]));
     }
-  }
 
-  return res.status(405).json({ error: 'Method not allowed' });
+    return res.status(405).json({ error: 'Method not allowed' });
+  } catch (err) {
+    return serverError(res, err.message);
+  }
 };

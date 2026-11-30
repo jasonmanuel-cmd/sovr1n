@@ -1,34 +1,44 @@
-const { query, attachUsers } = require('../../lib/db');
+const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit } = require('../../lib/security');
+const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
 
-const VALID_STATUSES = ['available', 'in-discussion', 'contracted', 'completed', 'cancelled'];
+const VALID_STATUSES = new Set(['available', 'in-discussion', 'contracted', 'completed', 'cancelled']);
+
+function safeServerError(res, error) {
+  console.error('[Load Status API]', error);
+  return serverError(res);
+}
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
   if (!rateLimit(req, res, { limit: 30 })) return;
 
-  if (req.method !== 'POST') {
+  if (req.method !== 'PUT' && req.method !== 'PATCH') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   const user = await requireAuth(req, res);
   if (!user) return;
 
-  const { loadId, newStatus, contractId, driverId } = req.body || {};
+  const loadId = sanitizeText(req.query.id || req.body?.loadId, 50);
+  const newStatus = sanitizeText(req.body?.status, 20);
+  const contractId = sanitizeText(req.body?.contractId || '', 100);
+  const driverId = sanitizeText(req.body?.driverId || '', 50);
 
-  if (!loadId || !newStatus) {
-    return badRequest(res, 'loadId and newStatus are required');
+  if (!loadId) return badRequest(res, 'Load ID is required');
+  if (!newStatus) return badRequest(res, 'Status is required');
+  if (!VALID_STATUSES.has(newStatus)) {
+    return badRequest(res, `Invalid status. Must be one of: ${[...VALID_STATUSES].join(', ')}`);
   }
-
-  if (!VALID_STATUSES.includes(newStatus)) {
-    return badRequest(res, `newStatus must be one of: ${VALID_STATUSES.join(', ')}`);
-  }
+  if (!isUuid(loadId)) return badRequest(res, 'Load not found');
+  if (driverId && !isUuid(driverId)) return badRequest(res, 'Invalid driver id');
 
   try {
-    const rows = await query`SELECT id, poster_id, status, driver_id FROM loads WHERE id = ${loadId}`;
-    const load = rows[0];
+    // Get the load to verify ownership
+    const found = await query`SELECT id, poster_id, status, driver_id FROM loads WHERE id = ${loadId}`;
+    const load = found[0];
+
     if (!load) return badRequest(res, 'Load not found');
 
     // Check authorization (poster can update status, or driver if accepted)
@@ -36,6 +46,7 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ error: 'Not authorized to update this load' });
     }
 
+    // Validate status transitions
     const validTransitions = {
       'available': ['in-discussion', 'cancelled'],
       'in-discussion': ['available', 'contracted', 'cancelled'],
@@ -53,30 +64,35 @@ module.exports = async function handler(req, res) {
       return badRequest(res, 'Driver should update status via their action, not load poster');
     }
 
-    let setDriverId = load.driver_id;
-    if (newStatus === 'contracted' && !load.driver_id && driverId) {
-      setDriverId = driverId;
+    // Build update data
+    const updates = [sql`status = ${newStatus}`, sql`updated_at = NOW()`];
+
+    // Add contract info if transitioning to contracted
+    if (newStatus === 'contracted' && contractId) {
+      updates.push(sql`contract_id = ${contractId}`);
     }
 
-    const updated = await query`
-      UPDATE loads SET
-        status = ${newStatus},
-        contract_id = COALESCE(${newStatus === 'contracted' && contractId ? contractId : null}, contract_id),
-        driver_id = COALESCE(${setDriverId}, driver_id)
-      WHERE id = ${loadId}
-      RETURNING *
-    `;
+    if (newStatus === 'contracted' && !load.driver_id && driverId) {
+      const drivers = await query`SELECT id FROM users WHERE id = ${driverId}`;
+      if (!drivers[0]) return badRequest(res, 'Driver not found');
+      updates.push(sql`driver_id = ${driverId}`);
+    }
 
-    // Log status change for audit (best-effort)
+    // Update the load
+    const rows = await query`UPDATE loads SET ${sql.join(updates)} WHERE id = ${loadId} RETURNING *`;
+    const [data] = await attachUsers(rows, 'poster_id', ['full_name', 'email', 'avatar_url']);
+
+    // Log status change for audit
     try {
       await query`
         INSERT INTO load_status_history (load_id, from_status, to_status, changed_by, notes)
         VALUES (${loadId}, ${load.status}, ${newStatus}, ${user.id}, ${contractId ? `Contract: ${contractId}` : null})
       `;
-    } catch (logErr) {
-      console.error('Failed to log status change:', logErr.message);
+    } catch (err) {
+      console.error('Failed to log status change:', err);
     }
 
+    // Return appropriate response based on new status
     let responseMessage = '';
     switch (newStatus) {
       case 'in-discussion':
@@ -96,13 +112,14 @@ module.exports = async function handler(req, res) {
         break;
     }
 
-    const [load2] = await attachUsers(updated, 'poster_id');
     return res.status(200).json({
       success: true,
       message: responseMessage,
-      load: load2
+      load: data,
+      status: newStatus,
+      timestamp: new Date().toISOString()
     });
   } catch (error) {
-    return serverError(res, error.message);
+    return safeServerError(res, error);
   }
 };

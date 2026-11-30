@@ -1,6 +1,6 @@
 const { query } = require('../../lib/db');
-const { badRequest, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit } = require('../../lib/security');
+const { badRequest, notFound, serverError } = require('../../lib/errors');
+const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
 const { requireAdmin } = require('../../lib/admin-auth');
 
 module.exports = async function handler(req, res) {
@@ -35,20 +35,22 @@ module.exports = async function handler(req, res) {
   if (req.method === 'PATCH') {
     try {
       const testerId = req.query.id;
-      const { status, notes } = req.body;
+      const { status, notes } = req.body || {};
 
       if (!testerId) {
         return badRequest(res, 'Tester ID required');
       }
+      if (!isUuid(testerId)) return notFound(res, 'Tester not found');
 
       const rows = await query`
         UPDATE beta_signups SET
-          status = COALESCE(${status || null}, status),
-          notes = COALESCE(${notes !== undefined ? notes : null}, notes),
-          updated_at = ${new Date().toISOString()}
+          status = COALESCE(${sanitizeText(status, 20) || null}, status),
+          notes = COALESCE(${sanitizeText(notes, 5000) || null}, notes),
+          updated_at = NOW()
         WHERE id = ${testerId}
         RETURNING *
       `;
+      if (!rows[0]) return notFound(res, 'Tester not found');
 
       return res.status(200).json({
         success: true,
@@ -69,6 +71,7 @@ module.exports = async function handler(req, res) {
       if (!testerId) {
         return badRequest(res, 'Tester ID required');
       }
+      if (!isUuid(testerId)) return notFound(res, 'Tester not found');
 
       await query`DELETE FROM beta_signups WHERE id = ${testerId}`;
 

@@ -224,33 +224,53 @@ async function checkPostgres() {
     rows[0].has_users ? `${rows[0].n} tables` : 'no users table yet - run: node scripts/db-push.js');
   if (!schemaReady) return null;
 
-  const email = `verify-${Date.now()}@example.com`;
-  const reg = await callHandler('api/auth/register.js', {
-    method: 'POST', url: '/api/auth/register',
-    body: {
-      firstName: 'Verify', lastName: 'Wiring', businessName: 'Wiring Co',
-      phone: '(661) 555-0199', email, password: 'Secret123',
-      city: 'Bakersfield', vehicleClass: 'class-a',
-    },
+  // Two throwaway accounts (a seller and a buyer). Everything they create
+  // lives in a made-up city, so nobody browsing the real site sees it, and
+  // deleting the accounts at the end removes all of it.
+  const tag = `verify${Date.now()}`;
+  const city = `Verify City ${tag}`;
+  const accounts = [];
+  teardown.push(async () => {
+    if (!accounts.length) return;
+    await admin.query('DELETE FROM search_log WHERE city = $1', [city]);
+    const del = await admin.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [accounts.map(a => a.id)]);
+    const left = await admin.query(
+      `SELECT (SELECT count(*) FROM listings WHERE city = $1)
+            + (SELECT count(*) FROM loads WHERE city = $1)
+            + (SELECT count(*) FROM service_providers WHERE city = $1) AS n`,
+      [city]
+    );
+    check('test accounts and their data removed', del.rowCount === accounts.length && Number(left.rows[0].n) === 0,
+      `${del.rowCount} of ${accounts.length} accounts deleted, ${left.rows[0].n} rows left`);
   });
-  const registered = check('register writes to Postgres', reg.statusCode === 201,
-    reg.statusCode === 500
-      ? 'status 500 - the reason is on the [Register] line above; if it names a missing column or table, run: node scripts/db-push.js'
-      : `status ${reg.statusCode}`);
-  if (registered) {
-    // Leave no test data behind (profiles rows cascade from users).
-    teardown.push(async () => {
-      const del = await admin.query('DELETE FROM users WHERE email = $1', [email]);
-      check('test account removed', del.rowCount === 1);
+
+  const signUp = async (label, extra = {}) => {
+    const email = `${tag}-${label.toLowerCase()}@example.com`;
+    const res = await callHandler('api/auth/register.js', {
+      method: 'POST', url: '/api/auth/register',
+      body: {
+        firstName: 'Verify', lastName: label, businessName: 'Wiring Co',
+        phone: '(661) 555-0199', email, password: 'Secret123', city, ...extra,
+      },
     });
-  }
+    if (res.statusCode === 201) accounts.push({ email, id: res.body.user.id });
+    return { res, email };
+  };
+
+  const seller = await signUp('Seller', { vehicleClass: 'class-a' });
+  const registered = check('register writes to Postgres', seller.res.statusCode === 201,
+    seller.res.statusCode === 500
+      ? 'status 500 - the reason is on the [Register] line above; if it names a missing column or table, run: node scripts/db-push.js'
+      : `status ${seller.res.statusCode}`);
+  if (!registered) return null;
 
   const login = await callHandler('api/auth/login.js', {
     method: 'POST', url: '/api/auth/login',
-    body: { email, password: 'Secret123' },
+    body: { email: seller.email, password: 'Secret123' },
   });
   const token = (login.body && login.body.session && login.body.session.accessToken) || null;
   check('login reads from Postgres + signs JWT', login.statusCode === 200 && !!token, `status ${login.statusCode}`);
+  if (!token) return null;
 
   const profile = await callHandler('api/auth/profile.js', {
     method: 'GET', url: '/api/auth/profile',
@@ -261,10 +281,153 @@ async function checkPostgres() {
     profile.statusCode === 200 && body.businessName === 'Wiring Co' && body.vehicleClass === 'class-a',
     `businessName=${body.businessName} vehicleClass=${body.vehicleClass}`);
 
+  await checkMarketplace({ token, sellerId: accounts[0].id, tag, city, signUp });
+
   const health = await callHandler('api/health.js', { method: 'GET', url: '/api/health' });
   check('health reports hasDatabaseUrl', health.body && health.body.env && health.body.env.hasDatabaseUrl === true);
 
   return token;
+}
+
+// ---------------------------------------------------------------
+// The pages people actually use: listings, the load board, providers,
+// the profile dashboard, orders and reviews. Each family is one line
+// in the output; on failure it names the first step that went wrong.
+// ---------------------------------------------------------------
+async function checkMarketplace({ token, sellerId, tag, city, signUp }) {
+  const as = bearer => ({ authorization: `Bearer ${bearer}` });
+  const call = (file, method, { query = {}, body, bearer } = {}) => callHandler(file, {
+    method, query, body,
+    url: `/${file.replace(/\.js$/, '')}?${new URLSearchParams(query)}`,
+    headers: bearer ? as(bearer) : {},
+  });
+  // Run steps in order; stop at the first one that does not answer as expected.
+  const family = async (name, steps) => {
+    try {
+      const problem = await steps();
+      check(name, !problem, problem || '');
+    } catch (err) {
+      check(name, false, describeError(err));
+    }
+  };
+  const unless = (res, status, step) => (res.statusCode === status
+    ? ''
+    : `${step}: status ${res.statusCode}${res.body && res.body.error ? ` (${res.body.error})` : ''}`);
+
+  let listingId = null;
+  await family('listings: create, browse, search, edit', async () => {
+    let res = await call('api/listings/index.js', 'POST', {
+      bearer: token,
+      body: { title: `Oak desk ${tag}`, type: 'market', description: 'Verification listing', tags: ['verify', tag], price: '12.50', category: 'furniture', city },
+    });
+    if (res.statusCode !== 201) return unless(res, 201, 'create');
+    listingId = res.body.listing.id;
+
+    res = await call('api/listings/index.js', 'GET', { query: { city, limit: '50' } });
+    if (res.statusCode !== 200) return unless(res, 200, 'browse');
+    if (res.body.total !== 1 || res.body.listings[0].id !== listingId) return `browse: expected the new listing, got ${res.body.total} row(s)`;
+    if (!res.body.listings[0].users || res.body.listings[0].users.full_name !== 'Verify Seller') return 'browse: owner name missing from the listing';
+
+    res = await call('api/listings/index.js', 'GET', { query: { city, type: 'market', category: 'furniture', page: '1', limit: '20' } });
+    if (res.statusCode !== 200 || res.body.total !== 1) return unless(res, 200, 'browse with every filter') || 'browse with every filter: listing not found';
+
+    res = await call('api/listings/search.js', 'GET', { query: { q: tag, city, limit: '50' } });
+    if (res.statusCode !== 200) return unless(res, 200, 'search');
+    if (!res.body.listings.some(l => l.id === listingId)) return 'search: the new listing was not found';
+
+    res = await call('api/listings/[id].js', 'GET', { query: { id: listingId } });
+    if (res.statusCode !== 200) return unless(res, 200, 'open');
+
+    res = await call('api/listings/[id].js', 'PUT', { query: { id: listingId }, bearer: token, body: { title: `Oak desk ${tag} (edited)`, price: 15, tags: ['verify'] } });
+    if (res.statusCode !== 200 || res.body.listing.price !== '15.00') return unless(res, 200, 'edit') || `edit: price came back as ${res.body.listing.price}`;
+    return '';
+  });
+
+  let loadId = null;
+  await family('load board: post, browse, edit, cancel', async () => {
+    // The post-load form sends every field as text.
+    const form = {
+      title: `Fridge ${tag}`, description: 'Verification load', pickupAddress: '1 Main St 93301', dropoffAddress: '9 Oak Ave 93308',
+      cargoTier: 'large', weightKg: '90', dimensions: '70x30x30 in', offeredPrice: '120',
+      timeframe: 'Saturday morning', priorDamage: '', vehicleType: 'hotshot', city,
+    };
+    let res = await call('api/loads/index.js', 'POST', { bearer: token, body: form });
+    if (res.statusCode !== 201) return unless(res, 201, 'post');
+    loadId = res.body.load.id;
+    if (!/^Delivery timeframe: Saturday morning$/m.test(res.body.load.description || '')) return 'post: delivery timeframe was not kept in the description';
+
+    res = await call('api/loads/index.js', 'GET', { query: { city, status: 'open', limit: '20' } });
+    if (res.statusCode !== 200) return unless(res, 200, 'browse');
+    if (res.body.total !== 1 || res.body.loads[0].id !== loadId) return `browse: expected the new load, got ${res.body.total} row(s)`;
+    res = await call('api/loads/index.js', 'GET', { query: { city, cargoTier: 'large', page: '1', limit: '20' } });
+    if (res.statusCode !== 200 || res.body.total !== 1) return unless(res, 200, 'browse by size') || 'browse by size: load not found';
+
+    res = await call('api/loads/[id].js', 'GET', { query: { id: loadId } });
+    if (res.statusCode !== 200) return unless(res, 200, 'open');
+
+    res = await call('api/loads/[id].js', 'PUT', { query: { id: loadId }, bearer: token, body: { ...form, title: `Fridge ${tag} (edited)`, offeredPrice: '130', weightKg: '' } });
+    if (res.statusCode !== 200 || res.body.load.offered_price !== '130.00') return unless(res, 200, 'edit') || `edit: price came back as ${res.body.load.offered_price}`;
+    return '';
+  });
+
+  await family('providers and the profile dashboard', async () => {
+    let res = await call('api/providers/index.js', 'POST', { bearer: token, body: { businessName: `Wiring Co ${tag}`, category: 'moving', city } });
+    if (res.statusCode !== 201) return unless(res, 201, 'register a business');
+    const providerId = res.body.provider.id;
+
+    res = await call('api/providers/index.js', 'GET', { query: { city, limit: '20' } });
+    if (res.statusCode !== 200) return unless(res, 200, 'browse providers');
+    res = await call('api/providers/[id].js', 'GET', { query: { id: providerId } });
+    if (res.statusCode !== 200) return unless(res, 200, 'open a provider');
+
+    res = await call('api/auth/profile.js', 'GET', { query: { view: 'dashboard' }, bearer: token });
+    if (res.statusCode !== 200) return unless(res, 200, 'dashboard');
+    if (!(res.body.listings || []).some(l => l.id === listingId)) return 'dashboard: the listing is missing';
+    if (!(res.body.loads || []).some(l => l.id === loadId)) return 'dashboard: the load is missing';
+    if (!res.body.business) return 'dashboard: the business is missing';
+
+    res = await call('api/auth/profile.js', 'PUT', { bearer: token, body: { addRole: 'driver' } });
+    if (res.statusCode !== 200 || !(res.body.roles || []).includes('driver')) return unless(res, 200, 'add a role') || 'add a role: role not saved';
+    return '';
+  });
+
+  await family('orders and reviews', async () => {
+    const buyer = await signUp('Buyer');
+    if (buyer.res.statusCode !== 201) return unless(buyer.res, 201, 'second account');
+    let res = await callHandler('api/auth/login.js', { method: 'POST', url: '/api/auth/login', body: { email: buyer.email, password: 'Secret123' } });
+    if (res.statusCode !== 200) return unless(res, 200, 'second sign-in');
+    const buyerToken = res.body.session.accessToken;
+
+    res = await call('api/orders/index.js', 'POST', { bearer: buyerToken, body: { seller_id: sellerId, listing_id: listingId } });
+    if (res.statusCode !== 201) return unless(res, 201, 'place an order');
+    const orderId = res.body.order.id;
+
+    for (const status of ['in_progress', 'completed']) {
+      res = await call('api/orders/[id].js', 'PUT', { query: { id: orderId }, bearer: token, body: { status } });
+      if (res.statusCode !== 200) return unless(res, 200, `mark ${status}`);
+    }
+    res = await call('api/reviews/index.js', 'POST', { bearer: buyerToken, body: { order_id: orderId, rating: 5, comment: 'Verification review' } });
+    if (res.statusCode !== 201) return unless(res, 201, 'leave a review');
+
+    res = await call('api/orders/index.js', 'GET', { bearer: buyerToken });
+    if (res.statusCode !== 200) return unless(res, 200, 'list orders');
+    const mine = res.body.orders.find(o => o.id === orderId);
+    if (!mine || mine.has_reviewed !== true || !mine.listing || mine.seller.id !== sellerId) return 'list orders: the order is missing or incomplete';
+    return '';
+  });
+
+  await family('removing a listing and cancelling a load', async () => {
+    let res = await call('api/listings/[id].js', 'DELETE', { query: { id: listingId }, bearer: token });
+    if (res.statusCode !== 200) return unless(res, 200, 'delete listing');
+    res = await call('api/listings/index.js', 'GET', { query: { city, limit: '50' } });
+    if (res.statusCode !== 200 || res.body.total !== 0) return unless(res, 200, 'browse after delete') || 'browse after delete: the listing is still shown';
+
+    res = await call('api/loads/[id].js', 'DELETE', { query: { id: loadId }, bearer: token });
+    if (res.statusCode !== 200 || res.body.load.status !== 'cancelled') return unless(res, 200, 'cancel load') || 'cancel load: status did not change';
+    res = await call('api/loads/index.js', 'GET', { query: { city, status: 'open', limit: '20' } });
+    if (res.statusCode !== 200 || res.body.total !== 0) return unless(res, 200, 'board after cancel') || 'board after cancel: the load is still open';
+    return '';
+  });
 }
 
 // ---------------------------------------------------------------

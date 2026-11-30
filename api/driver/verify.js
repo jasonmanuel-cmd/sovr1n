@@ -31,7 +31,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (!VALID_VEHICLE_CLASSES.has(vehicleClass)) {
-    return badRequest(res, 'Invalid vehicle class. Must be: car-pickup, hotshot, or class-a');
+    return badRequest(res, 'Invalid vehicle class. Must be: car-pickup, hotshot, class-b, or class-a');
   }
 
   if (!licenseState.match(/^[A-Z]{2}$/)) {
@@ -54,7 +54,9 @@ module.exports = async function handler(req, res) {
           license_state = ${licenseState},
           vehicle_class = ${vehicleClass},
           insurance_provider = ${insuranceProvider},
-          insurance_policy = ${insurancePolicy}
+          insurance_policy = ${insurancePolicy},
+          license_verified = FALSE,
+          insurance_verified = FALSE
         WHERE driver_id = ${user.id}
         RETURNING id, driver_id, license_number, vehicle_class, license_verified, insurance_verified, created_at, updated_at
       `;
