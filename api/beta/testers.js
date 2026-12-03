@@ -1,6 +1,6 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
-const { badRequest, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit } = require('../../lib/security');
+const { query } = require('../../lib/db');
+const { badRequest, notFound, serverError } = require('../../lib/errors');
+const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
 const { requireAdmin } = require('../../lib/admin-auth');
 
 module.exports = async function handler(req, res) {
@@ -16,12 +16,9 @@ module.exports = async function handler(req, res) {
   // GET /api/beta/testers - list all testers
   if (req.method === 'GET') {
     try {
-      const { data, error } = await supabaseAdmin
-        .from('beta_signups')
-        .select('*')
-        .order('signed_up_at', { ascending: false });
-
-      if (error) throw error;
+      const data = await query`
+        SELECT * FROM beta_signups ORDER BY signed_up_at DESC
+      `;
 
       return res.status(200).json({
         success: true,
@@ -38,29 +35,26 @@ module.exports = async function handler(req, res) {
   if (req.method === 'PATCH') {
     try {
       const testerId = req.query.id;
-      const { status, notes } = req.body;
+      const { status, notes } = req.body || {};
 
       if (!testerId) {
         return badRequest(res, 'Tester ID required');
       }
+      if (!isUuid(testerId)) return notFound(res, 'Tester not found');
 
-      const updateData = {};
-      if (status) updateData.status = status;
-      if (notes) updateData.notes = notes;
-      updateData.updated_at = new Date().toISOString();
-
-      const { data, error } = await supabaseAdmin
-        .from('beta_signups')
-        .update(updateData)
-        .eq('id', testerId)
-        .select()
-        .single();
-
-      if (error) throw error;
+      const rows = await query`
+        UPDATE beta_signups SET
+          status = COALESCE(${sanitizeText(status, 20) || null}, status),
+          notes = COALESCE(${sanitizeText(notes, 5000) || null}, notes),
+          updated_at = NOW()
+        WHERE id = ${testerId}
+        RETURNING *
+      `;
+      if (!rows[0]) return notFound(res, 'Tester not found');
 
       return res.status(200).json({
         success: true,
-        tester: data,
+        tester: rows[0],
         message: 'Tester updated'
       });
     } catch (error) {
@@ -77,13 +71,9 @@ module.exports = async function handler(req, res) {
       if (!testerId) {
         return badRequest(res, 'Tester ID required');
       }
+      if (!isUuid(testerId)) return notFound(res, 'Tester not found');
 
-      const { error } = await supabaseAdmin
-        .from('beta_signups')
-        .delete()
-        .eq('id', testerId);
-
-      if (error) throw error;
+      await query`DELETE FROM beta_signups WHERE id = ${testerId}`;
 
       return res.status(200).json({
         success: true,

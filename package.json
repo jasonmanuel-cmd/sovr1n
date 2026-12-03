@@ -6,17 +6,23 @@
   "scripts": {
     "dev": "astro dev",
     "dev:api": "node scripts/dev-api.js",
+    "dev:api:real": "node scripts/serve-api.js",
     "build": "astro build",
     "preview": "astro preview",
     "test": "node --test \"test/*.test.js\"",
     "deploy": "vercel --prod",
-    "db:push": "supabase db push"
+    "db:push": "node scripts/db-push.js",
+    "verify": "node scripts/verify-wiring.js"
   },
   "dependencies": {
     "@astrojs/vercel": "^11.0.22",
-    "@supabase/supabase-js": "^2.119.2",
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11",
+    "@vercel/functions": "^3.12.0",
     "@vercel/speed-insights": "^2.1.0",
     "astro": "^7.4.13",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
     "stripe": "^23.2.0"
   },
   "devDependencies": {

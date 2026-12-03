@@ -86,6 +86,13 @@ const App = {
   },
 
   openModule(moduleId) {
+    // Posting requires an account: ask the visitor to sign in or sign up
+    // first (shop owner / provider listings and load board posts).
+    const POST_INTENTS = { 'create': 'post-listing', 'post-load': 'post-load' };
+    if (POST_INTENTS[moduleId] && !Auth.isLoggedIn()) {
+      Auth.openModal('login-modal', POST_INTENTS[moduleId]);
+      return;
+    }
     this.closeAllModules();
     const mod = document.getElementById(`mod-${moduleId}`);
     if (mod) {
@@ -145,10 +152,12 @@ const App = {
         }
         case 'create': {
           this.initCreateForm();
+          this.syncAiDraftButtons();
           break;
         }
         case 'post-load': {
           this.initLoadForm();
+          this.syncAiDraftButtons();
           break;
         }
       }
@@ -424,7 +433,10 @@ const App = {
     if (!form) return;
     form.onsubmit = async (event) => {
       event.preventDefault();
-      if (!Auth.isLoggedIn()) { Utils.showToast('Please sign in to post a load', 'error'); return; }
+      if (!Auth.isLoggedIn()) {
+        Auth.openModal('login-modal', 'post-load');
+        return;
+      }
       const submit = document.getElementById('post-load-submit');
       submit.disabled = true;
       const data = Object.fromEntries(new FormData(form));
@@ -439,6 +451,55 @@ const App = {
     };
   },
 
+  // Show the "AI draft" buttons only while the AI service can answer
+  // (GET /api/health?deep=1). A yes is remembered for the visit; a no is
+  // asked again the next time a posting form opens.
+  async syncAiDraftButtons() {
+    if (!this._aiDraftReady) {
+      try {
+        const health = await Utils.api('GET', '/health?deep=1');
+        this._aiDraftReady = !!(health && health.checks && health.checks.aiGateway && health.checks.aiGateway.ok);
+      } catch (_) {
+        this._aiDraftReady = false;
+      }
+    }
+    ['ai-describe-load', 'ai-describe-listing'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.hidden = !this._aiDraftReady;
+    });
+  },
+
+  // AI writing help for postings (Neon AI Gateway — /api/ai/describe).
+  async aiDescribe(kind) {
+    if (!Auth.isLoggedIn()) {
+      Auth.openModal('login-modal', kind === 'load' ? 'post-load' : 'post-listing');
+      return;
+    }
+    const form = document.getElementById(kind === 'load' ? 'post-load-form' : 'create-listing-form');
+    if (!form) return;
+    const data = Object.fromEntries(new FormData(form));
+    const btn = document.getElementById(kind === 'load' ? 'ai-describe-load' : 'ai-describe-listing');
+    if (btn) { btn.disabled = true; btn.textContent = 'Writing\u2026'; }
+    try {
+      const result = await Utils.api('POST', '/ai/describe', {
+        title: data.title || '',
+        kind,
+        category: data.category || '',
+        city: this.currentCity,
+        cargoTier: data.cargoTier || '',
+        details: data.description || '',
+      });
+      if (result.description) {
+        form.elements.description.value = result.description;
+        Utils.showToast('Draft written \u2014 review and edit it', 'success');
+      }
+    } catch (err) {
+      Utils.showToast(err.message, 'error');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'AI draft'; }
+    }
+  },
+
   initCreateForm() {
     const form = document.getElementById('create-listing-form');
     if (!form) return;
@@ -446,7 +507,7 @@ const App = {
     form.onsubmit = async (e) => {
       e.preventDefault();
       if (!Auth.isLoggedIn()) {
-        Utils.showToast('Please sign in to create a listing', 'error');
+        Auth.openModal('login-modal', 'post-listing');
         return;
       }
 

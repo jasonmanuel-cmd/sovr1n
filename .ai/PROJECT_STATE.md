@@ -148,3 +148,102 @@ Complete the beta pipeline:
 1. Get Supabase anon key + service role key → set in Vercel → update app/config.js
 2. Verify sovr1n.com domain in Resend (requires DNS access from domain registrant)
 3. Set Stripe keys in Vercel when ready for payments
+
+## Status 2026-11-30 (2): Supabase → Neon migration (fresh start)
+
+Branch arena/a15539cf-sovr1n. The site now runs on Neon Postgres with
+first-party email/password + JWT auth. Supabase is fully removed from the
+runtime (the paused project + 402-blocked org billing is no longer in the
+critical path).
+
+What changed:
+- `neon/schema.sql` — complete schema (run once in the Neon SQL Editor).
+  Ported from supabase/schema.sql + migrations, with fixes for tables/columns
+  the API code always expected but the old schema never had (driver_verification,
+  contracts, load_status_history, loads.driver_id/contract_id, users.email +
+  password_hash). No RLS: authorization lives in the API layer (requireAuth +
+  ownership checks). `npm run db:push` applies it via psql.
+- `lib/db.js` — parameterised SQL via @neondatabase/serverless `neon()`.
+  `lib/passwords.js` — scrypt hashing. `lib/auth.js` — HS256 JWTs (jsonwebtoken),
+  7-day sessions, user resolved from users table per request.
+- All 16 API handlers rewritten to SQL (auth/login+register+profile, listings,
+  search, loads, update-status, providers, orders, reviews, contracts/generate,
+  driver/verify, beta/signup+testers, health). Response shapes unchanged —
+  the frontend needed zero changes.
+- `test/api.test.js` reworked around an in-memory SQL fake + real
+  password/JWT round-trip. 47 tests pass (was 45).
+- Env vars: `DATABASE_URL` + `JWT_SECRET` (set in Vercel dashboard; secrets
+  never in chat). /api/health reports hasDatabaseUrl/hasJwtSecret.
+- `scripts/import-supabase-data.js` — optional later import of old Supabase
+  data (beta signups, listings, users, …) once org billing allows reads.
+  Imported users get unusable passwords (no Supabase auth carry-over).
+
+USER-ONLY steps to go live on Neon:
+1. Create a project at neon.tech
+2. Run neon/schema.sql in its SQL Editor
+3. In Vercel → Project → Settings → Environment Variables: add DATABASE_URL
+   (Neon connection string) and JWT_SECRET (long random string) for
+   Production + Preview, then redeploy.
+
+Verification here is limited to tests + build (sandbox cannot reach neon.tech);
+final check = a Vercel preview deploy once the env vars exist.
+
+## Status 2026-11-30 (3): Gated posting + business sign-up flow
+
+Branch arena/a15539cf-sovr1n (same PR #41). Posting on Shop owners, Providers,
+and the Load board now requires an account: the post CTAs (create-listing and
+post-load modules, incl. Marketplace.addLoad) open the sign-in/sign-up modal
+with an intent note, and after sign-up or sign-in the user lands on their
+profile dashboard (my-profile), which has Add listing / Add load buttons.
+
+Sign-up form: first name, last name, business name, phone, email, password
+(>= 6 chars, at least one capital letter — enforced client + server side).
+The load-board flow additionally asks the driver's class (car-pickup / hotshot
+/ class-b / class-a → users.vehicle_class). Register API now takes
+firstName/lastName/businessName/phone/vehicleClass; users table gained
+business_name. GET /auth/profile returns the bare profile object (fixed a
+wrapper mismatch that made the dashboard render empty after reload).
+lib/security.js gained isValidPhone (handlers referenced it but it never
+existed). FIXED a regression from the migration: public/app/config.js and
+app/config.js had been overwritten with an APP_CONFIG stub, destroying the
+const CONFIG (DEFAULT_CITY/CITIES/CARGO_TIERS/CATEGORIES) the whole frontend
+depends on — restored both files minus only the Supabase keys. Verified with
+a 14-check jsdom UI smoke (gating, class question, validation, dashboard
+routing) + 50 API tests.
+
+## Task 4 — Set up this app on Neon
+- neon CLI 9.10.0; `neon init -y` wrote `.agents/skills/`, `neon.ts` (postgres + aiGateway, auth off) and the gitignored `.neon` link. The org/project IDs in that link came from the task prompt and were never checked against the Neon API.
+- This sandbox cannot reach `*.neon.tech` (egress allowlist), so `neon login` / `link` / `deploy` / `env pull` have to run on the owner's machine (Windows, PowerShell).
+- 2026-11-30: on the owner's machine `neon link --project-id floral-glade-26253389` answered "Project not found" (the signed-in Neon account cannot see that ID) and `neon deploy` answered "Multiple projects found" (`.neon` is gitignored, so a fresh clone is not linked). Open question: which Neon account/project is the right one — `neon me` / `neon projects list` on that machine decides it. Plain `neon link` (no flags) shows a picker and can create a project.
+- Wiring per the agent skills: `pg` + `attachDatabasePool` (@vercel/functions, Fluid compute) in `lib/db.js`, pooled `DATABASE_URL` for traffic, `DATABASE_URL_UNPOOLED` for schema changes; `lib/ai-gateway.js` -> `${NEON_AI_GATEWAY_BASE_URL}/v1/chat/completions` and `/v1/models`; `/api/ai/describe` + "AI draft" buttons (hidden until `/api/health?deep=1` says the gateway answers).
+- Setup scripts (plain Node, work on Windows — no bash, psql, or openssl):
+  - `node scripts/db-push.js` — applies `neon/schema.sql` over the direct connection; atomic, safe to re-run.
+  - `node scripts/add-jwt-secret.js` — adds a random `JWT_SECRET` to `.env.local` (never prints it; never replaces one).
+  - `node scripts/verify-wiring.js --real` — sign-up, sign-in, profile, listings, load board, providers, dashboard, orders, reviews, and an AI draft through the real handlers against the services in `.env.local`; removes its two test accounts and their rows. Without `--real` it falls back to local stand-ins (needs `npm i --no-save embedded-postgres`).
+  - `node scripts/serve-api.js` (`npm run dev:api:real`) — the real `/api` handlers on :8788 against `.env.local`; run `npm run dev` with `DEV_API_PORT=8788` beside it for the whole app locally.
+- `GET /api/health?deep=1` asks each service once (cached 30 s) and reports yes/no plus a reason: `not_configured`, `unreachable`, `schema_missing`, `token_rejected`, `model_not_in_catalog`, `paid_plan_required`.
+- AI Gateway needs prepaid credits (card + credits on the Neon org Billing page, any plan; $5 minimum, requests stop under a $2 balance). Until then every model is disabled and the "AI draft" buttons stay hidden; the rest of the site is unaffected. Region must be one of aws-us-east-1 / aws-us-east-2 / aws-eu-central-1 / aws-ap-southeast-1 (Vercel functions run in iad1, so aws-us-east-1 is the closest).
+- Status of the owner-side steps: see "2026-12-02: going live on Neon" at the end of this file.
+- Build note: Astro 7 needs Node >= 22.23.4. Vercel builds on 24.x. This sandbox ships 22.22.3, so here put a newer Node first on PATH before `npm run build` (`npm install node@24 --prefix ~/.local/node24`, then `PATH=~/.local/node24/node_modules/.bin:$PATH`). The earlier `node` devDependency that worked around this was removed: it made every install download a second Node and made Vercel build with it.
+
+## 2026-11-30 (4): the migrated handlers were wrong against real Postgres — fixed
+What happened: the first migration commit (fe76b74) rewrote the handlers and tested them against an in-memory SQL fake. An automated review on PR #41 pointed out that the fake accepted SQL Postgres rejects. Checked against a real Postgres: every browse endpoint (`/api/listings`, `/api/loads`, `/api/providers`) answered 500 ("could not determine data type of parameter $1"), and several handlers had drifted from the request/response shapes on `main` (orders POST/PUT gone, load edit rejected the form's own fields, `page` ignored, `vehicleType` and the description labels changed, update-status moved to POST, dashboard listings lost price/description).
+What changed:
+- Handlers for listings, loads, providers, orders, reviews, and profile are now ports of the versions on `main` with only the data access swapped for SQL. Optional filters and partial updates are built with `sql` fragments (`lib/db.js`), ids are checked with `isUuid` before they reach a UUID column.
+- The SQL fake is gone. `test/api.test.js` runs every handler against a real Postgres through `pg` (`test/helpers/database.js`: `TEST_DATABASE_URL`, or the `embedded-postgres` package when installed; otherwise those tests are skipped and say so).
+- `scripts/verify-wiring.js` covers the same endpoint families, so the owner's `--real` run against Neon would fail on that class of bug.
+- `Auth.getToken()` added (it was called by three helpers but never defined, also on `main`).
+Rule for future work here: SQL changes are not done until `npm test` has run with a real Postgres (`npm i --no-save embedded-postgres` first) — a run that reports skipped database tests proves nothing about SQL.
+Known, not addressed (pre-date this branch): CI's `test` job and the Dependency Audit job stop at `npm audit` on `main` too (GHSA-mrhx-c7xc-m3w5: zod < 4.6.6 under `@vercel/blob` -> `@vercel/oidc` -> `@vercel/cli-config`, pulled in by the `vercel` CLI devDependency), so CI never reaches build or tests. Dependabot PR #39 does not clear it (checked: both audits still fail on its lockfile); `npm audit fix` without `--force` changes nothing; an `overrides` entry for that nested zod would. `.github/workflows/ci.yml` has no Postgres, so the database tests would be skipped there anyway. Both need the owner's go-ahead.
+
+## 2026-12-02: going live on Neon
+Seen from the sandbox (Vercel connector, names and timestamps only — values are stored as Sensitive and never read):
+- 2026-11-30 21:12 UTC: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_AI_GATEWAY_BASE_URL`, `NEON_AI_GATEWAY_TOKEN`, `JWT_SECRET` (plus the CLI's `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX`) were added to the Vercel project, target Production only. So on the owner's machine `neon link` wrote `.env.local` and `scripts/add-jwt-secret.js` ran. Preview deployments do not have these variables.
+- Not visible from here: whether `scripts/db-push.js` ran (tables) and the output of `scripts/verify-wiring.js --real`.
+- Before the merge, production still ran the Supabase-era code from `main`; all Supabase projects are INACTIVE and the browse endpoints on www.sovr1n.com failed.
+- With the variables in place, the agreed condition for merging PR #41 is met (variables first, then merge). Checks run on this code before merging: `npm test` 153/153 on a real Postgres, `npm run build`, and the built page driven against the real handlers (31/31). None of that ran against Neon itself.
+After the merge:
+- `GET https://www.sovr1n.com/api/health?deep=1` is the first thing to read: `database.reason: schema_missing` means `node scripts/db-push.js` has not been run against this database; `unreachable` means the connection string or network; `aiGateway.reason: paid_plan_required` means no AI Gateway credits (expected until the owner buys some; the "AI draft" buttons stay hidden).
+- The sandbox can only send GET requests to the live site, so sign-up, sign-in, and posting on production have to be tried by the owner (or with `node scripts/verify-wiring.js --real` on a machine that has `.env.local`). Results of the post-merge checks are recorded in the PR #41 comments.
+- The old `SUPABASE_*` variables are still in Vercel. Nothing reads them. Removing them is the owner's call (a deleted Sensitive value cannot be shown again; the later data import needs the service key).
+

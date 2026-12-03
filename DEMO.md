@@ -76,8 +76,8 @@
 ---
 
 ## Technical Highlights
-- **Stack:** Vanilla JS + Tailwind + Supabase + Leaflet
+- **Stack:** Vanilla JS + Tailwind + Neon Postgres + Leaflet
 - **Hosting:** Vercel (serverless functions)
-- **Database:** Supabase PostgreSQL with RLS
+- **Database:** Neon Postgres (authorization enforced in the API layer)
 - **Security:** Rate limiting, CSP headers, input sanitization
 - **Design:** Aurora dark theme, Space Grotesk + Inter fonts, custom SVG icon system

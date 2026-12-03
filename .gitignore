@@ -33,3 +33,7 @@ Thumbs.db
 # admin secret - never commit
 ADMIN-SECRET.txt
 .admin-secret.tmp
+.neon
+
+# allow the env template
+!.env.example

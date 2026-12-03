@@ -3,7 +3,7 @@
 //
 // Vite proxies /api to this server while developing (see
 // astro.config.mjs). It is never used in production: Vercel
-// deploys the real handlers in /api/ backed by Supabase.
+// deploys the real handlers in /api/ backed by Neon Postgres.
 //
 // Start it with:  npm run dev:api
 // ============================================================
@@ -78,11 +78,21 @@ const server = http.createServer(async (req, res) => {
   const q = Object.fromEntries(url.searchParams.entries());
   console.log(`[dev-api] ${method} ${req.url}`);
 
-  if (path === '/api/health') return json(res, 200, { ok: true, mock: true, env: { hasSupabaseUrl: true, hasSupabaseAnonKey: true, hasServiceRoleKey: true } });
+  if (path === '/api/health') {
+    const body = { ok: true, mock: true, env: { hasDatabaseUrl: true, hasJwtSecret: true, hasAiGateway: true } };
+    if (q.deep === '1') body.checks = { database: { ok: true }, aiGateway: { ok: true, model: 'mock' } };
+    return json(res, 200, body);
+  }
+
+  if (path === '/api/ai/describe' && method === 'POST') {
+    const body = await readBody(req);
+    return json(res, 200, { description: `${body.title || 'This posting'} is available locally in ${body.city || 'Bakersfield'} — good condition, ready for pickup. (Mock AI draft — the real Neon AI Gateway writes this in production.)` });
+  }
 
   if (path === '/api/auth/register' && method === 'POST') {
     const body = await readBody(req);
-    return json(res, 201, { user: { id: nextId('u'), email: body.email, fullName: body.fullName, city: body.city || 'Bakersfield' } });
+    const fullName = body.fullName || [body.firstName, body.lastName].filter(Boolean).join(' ');
+    return json(res, 201, { user: { id: nextId('u'), email: body.email, fullName, businessName: body.businessName || '', city: body.city || 'Bakersfield', vehicleClass: body.vehicleClass || null } });
   }
   if (path === '/api/auth/login' && method === 'POST') {
     return json(res, 200, { session: { accessToken: 'dev-token' }, user: db.users[0] });

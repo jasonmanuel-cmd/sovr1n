@@ -1,6 +1,4 @@
 const CONFIG = {
-  SUPABASE_URL: 'https://pebqmuumwygrpjofdwfy.supabase.co',
-  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzQ2MjI4OTQzLCJleHAiOjE5MDQwMDUxNDN9 placeholder', // REPLACE WITH REAL KEY
   API_BASE: '/api',
   DEFAULT_CITY: 'Bakersfield',
   CITIES: [

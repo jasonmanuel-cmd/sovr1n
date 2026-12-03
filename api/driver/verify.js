@@ -1,9 +1,9 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
 
-const VALID_VEHICLE_CLASSES = new Set(['car-pickup', 'hotshot', 'class-a']);
+const VALID_VEHICLE_CLASSES = new Set(['car-pickup', 'hotshot', 'class-b', 'class-a']);
 
 function safeServerError(res, error) {
   console.error('[Driver Verify API]', error);
@@ -31,7 +31,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (!VALID_VEHICLE_CLASSES.has(vehicleClass)) {
-    return badRequest(res, 'Invalid vehicle class. Must be: car-pickup, hotshot, or class-a');
+    return badRequest(res, 'Invalid vehicle class. Must be: car-pickup, hotshot, class-b, or class-a');
   }
 
   if (!licenseState.match(/^[A-Z]{2}$/)) {
@@ -40,56 +40,46 @@ module.exports = async function handler(req, res) {
 
   try {
     // Check if verification already exists
-    const { data: existing } = await supabaseAdmin
-      .from('driver_verification')
-      .select('id')
-      .eq('driver_id', user.id)
-      .single();
-
-    let verificationData = {
-      driver_id: user.id,
-      license_number: licenseNumber,
-      license_state: licenseState,
-      vehicle_class: vehicleClass,
-      insurance_provider: insuranceProvider,
-      insurance_policy: insurancePolicy,
-      license_verified: false, // Pending manual verification
-      insurance_verified: false // Pending manual verification
-    };
+    const existingRows = await query`
+      SELECT id FROM driver_verification WHERE driver_id = ${user.id}
+    `;
 
     let result;
 
-    if (existing) {
+    if (existingRows.length) {
       // Update existing verification
-      const { data, error } = await supabaseAdmin
-        .from('driver_verification')
-        .update(verificationData)
-        .eq('driver_id', user.id)
-        .select('id, driver_id, license_number, vehicle_class, license_verified, insurance_verified, created_at, updated_at')
-        .single();
-
-      if (error) throw error;
-      result = data;
+      const rows = await query`
+        UPDATE driver_verification SET
+          license_number = ${licenseNumber},
+          license_state = ${licenseState},
+          vehicle_class = ${vehicleClass},
+          insurance_provider = ${insuranceProvider},
+          insurance_policy = ${insurancePolicy},
+          license_verified = FALSE,
+          insurance_verified = FALSE
+        WHERE driver_id = ${user.id}
+        RETURNING id, driver_id, license_number, vehicle_class, license_verified, insurance_verified, created_at, updated_at
+      `;
+      result = rows[0];
     } else {
       // Create new verification record
-      const { data, error } = await supabaseAdmin
-        .from('driver_verification')
-        .insert(verificationData)
-        .select('id, driver_id, license_number, vehicle_class, license_verified, insurance_verified, created_at, updated_at')
-        .single();
-
-      if (error) throw error;
-      result = data;
+      const rows = await query`
+        INSERT INTO driver_verification (
+          driver_id, license_number, license_state, vehicle_class,
+          insurance_provider, insurance_policy, license_verified, insurance_verified
+        ) VALUES (
+          ${user.id}, ${licenseNumber}, ${licenseState}, ${vehicleClass},
+          ${insuranceProvider}, ${insurancePolicy}, FALSE, FALSE
+        )
+        RETURNING id, driver_id, license_number, vehicle_class, license_verified, insurance_verified, created_at, updated_at
+      `;
+      result = rows[0];
     }
 
     // Update user profile to indicate they're a driver
-    await supabaseAdmin
-      .from('users')
-      .update({
-        is_driver: true,
-        vehicle_class: vehicleClass
-      })
-      .eq('id', user.id);
+    await query`
+      UPDATE users SET is_driver = TRUE, vehicle_class = ${vehicleClass} WHERE id = ${user.id}
+    `;
 
     return res.status(201).json({
       success: true,

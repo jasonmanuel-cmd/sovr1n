@@ -1,40 +1,38 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit } = require('../../lib/security');
+const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
+const { stringList, priceOrNull } = require('../../lib/values');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
   if (!rateLimit(req, res, { limit: req.method === 'POST' ? 15 : 120 })) return;
 
   if (req.method === 'GET') {
-    const { city, type, category } = req.query;
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const city = sanitizeText(req.query.city, 100);
+    const type = sanitizeText(req.query.type, 20);
+    const category = sanitizeText(req.query.category, 100);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const offset = (page - 1) * limit;
 
+    const where = [sql`is_active = TRUE`];
+    if (city) where.push(sql`city = ${city}`);
+    if (type) where.push(sql`type = ${type}`);
+    if (category) where.push(sql`category = ${category}`);
+    const filter = sql.join(where, ' AND ');
+
     try {
-      let query = supabaseAdmin
-        .from('listings')
-        .select('*, users(full_name, avatar_url)', { count: 'exact' })
-        .eq('is_active', true)
-        .order('created_at', { ascending: false })
-        .range(offset, offset + limit - 1);
+      const rows = await query`
+        SELECT * FROM listings
+        WHERE ${filter}
+        ORDER BY created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      const counted = await query`SELECT count(*)::int AS count FROM listings WHERE ${filter}`;
+      const listings = await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']);
 
-      if (city) query = query.eq('city', city);
-      if (type) query = query.eq('type', type);
-      if (category) query = query.eq('category', category);
-
-      const { data, error, count } = await query;
-
-      if (error) return serverError(res, error.message);
-
-      return res.status(200).json({
-        listings: data,
-        total: count,
-        page: parseInt(page),
-        limit: parseInt(limit),
-      });
+      return res.status(200).json({ listings, total: counted[0].count, page, limit });
     } catch (err) {
       return serverError(res, err.message);
     }
@@ -44,7 +42,9 @@ module.exports = async function handler(req, res) {
     const user = await requireAuth(req, res);
     if (!user) return;
 
-    const { title, description, type, tags, price, photos, category, city } = req.body;
+    const body = req.body || {};
+    const title = sanitizeText(body.title, 200);
+    const type = body.type;
 
     if (!title || !type) {
       return badRequest(res, 'Title and type are required');
@@ -55,25 +55,23 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-      const { data, error } = await supabaseAdmin
-        .from('listings')
-        .insert({
-          user_id: user.id,
-          city: city || 'Bakersfield',
-          type,
-          title,
-          description: description || '',
-          tags: tags || [],
-          price: price || null,
-          photos: photos || [],
-          category: category || null,
-        })
-        .select()
-        .single();
+      const rows = await query`
+        INSERT INTO listings (user_id, city, type, title, description, tags, price, photos, category)
+        VALUES (
+          ${user.id},
+          ${sanitizeText(body.city, 100) || 'Bakersfield'},
+          ${type},
+          ${title},
+          ${sanitizeText(body.description, 5000)},
+          ${stringList(body.tags, 40, 30)},
+          ${priceOrNull(body.price)},
+          ${stringList(body.photos, 2000, 12)},
+          ${sanitizeText(body.category, 100) || null}
+        )
+        RETURNING *
+      `;
 
-      if (error) return serverError(res, error.message);
-
-      return res.status(201).json({ listing: data });
+      return res.status(201).json({ listing: rows[0] });
     } catch (err) {
       return serverError(res, err.message);
     }

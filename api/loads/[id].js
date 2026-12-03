@@ -1,7 +1,7 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, forbidden, notFound, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
+const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
 
 const EDITABLE_FIELDS = {
   title: ['title', 160],
@@ -12,6 +12,21 @@ const EDITABLE_FIELDS = {
   dimensions: ['dimensions', 200],
 };
 const CARGO_TIERS = new Set(['small', 'medium', 'large', 'heavy']);
+const POSTER_FIELDS = ['full_name', 'city', 'avatar_url'];
+
+// Columns the form can set, as fixed SQL: a name from the request never
+// reaches the statement text.
+const COLUMN_ASSIGNMENTS = {
+  title: value => sql`title = ${value}`,
+  description: value => sql`description = ${value}`,
+  pickup_address: value => sql`pickup_address = ${value}`,
+  dropoff_address: value => sql`dropoff_address = ${value}`,
+  city: value => sql`city = ${value}`,
+  dimensions: value => sql`dimensions = ${value}`,
+  cargo_tier: value => sql`cargo_tier = ${value}`,
+  offered_price: value => sql`offered_price = ${value}`,
+  weight_kg: value => sql`weight_kg = ${value}`,
+};
 
 function safeServerError(res, error) {
   console.error('[Load API]', error);
@@ -25,14 +40,12 @@ module.exports = async function handler(req, res) {
   if (!id) return badRequest(res, 'A load id is required');
 
   if (req.method === 'GET') {
+    if (!isUuid(id)) return notFound(res, 'Load not found');
     try {
-      const { data, error } = await supabaseAdmin
-        .from('loads')
-        .select('*, users!loads_poster_id_fkey(full_name, city, avatar_url)')
-        .eq('id', id)
-        .single();
-      if (error || !data) return notFound(res, 'Load not found');
-      return res.status(200).json({ load: data });
+      const rows = await query`SELECT * FROM loads WHERE id = ${id}`;
+      if (!rows[0]) return notFound(res, 'Load not found');
+      const [load] = await attachUsers(rows, 'poster_id', POSTER_FIELDS);
+      return res.status(200).json({ load });
     } catch (error) {
       return safeServerError(res, error);
     }
@@ -41,25 +54,17 @@ module.exports = async function handler(req, res) {
   if (!['PUT', 'DELETE'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed' });
   const user = await requireAuth(req, res);
   if (!user) return;
+  if (!isUuid(id)) return notFound(res, 'Load not found');
 
   try {
-    const { data: existing, error: findError } = await supabaseAdmin
-      .from('loads')
-      .select('poster_id, status')
-      .eq('id', id)
-      .single();
-    if (findError || !existing) return notFound(res, 'Load not found');
+    const found = await query`SELECT poster_id, status FROM loads WHERE id = ${id}`;
+    const existing = found[0];
+    if (!existing) return notFound(res, 'Load not found');
     if (existing.poster_id !== user.id) return forbidden(res, 'Only the poster can change this load');
 
     if (req.method === 'DELETE') {
-      const { data, error } = await supabaseAdmin
-        .from('loads')
-        .update({ status: 'cancelled' })
-        .eq('id', id)
-        .select()
-        .single();
-      if (error) throw error;
-      return res.status(200).json({ load: data });
+      const rows = await query`UPDATE loads SET status = 'cancelled' WHERE id = ${id} RETURNING *`;
+      return res.status(200).json({ load: rows[0] });
     }
 
     if (existing.status !== 'open') return badRequest(res, 'Only open loads can be edited');
@@ -73,21 +78,22 @@ module.exports = async function handler(req, res) {
     }
     for (const [input, column] of [['offeredPrice', 'offered_price'], ['weightKg', 'weight_kg']]) {
       if (req.body?.[input] !== undefined) {
+        // An empty weight box means "not given", as it does when posting.
+        if (input === 'weightKg' && (req.body[input] === '' || req.body[input] === null)) {
+          updates[column] = null;
+          continue;
+        }
         const value = Number(req.body[input]);
-        if (!Number.isFinite(value) || value < 0 || (input === 'offeredPrice' && value === 0)) return badRequest(res, `Invalid ${input}`);
+        if (!Number.isFinite(value) || value < 0 || value >= 1e8 || (input === 'offeredPrice' && value === 0)) return badRequest(res, `Invalid ${input}`);
         updates[column] = value;
       }
     }
     if (!Object.keys(updates).length) return badRequest(res, 'No editable fields provided');
 
-    const { data, error } = await supabaseAdmin
-      .from('loads')
-      .update(updates)
-      .eq('id', id)
-      .select('*, users!loads_poster_id_fkey(full_name, city, avatar_url)')
-      .single();
-    if (error) throw error;
-    return res.status(200).json({ load: data });
+    const assignments = Object.entries(updates).map(([column, value]) => COLUMN_ASSIGNMENTS[column](value));
+    const rows = await query`UPDATE loads SET ${sql.join(assignments)} WHERE id = ${id} RETURNING *`;
+    const [load] = await attachUsers(rows, 'poster_id', POSTER_FIELDS);
+    return res.status(200).json({ load });
   } catch (error) {
     return safeServerError(res, error);
   }

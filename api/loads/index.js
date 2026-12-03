@@ -1,4 +1,4 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
@@ -10,6 +10,8 @@ const VEHICLE_TYPE_LABELS = {
   'hotshot': 'Hot Shot (F250/350 + flatbed)',
   'class-a': 'Class A (semi truck + trailer)',
 };
+
+const POSTER_FIELDS = ['full_name', 'city', 'avatar_url'];
 
 // The loads table has no columns yet for scheduling/notes data the form
 // collects. Persist those details inside the description so nothing the
@@ -46,19 +48,22 @@ module.exports = async function handler(req, res) {
     const cargoTier = sanitizeText(req.query.cargoTier, 20);
     if (cargoTier && !CARGO_TIERS.has(cargoTier)) return badRequest(res, 'Invalid cargo tier');
 
-    try {
-      let query = supabaseAdmin
-        .from('loads')
-        .select('*, users!loads_poster_id_fkey(full_name, city, avatar_url)', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range((page - 1) * limit, page * limit - 1);
-      if (city) query = query.eq('city', city);
-      if (status) query = query.eq('status', status);
-      if (cargoTier) query = query.eq('cargo_tier', cargoTier);
+    const where = [sql`TRUE`];
+    if (city) where.push(sql`city = ${city}`);
+    if (status) where.push(sql`status = ${status}`);
+    if (cargoTier) where.push(sql`cargo_tier = ${cargoTier}`);
+    const filter = sql.join(where, ' AND ');
 
-      const { data, error, count } = await query;
-      if (error) throw error;
-      return res.status(200).json({ loads: data || [], total: count || 0, page, limit });
+    try {
+      const rows = await query`
+        SELECT * FROM loads
+        WHERE ${filter}
+        ORDER BY created_at DESC
+        LIMIT ${limit} OFFSET ${(page - 1) * limit}
+      `;
+      const counted = await query`SELECT count(*)::int AS count FROM loads WHERE ${filter}`;
+      const loads = await attachUsers(rows, 'poster_id', POSTER_FIELDS);
+      return res.status(200).json({ loads, total: counted[0].count, page, limit });
     } catch (error) {
       return safeServerError(res, error);
     }
@@ -86,26 +91,31 @@ module.exports = async function handler(req, res) {
   }
   if (!CARGO_TIERS.has(cargoTier)) return badRequest(res, 'Invalid cargo tier');
   if (weightKg !== null && (!Number.isFinite(weightKg) || weightKg < 0)) return badRequest(res, 'Weight must be a positive number');
+  // Both columns are DECIMAL(10,2).
+  if (offeredPrice >= 1e8) return badRequest(res, 'Offered price is too large');
+  if (weightKg !== null && weightKg >= 1e8) return badRequest(res, 'Weight is too large');
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from('loads')
-      .insert({
-        poster_id: user.id,
-        city,
-        title,
-        description: composeLoadDescription(description, { timeframe, priorDamage, vehicleType }),
-        cargo_tier: cargoTier,
-        weight_kg: weightKg,
-        dimensions,
-        pickup_address: pickupAddress,
-        dropoff_address: dropoffAddress,
-        offered_price: offeredPrice,
-      })
-      .select('*, users!loads_poster_id_fkey(full_name, city, avatar_url)')
-      .single();
-    if (error) throw error;
-    return res.status(201).json({ load: data });
+    const rows = await query`
+      INSERT INTO loads (
+        poster_id, city, title, description, cargo_tier, weight_kg,
+        dimensions, pickup_address, dropoff_address, offered_price
+      ) VALUES (
+        ${user.id},
+        ${city},
+        ${title},
+        ${composeLoadDescription(description, { timeframe, priorDamage, vehicleType })},
+        ${cargoTier},
+        ${weightKg},
+        ${dimensions},
+        ${pickupAddress},
+        ${dropoffAddress},
+        ${offeredPrice}
+      )
+      RETURNING *
+    `;
+    const [load] = await attachUsers(rows, 'poster_id', POSTER_FIELDS);
+    return res.status(201).json({ load });
   } catch (error) {
     return safeServerError(res, error);
   }

@@ -1,12 +1,8 @@
-const { createClient } = require('@supabase/supabase-js');
+const { query } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, forbidden, conflict, serverError } = require('../../lib/errors');
 const { applyCors } = require('../../lib/cors');
-
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_ANON_KEY
-);
+const { sanitizeText, isUuid } = require('../../lib/security');
 
 module.exports = async (req, res) => {
   if (!applyCors(req, res, { methods: 'POST, OPTIONS' })) return;
@@ -19,46 +15,49 @@ module.exports = async (req, res) => {
   }
 
   const { order_id, rating, comment } = req.body || {};
+  const stars = parseInt(rating, 10);
 
   if (!order_id) return badRequest(res, 'order_id is required');
-  if (!rating || rating < 1 || rating > 5) return badRequest(res, 'rating must be 1–5');
+  if (!rating || !Number.isInteger(stars) || stars < 1 || stars > 5) return badRequest(res, 'rating must be 1–5');
+  if (!isUuid(order_id)) return badRequest(res, 'Order not found');
 
-  // Verified-purchase check: order must exist, be completed, and current user must be the buyer
-  const { data: order, error: orderErr } = await supabase
-    .from('orders')
-    .select('id, buyer_id, seller_id, status, has_reviewed')
-    .eq('id', order_id)
-    .single();
+  try {
+    // Verified-purchase check: order must exist, be completed, and current user must be the buyer
+    const found = await query`
+      SELECT id, buyer_id, seller_id, status, has_reviewed FROM orders WHERE id = ${order_id}
+    `;
+    const order = found[0];
 
-  if (orderErr || !order) return badRequest(res, 'Order not found');
-  if (order.buyer_id !== user.id) return forbidden(res, 'Only the buyer can leave a review');
-  if (order.status !== 'completed') return forbidden(res, 'Can only review a completed order');
-  if (order.has_reviewed) return conflict(res, 'This order has already been reviewed');
+    if (!order) return badRequest(res, 'Order not found');
+    if (order.buyer_id !== user.id) return forbidden(res, 'Only the buyer can leave a review');
+    if (order.status !== 'completed') return forbidden(res, 'Can only review a completed order');
+    if (order.has_reviewed) return conflict(res, 'This order has already been reviewed');
 
-  // Insert review
-  const { data: review, error: reviewErr } = await supabase
-    .from('reviews')
-    .insert({
-      order_id,
-      reviewer_id: user.id,
-      reviewee_id: order.seller_id,
-      rating: parseInt(rating, 10),
-      comment: comment || null,
-      type: 'seller_rating',
-    })
-    .select()
-    .single();
+    // Claim the order first: only one request can flip has_reviewed, so two
+    // submissions at the same moment cannot both insert a review.
+    const claimed = await query`
+      UPDATE orders SET has_reviewed = TRUE
+      WHERE id = ${order_id} AND has_reviewed IS NOT TRUE
+      RETURNING id
+    `;
+    if (!claimed[0]) return conflict(res, 'Review already submitted for this order');
 
-  if (reviewErr) {
-    if (reviewErr.code === '23505') return conflict(res, 'Review already submitted for this order');
-    return serverError(res, reviewErr.message);
+    let review;
+    try {
+      const rows = await query`
+        INSERT INTO reviews (order_id, reviewer_id, reviewee_id, rating, comment, type)
+        VALUES (${order_id}, ${user.id}, ${order.seller_id}, ${stars}, ${sanitizeText(comment, 2000) || null}, 'seller_rating')
+        RETURNING *
+      `;
+      review = rows[0];
+    } catch (insertErr) {
+      // Give the order back so the buyer can try again.
+      await query`UPDATE orders SET has_reviewed = FALSE WHERE id = ${order_id}`.catch(() => {});
+      throw insertErr;
+    }
+
+    return res.status(201).json({ review });
+  } catch (err) {
+    return serverError(res, err.message);
   }
-
-  // Mark order as reviewed
-  await supabase
-    .from('orders')
-    .update({ has_reviewed: true })
-    .eq('id', order_id);
-
-  return res.status(201).json({ review });
 };

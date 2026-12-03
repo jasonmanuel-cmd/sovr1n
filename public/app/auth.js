@@ -1,5 +1,13 @@
 const Auth = {
   currentUser: null,
+  // Why the auth modal opened: 'post-listing' | 'post-load' | null.
+  // Set when a gated post attempt asks the user to sign in or sign up.
+  authIntent: null,
+
+  INTENT_NOTES: {
+    'post-listing': 'Sign in or create an account to post your listing.',
+    'post-load': 'Sign in or create an account to post a load.',
+  },
 
   init() {
     const session = JSON.parse(localStorage.getItem('sourcn_session') || 'null');
@@ -37,7 +45,8 @@ const Auth = {
         e.preventDefault();
         const target = e.target.dataset.target;
         this.closeAllModals();
-        this.openModal(target);
+        // Keep the posting intent across the login <-> sign-up switch.
+        this.openModal(target, this.authIntent);
       });
     });
 
@@ -77,7 +86,7 @@ const Auth = {
     let err = input.parentElement?.querySelector('.field-error');
     if (!err) {
       err = document.createElement('p');
-      err.className = 'field-error';
+      err.className = 'field-error visible';
       err.setAttribute('role', 'alert');
       input.parentElement?.appendChild(err);
     }
@@ -86,6 +95,63 @@ const Auth = {
 
   validateEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  },
+
+  validatePhone(phone) {
+    return /^\+?[\d\s().-]{7,20}$/.test((phone || '').trim());
+  },
+
+  // Passwords need at least 6 characters and one capital letter.
+  validatePassword(password) {
+    return typeof password === 'string' && password.length >= 6 && /[A-Z]/.test(password);
+  },
+
+  openModal(id, intent = null) {
+    this.authIntent = intent || null;
+    this.updateAuthNotes();
+    document.getElementById(id)?.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  },
+
+  updateAuthNotes() {
+    const note = this.INTENT_NOTES[this.authIntent] || '';
+    ['login-intent-note', 'register-intent-note'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = note;
+      el.hidden = !note;
+    });
+    // The driver's class question belongs to the load board sign-up flow.
+    const classRow = document.getElementById('register-driver-class-row');
+    const classSelect = document.getElementById('register-vehicle-class');
+    const showClass = this.authIntent === 'post-load';
+    if (classRow) classRow.hidden = !showClass;
+    if (classSelect) {
+      if (showClass) classSelect.setAttribute('required', '');
+      else classSelect.removeAttribute('required');
+    }
+  },
+
+  closeAllModals() {
+    document.querySelectorAll('.auth-modal').forEach(m => m.classList.remove('open'));
+    document.body.style.overflow = '';
+    // A dismissed modal cancels the gated posting attempt.
+    this.authIntent = null;
+  },
+
+  isLoggedIn() {
+    return !!this.currentUser;
+  },
+
+  // The signed-in session's access token ('' when signed out). The
+  // contract, driver-verification, and load-status calls in app.js send it.
+  getToken() {
+    try {
+      const session = JSON.parse(localStorage.getItem('sourcn_session') || 'null');
+      return (session && session.accessToken) || '';
+    } catch (_) {
+      return '';
+    }
   },
 
   async login() {
@@ -114,10 +180,12 @@ const Auth = {
       const data = await Utils.api('POST', '/auth/login', { email, password });
       localStorage.setItem('sourcn_session', JSON.stringify(data.session));
       this.currentUser = data.user;
+      const intent = this.authIntent;
       this.updateUI();
       this.closeAllModals();
       Utils.showToast('Welcome back!', 'success');
       this.onAuthSuccess();
+      this.routeAfterAuth(intent);
     } catch (err) {
       this.showFieldError(emailInput, err.message);
     } finally {
@@ -126,48 +194,71 @@ const Auth = {
   },
 
   async register() {
-    const nameInput = document.getElementById('register-name');
+    const firstInput = document.getElementById('register-first');
+    const lastInput = document.getElementById('register-last');
+    const businessInput = document.getElementById('register-business');
+    const phoneInput = document.getElementById('register-phone');
     const emailInput = document.getElementById('register-email');
     const passwordInput = document.getElementById('register-password');
     const cityInput = document.getElementById('register-city');
-    const fullName = nameInput?.value;
+    const classInput = document.getElementById('register-vehicle-class');
+
+    const firstName = firstInput?.value.trim();
+    const lastName = lastInput?.value.trim();
+    const businessName = businessInput?.value.trim();
+    const phone = phoneInput?.value.trim();
     const email = emailInput?.value;
     const password = passwordInput?.value;
     const city = cityInput?.value || CONFIG.DEFAULT_CITY;
+    const needsClass = this.authIntent === 'post-load';
+    const vehicleClass = needsClass ? classInput?.value : '';
     const btn = document.querySelector('#register-form button[type="submit"]');
 
-    this.clearFieldError(nameInput);
-    this.clearFieldError(emailInput);
-    this.clearFieldError(passwordInput);
+    [firstInput, lastInput, businessInput, phoneInput, emailInput, passwordInput, classInput]
+      .forEach(input => this.clearFieldError(input));
 
-    if (!fullName || !email || !password) {
-      if (!fullName) this.showFieldError(nameInput, 'Name is required');
-      if (!email) this.showFieldError(emailInput, 'Email is required');
-      if (!password) this.showFieldError(passwordInput, 'Password is required');
-      return;
+    let valid = true;
+    if (!firstName) { this.showFieldError(firstInput, 'First name is required'); valid = false; }
+    if (!lastName) { this.showFieldError(lastInput, 'Last name is required'); valid = false; }
+    if (!businessName) { this.showFieldError(businessInput, 'Business name is required'); valid = false; }
+    if (!phone) {
+      this.showFieldError(phoneInput, 'Phone number is required'); valid = false;
+    } else if (!this.validatePhone(phone)) {
+      this.showFieldError(phoneInput, 'Enter a valid phone number'); valid = false;
     }
-
-    if (!this.validateEmail(email)) {
-      this.showFieldError(emailInput, 'Enter a valid email address');
-      return;
+    if (!email) {
+      this.showFieldError(emailInput, 'Email is required'); valid = false;
+    } else if (!this.validateEmail(email)) {
+      this.showFieldError(emailInput, 'Enter a valid email address'); valid = false;
     }
-
-    if (password.length < 6) {
-      this.showFieldError(passwordInput, 'Password must be at least 6 characters');
-      return;
+    if (!password) {
+      this.showFieldError(passwordInput, 'Password is required'); valid = false;
+    } else if (!this.validatePassword(password)) {
+      this.showFieldError(passwordInput, 'Password must be at least 6 characters and include one capital letter (A-Z)');
+      valid = false;
     }
+    if (needsClass && !vehicleClass) {
+      this.showFieldError(classInput, 'Select your driver\u2019s class');
+      valid = false;
+    }
+    if (!valid) return;
 
     this.setButtonLoading(btn, true);
     try {
       await Utils.api('POST', '/auth/register', {
-        fullName,
+        firstName,
+        lastName,
+        businessName,
+        phone,
         email,
         password,
         city,
+        ...(vehicleClass ? { vehicleClass } : {}),
       });
       Utils.showToast('Account created!', 'success');
+      const intent = this.authIntent;
       this.closeAllModals();
-      // Sign the new account straight in and land on the profile.
+      // Sign the new account straight in and land on the profile dashboard.
       try {
         const data = await Utils.api('POST', '/auth/login', { email, password });
         localStorage.setItem('sourcn_session', JSON.stringify(data.session));
@@ -179,7 +270,7 @@ const Auth = {
           Marketplace.openProfile();
         }
       } catch (_) {
-        this.openModal('login-modal');
+        this.openModal('login-modal', intent);
         const loginEmail = document.getElementById('login-email');
         if (loginEmail) loginEmail.value = email;
       }
@@ -187,6 +278,16 @@ const Auth = {
       this.showFieldError(emailInput, err.message);
     } finally {
       this.setButtonLoading(btn, false);
+    }
+  },
+
+  // After a gated posting attempt, land on the profile dashboard where the
+  // user can manage posts. The city -> role gateway flow takes precedence.
+  routeAfterAuth(intent) {
+    if (App.pendingCityForRouting) return;
+    if (!intent) return;
+    if (typeof Marketplace !== 'undefined' && Marketplace.openProfile) {
+      Marketplace.openProfile();
     }
   },
 
@@ -227,20 +328,6 @@ const Auth = {
       if (authBtns) authBtns.style.display = 'flex';
       if (userMenu) userMenu.style.display = 'none';
     }
-  },
-
-  openModal(id) {
-    document.getElementById(id)?.classList.add('open');
-    document.body.style.overflow = 'hidden';
-  },
-
-  closeAllModals() {
-    document.querySelectorAll('.auth-modal').forEach(m => m.classList.remove('open'));
-    document.body.style.overflow = '';
-  },
-
-  isLoggedIn() {
-    return !!this.currentUser;
   },
 
   // Overridable hooks (no-ops by default). app/home.js attaches real

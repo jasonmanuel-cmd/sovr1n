@@ -1,7 +1,7 @@
-const { supabaseAdmin } = require('../../lib/supabase-admin');
+const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
-const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
+const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
 
 const VALID_STATUSES = new Set(['available', 'in-discussion', 'contracted', 'completed', 'cancelled']);
 
@@ -31,16 +31,15 @@ module.exports = async function handler(req, res) {
   if (!VALID_STATUSES.has(newStatus)) {
     return badRequest(res, `Invalid status. Must be one of: ${[...VALID_STATUSES].join(', ')}`);
   }
+  if (!isUuid(loadId)) return badRequest(res, 'Load not found');
+  if (driverId && !isUuid(driverId)) return badRequest(res, 'Invalid driver id');
 
   try {
     // Get the load to verify ownership
-    const { data: load, error: loadError } = await supabaseAdmin
-      .from('loads')
-      .select('id, poster_id, status, driver_id')
-      .eq('id', loadId)
-      .single();
+    const found = await query`SELECT id, poster_id, status, driver_id FROM loads WHERE id = ${loadId}`;
+    const load = found[0];
 
-    if (loadError || !load) return badRequest(res, 'Load not found');
+    if (!load) return badRequest(res, 'Load not found');
 
     // Check authorization (poster can update status, or driver if accepted)
     if (load.poster_id !== user.id && load.driver_id !== user.id) {
@@ -60,50 +59,38 @@ module.exports = async function handler(req, res) {
       return badRequest(res, `Cannot transition from '${load.status}' to '${newStatus}'`);
     }
 
-    // Build update data
-    const updateData = {
-      status: newStatus,
-      updated_at: new Date().toISOString()
-    };
-
-    // Add contract info if transitioning to contracted
-    if (newStatus === 'contracted' && contractId) {
-      updateData.contract_id = contractId;
-    }
-
     // Add driver if accepting load
     if (newStatus === 'in-discussion' && driverId && load.poster_id === user.id) {
       return badRequest(res, 'Driver should update status via their action, not load poster');
     }
 
-    if (newStatus === 'contracted' && !load.driver_id) {
-      if (driverId) {
-        updateData.driver_id = driverId;
-      }
+    // Build update data
+    const updates = [sql`status = ${newStatus}`, sql`updated_at = NOW()`];
+
+    // Add contract info if transitioning to contracted
+    if (newStatus === 'contracted' && contractId) {
+      updates.push(sql`contract_id = ${contractId}`);
+    }
+
+    if (newStatus === 'contracted' && !load.driver_id && driverId) {
+      const drivers = await query`SELECT id FROM users WHERE id = ${driverId}`;
+      if (!drivers[0]) return badRequest(res, 'Driver not found');
+      updates.push(sql`driver_id = ${driverId}`);
     }
 
     // Update the load
-    const { data, error } = await supabaseAdmin
-      .from('loads')
-      .update(updateData)
-      .eq('id', loadId)
-      .select('*, users!loads_poster_id_fkey(full_name, email, avatar_url)')
-      .single();
-
-    if (error) throw error;
+    const rows = await query`UPDATE loads SET ${sql.join(updates)} WHERE id = ${loadId} RETURNING *`;
+    const [data] = await attachUsers(rows, 'poster_id', ['full_name', 'email', 'avatar_url']);
 
     // Log status change for audit
-    await supabaseAdmin
-      .from('load_status_history')
-      .insert({
-        load_id: loadId,
-        from_status: load.status,
-        to_status: newStatus,
-        changed_by: user.id,
-        changed_at: new Date().toISOString(),
-        notes: contractId ? `Contract: ${contractId}` : null
-      })
-      .catch(err => console.error('Failed to log status change:', err));
+    try {
+      await query`
+        INSERT INTO load_status_history (load_id, from_status, to_status, changed_by, notes)
+        VALUES (${loadId}, ${load.status}, ${newStatus}, ${user.id}, ${contractId ? `Contract: ${contractId}` : null})
+      `;
+    } catch (err) {
+      console.error('Failed to log status change:', err);
+    }
 
     // Return appropriate response based on new status
     let responseMessage = '';
