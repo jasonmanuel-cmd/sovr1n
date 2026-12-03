@@ -54,11 +54,12 @@
     }
 
     el.innerHTML = cities.map(c => {
+      const open = c.name === CONFIG.DEFAULT_CITY && c.state === "CA";
       const isCurrent = c.name === App.currentCity;
       return `
-        <button type="button" class="city-chip${isCurrent ? ' is-current' : ''}" data-name="${Utils.escapeHtml(c.name)}">
+        <button type="button" class="city-chip${isCurrent ? ' is-current' : ''}" data-name="${Utils.escapeHtml(c.name)}" ${open ? "" : "disabled"}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span>${Utils.escapeHtml(c.name)}</span>
+          <span>${Utils.escapeHtml(c.name)}${open ? "" : " (not open yet)"}</span>
         </button>
       `;
     }).join('');
@@ -108,6 +109,7 @@
   };
 
   App.selectCity = function (name) {
+    if (name !== CONFIG.DEFAULT_CITY) return;
     App.setCity(name);
     App.closeHamburgerDrawer();
     App.renderCityList(window.CRAIGSLIST_CITIES || [], 'home-city-list');

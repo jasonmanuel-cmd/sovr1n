@@ -87,3 +87,10 @@
 @media (max-width: 380px) {
     .transport-classes { grid-template-columns: 1fr; }
 }
+
+/* Dec. 2 wireframe: keep screen identity centered and profile actions in the header. */
+#mod-transportation h1, #mod-transportation-class h1, #mod-my-profile h1 { text-align:center; }
+#mod-transportation .transport-classes { margin-inline:auto; }
+.profile-header-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+#mod-my-profile #profile-status { text-align:center; }
+@media(max-width:440px) { .profile-header-actions { gap:4px; } .profile-header-actions .btn-sm { padding-inline:8px; } }

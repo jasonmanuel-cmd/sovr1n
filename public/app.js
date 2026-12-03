@@ -7,13 +7,6 @@ const App = {
     this.loadCity();
     Auth.init();
     Search.init();
-    this.loadListingsForCurrentCity();
-
-    document.getElementById('city-select')?.addEventListener('change', (e) => {
-      // Route through the shared city flow (map, lists, role routing).
-      if (typeof App.selectCity === 'function') App.selectCity(e.target.value);
-      else this.setCity(e.target.value);
-    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -28,18 +21,13 @@ const App = {
   },
 
   loadCity() {
-    const saved = localStorage.getItem('sourcn_city');
-    const validCities = (typeof window !== 'undefined' && window.CRAIGSLIST_CITIES)
-      ? window.CRAIGSLIST_CITIES.map(c => c.name)
-      : CONFIG.CITIES;
-    if (saved && validCities.includes(saved)) {
-      this.currentCity = saved;
-    }
+    this.currentCity = CONFIG.DEFAULT_CITY;
     window.currentCity = this.currentCity;
     this.updateCityDisplay();
   },
 
   setCity(city) {
+    if (city !== CONFIG.DEFAULT_CITY) return false;
     this.currentCity = city;
     window.currentCity = city;
     localStorage.setItem('sourcn_city', city);
@@ -69,7 +57,7 @@ const App = {
 
   openProfileOrLogin() {
     if (Auth.isLoggedIn()) {
-      App.openRoleModal?.();
+      Marketplace.openProfile();
       return;
     }
     Auth.openModal('login-modal');

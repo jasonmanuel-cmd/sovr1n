@@ -1,4 +1,6 @@
 ---
+import LaunchHome from "../components/LaunchHome.astro";
+import missionText from "../content/sovr1n-mission.txt?raw";
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -8,7 +10,7 @@
     <meta name="description" content="sovr1n — Local Markets & Commerce. Find services, drivers, load boards, and local deals in your city.">
     <title>sovr1n | Local Markets & Commerce</title>
     <meta property="og:title" content="sovr1n | Local Markets & Commerce">
-    <meta property="og:description" content="Bakersfield's local marketplace. Services, drivers, load boards, and deals — all nearby.">
+    <meta property="og:description" content="A community marketplace for goods, services and transportation.">
     <meta property="og:type" content="website">
 
     <!-- Fonts -->
@@ -17,8 +19,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <!-- Libraries -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <!-- Vercel Speed Insights -->
     <script is:inline>
@@ -608,253 +608,19 @@
             *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
         }
     </style>
-    <!-- ============================================================
-         LOCAL SEO / GEO / AEO — Structured Data & Voice Search
-         ============================================================ -->
     <link rel="canonical" href="https://www.sovr1n.com/">
-    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
-    <meta name="geo.region" content="US-CA">
-    <meta name="geo.placename" content="Bakersfield">
-    <meta name="geo.position" content="35.3733;-119.0187">
-    <meta name="ICBM" content="35.3733, -119.0187">
-
-    <!-- Organization Schema -->
     <script is:inline type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "@id": "https://www.sovr1n.com/#organization",
-      "name": "sovr1n",
-      "alternateName": "Chaotically Organized AI",
-      "url": "https://www.sovr1n.com",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://www.sovr1n.com/sovr1n-logo.svg",
-        "width": 512,
-        "height": 512
-      },
-      "description": "sovr1n is Bakersfield's local marketplace for services, drivers, load boards, and local deals in Kern County, California.",
-      "email": "hello@sovr1n.com",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Bakersfield",
-        "addressRegion": "CA",
-        "postalCode": "93301",
-        "addressCountry": "US"
-      },
-      "founder": {
-        "@type": "Person",
-        "name": "Jason Manuel",
-        "jobTitle": "Managing Partner & Architect"
-      },
-      "areaServed": {
-        "@type": "AdministrativeArea",
-        "name": "Kern County",
-        "containedInPlace": { "@type": "State", "name": "California" }
-      }
-    }
+    {"@context":"https://schema.org","@type":"WebSite","name":"SOVR1N","url":"https://www.sovr1n.com/","description":"A community marketplace for goods, services and transportation."}
     </script>
-
-    <!-- LocalBusiness Schema -->
-    <script is:inline type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "LocalBusiness",
-      "@id": "https://www.sovr1n.com/#localbusiness",
-      "name": "sovr1n",
-      "alternateName": "Chaotically Organized AI",
-      "url": "https://www.sovr1n.com",
-      "logo": "https://www.sovr1n.com/sovr1n-logo.svg",
-      "image": "https://www.sovr1n.com/splash-logo.png",
-      "description": "sovr1n is Bakersfield's local marketplace for services, drivers, load boards, and local deals in Kern County, California.",
-      "priceRange": "$$",
-      "email": "hello@sovr1n.com",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Bakersfield",
-        "addressRegion": "CA",
-        "postalCode": "93301",
-        "addressCountry": "US"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": 35.3733,
-        "longitude": -119.0187
-      },
-      "areaServed": [
-        { "@type": "City", "name": "Bakersfield" },
-        { "@type": "City", "name": "Oildale" },
-        { "@type": "City", "name": "Lamont" },
-        { "@type": "City", "name": "Arvin" },
-        { "@type": "City", "name": "Shafter" },
-        { "@type": "City", "name": "Wasco" },
-        { "@type": "City", "name": "Delano" },
-        { "@type": "City", "name": "McFarland" },
-        { "@type": "City", "name": "Taft" },
-        { "@type": "City", "name": "Maricopa" },
-        { "@type": "City", "name": "Tehachapi" },
-        { "@type": "City", "name": "Frazier Park" },
-        { "@type": "City", "name": "California City" },
-        { "@type": "City", "name": "Mojave" },
-        { "@type": "City", "name": "Ridgecrest" }
-      ],
-      "openingHoursSpecification": {
-        "@type": "OpeningHoursSpecification",
-        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-        "opens": "00:00",
-        "closes": "23:59"
-      },
-      "hasOfferCatalog": {
-        "@type": "OfferCatalog",
-        "name": "sovr1n Services",
-        "itemListElement": [
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Local Marketplace Listings" } },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Local Services Directory" } },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Driver & Delivery Gigs" } },
-          { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Freight Load Board" } }
-        ]
-      },
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://www.sovr1n.com/?search={search_term_string}",
-        "query-input": "required name=search_term_string"
-      }
-    }
-    </script>
-
-    <!-- WebSite Schema with SearchAction -->
-    <script is:inline type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "@id": "https://www.sovr1n.com/#website",
-      "name": "sovr1n",
-      "alternateName": "Chaotically Organized AI",
-      "url": "https://www.sovr1n.com",
-      "description": "Bakersfield's local marketplace — shop, hire, rent & haul in Kern County, CA.",
-      "publisher": { "@id": "https://www.sovr1n.com/#organization" },
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": {
-          "@type": "EntryPoint",
-          "urlTemplate": "https://www.sovr1n.com/?search={search_term_string}"
-        },
-        "query-input": "required name=search_term_string"
-      }
-    }
-    </script>
-
-    <!-- BreadcrumbList Schema -->
-    <script is:inline type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "https://www.sovr1n.com/"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Bakersfield, CA",
-          "item": "https://www.sovr1n.com/#bakersfield"
-        }
-      ]
-    }
-    </script>
-
-    <!-- FAQPage Schema for Voice Search / AEO -->
-    <script is:inline type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is sovr1n?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "sovr1n is Bakersfield's local marketplace for services, drivers, load boards, and local deals in Kern County, California. Shop, hire, and haul right in your city."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What cities does sovr1n serve?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "sovr1n serves Bakersfield and all of Kern County, including Oildale, Lamont, Arvin, Shafter, Wasco, Delano, McFarland, Taft, Maricopa, Tehachapi, Frazier Park, California City, Mojave, and Ridgecrest."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I list my services on sovr1n?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Sign up for a free sovr1n account, select 'Service Provider' as your role, and create your listing. There are no upfront fees — sovr1n takes a 10% commission per completed job."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I find delivery driver gigs in Bakersfield?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Open sovr1n, select the 'Drivers' section, and browse available delivery gigs near you in Bakersfield and Kern County."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What is the sovr1n load board?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "The sovr1n load board lets you post or find freight and hauling jobs in Kern County. Drivers can browse loads, and shippers can post cargo details, pickup/drop-off locations, and offered prices."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Who runs sovr1n?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "sovr1n is founded and operated by Jason Manuel, Managing Partner & Architect of Chaotically Organized AI, based in Bakersfield, CA."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I contact sovr1n?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "You can contact sovr1n by email at hello@sovr1n.com or through the website at www.sovr1n.com."
-          }
-        }
-      ]
-    }
-    </script>
-
-    <!-- Speakable Markup for Voice Search (Google Assistant / Alexa) -->
-    <script is:inline type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      "name": "sovr1n | Local Markets & Commerce",
-      "url": "https://www.sovr1n.com/",
-      "speakable": {
-        "@type": "SpeakableSpecification",
-        "cssSelector": [".hero-tagline", ".speakable-summary"]
-      },
-      "mainEntity": { "@id": "https://www.sovr1n.com/#localbusiness" }
-    }
-    </script>
-
+    <link rel="stylesheet" href="/launch-home.css">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
-<p class="speakable-summary sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">sovr1n is Bakersfield's local marketplace. Shop, hire and haul in Kern County, California. Find services, driver gigs, freight loads, and local deals near you.</p>
 <div class="mesh-bg"></div>
 
 <!-- HOMEPAGE HEADER -->
-<header style="position:relative;z-index:10;display:flex;justify-content:flex-end;align-items:center;padding:20px 24px;max-width:640px;margin:0 auto;width:100%;">
+<header style="position:relative;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:20px 18px;max-width:856px;margin:0 auto;width:100%;">
+    <nav aria-label="Breadcrumb"><a href="/" aria-current="page" style="color:var(--cream);font-size:14px;">Home</a></nav>
     <div style="display:flex;align-items:center;gap:10px;">
         <button class="btn-ghost btn-sm" id="hamburger-btn" onclick="App.openHamburgerDrawer()" aria-label="Open menu" style="width:38px;height:38px;padding:0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
@@ -871,7 +637,7 @@
     <div class="modal-panel" style="max-width:420px;margin:0 auto;padding:24px;">
         <button class="modal-close" onclick="App.closeHamburgerDrawer()" aria-label="Close menu">&times;</button>
         <h2 class="font-display" style="font-size:22px;font-weight:600;margin-bottom:4px;color:var(--cream);">Choose your city</h2>
-        <p style="font-size:13px;color:var(--dim);margin-bottom:20px;">Pick a city to get started.</p>
+        <p style="font-size:13px;color:var(--dim);margin-bottom:20px;">Pick an open market to get started. Other areas can request their city on the homepage.</p>
         <div class="input-icon" style="margin-bottom:16px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
             <input type="text" class="input-base" placeholder="Search cities..." id="drawer-city-search" oninput="App.filterCitiesIn('drawer-city-search','drawer-city-list')">
@@ -1038,113 +804,7 @@
 </div>
 
 <!-- MAIN HOMEPAGE -->
-<main id="main-content" class="marketplace-home">
-    <div class="marketplace-hero fade-up">
-        <img src="/sovr1n-wordmark.png" alt="SOVR1N">
-        <div class="hero-overline"><span class="dot"></span> Kern County &middot; California</div>
-        <h1>Bakersfield’s <span class="accent">local marketplace</span></h1>
-        <p>Shop locally, hire a service provider, or find someone to move a load.</p>
-    </div>
-
-    <section class="beta-invitation fade-up delay-1">
-        <div class="beta-copy">
-            <div class="beta-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L19.5 11l-5.6 2.2L12 19l-1.9-5.8L4.5 11l5.6-2.2z"/></svg>
-            </div>
-            <div>
-                <h2>Join the public beta</h2>
-                <p>Try SOVR1N and tell us what would make it work better for you.</p>
-            </div>
-        </div>
-        <div class="beta-actions">
-            <a href="/beta-signup" class="btn-primary btn-sm">Join the beta</a>
-            <a href="/beta" class="btn-secondary btn-sm">Explore the beta</a>
-        </div>
-    </section>
-
-    <select id="city-select" aria-label="City or area" class="input-base fade-up delay-2" style="width:min(280px,100%);margin:0 auto 16px;display:block;">
-        <option value="" disabled>City / Area</option>
-        <option value="Bakersfield">Bakersfield</option><option value="Oildale">Oildale</option>
-        <option value="Lamont">Lamont</option><option value="Arvin">Arvin</option>
-        <option value="Shafter">Shafter</option><option value="Wasco">Wasco</option>
-        <option value="Delano">Delano</option><option value="McFarland">McFarland</option>
-        <option value="Taft">Taft</option><option value="Maricopa">Maricopa</option>
-        <option value="Tehachapi">Tehachapi</option><option value="Frazier Park">Frazier Park</option>
-        <option value="California City">California City</option><option value="Mojave">Mojave</option>
-        <option value="Ridgecrest">Ridgecrest</option>
-    </select>
-
-    <div class="marketplace-roles">
-        <section class="marketplace-role">
-            <h2>Market</h2>
-            <div class="role-actions">
-                <button class="card card-interactive" onclick="App.openModule('services-buyer')">
-                    <span class="role-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 12.5a2 2 0 0 1-2 2.5H6.5a2 2 0 0 1-2-2.5L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg></span>
-                    <span class="role-label"><strong>Shoppers</strong><span>Browse local goods</span></span>
-                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="card card-interactive" onclick="App.openModule('create')">
-                    <span class="role-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg></span>
-                    <span class="role-label"><strong>Shop owners</strong><span>List items &amp; wares</span></span>
-                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-            </div>
-        </section>
-
-        <section class="marketplace-role">
-            <h2>Services</h2>
-            <div class="role-actions">
-                <button class="card card-interactive" onclick="App.openModule('services-buyer')">
-                    <span class="role-icon teal"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-                    <span class="role-label"><strong>Customers</strong><span>Find trusted help</span></span>
-                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="card card-interactive" onclick="App.openModule('service-providers')">
-                    <span class="role-icon teal"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-                    <span class="role-label"><strong>Providers</strong><span>Offer your services</span></span>
-                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-            </div>
-        </section>
-
-        <section class="marketplace-role">
-            <h2>Transportation</h2>
-            <div class="role-actions">
-                <button class="card card-interactive" onclick="Marketplace.openTransportation()">
-                    <span class="role-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>
-                    <span class="role-label"><strong>Drivers</strong><span>Haul &amp; earn</span></span>
-                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-                <button class="card card-interactive" onclick="Marketplace.openTransportation()">
-                    <span class="role-icon"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11v6M9 14h6"/></svg></span>
-                    <span class="role-label"><strong>Load board</strong><span>Post or find freight</span></span>
-                    <svg class="chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
-                </button>
-            </div>
-        </section>
-    </div>
-
-    <div class="fade-up delay-3" style="position:relative;margin:0 auto 14px;max-width:560px;border-radius:var(--rad-lg);overflow:hidden;border:1px solid var(--border);box-shadow:var(--shadow-md);">
-        <div id="city-map" style="width:100%;height:220px;background:var(--surface-1);"></div>
-        <div style="position:absolute;bottom:10px;left:12px;z-index:400;display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--rad-pill);background:rgba(10,10,15,0.85);backdrop-filter:blur(8px);border:1px solid var(--border);color:var(--cream);font-size:12px;font-weight:600;">
-            <span style="width:6px;height:6px;border-radius:50%;background:var(--warm);box-shadow:0 0 8px var(--warm);"></span>
-            <span id="current-city-label">Bakersfield</span>, CA
-        </div>
-    </div>
-
-    <div id="home-city-list" class="city-chip-row fade-up delay-4"></div>
-
-    <!-- TRENDING -->
-    <section class="scroll-reveal trending-section">
-        <div class="section-head">
-            <h2><span class="spark"></span> Trending near you</h2>
-            <p>Fresh listings from around <span class="city-name">Bakersfield</span></p>
-        </div>
-        <div id="trending-grid" class="trending-grid"></div>
-    </section>
-
-    <div aria-live="polite" aria-atomic="true" class="sr-only" id="status-announcer"></div>
-</main>
+<LaunchHome />
 
 <footer class="site-footer">
     <img class="footer-mark" src="/sovr1n-wordmark.png" alt="SOVR1N">
@@ -1156,7 +816,7 @@
         <a href="#" onclick="App.openModule('terms');return false;">Terms</a>
         <a href="#" onclick="App.openModule('share');return false;">Share sovr1n</a>
     </nav>
-    <p class="footer-fine">&copy; 2026 sovr1n &middot; Bakersfield, California &middot; <a href="mailto:hello@sovr1n.com" style="color:inherit;">hello@sovr1n.com</a></p>
+    <p class="footer-fine">&copy; 2026 sovr1n &middot; <a href="mailto:hello@sovr1n.com" style="color:inherit;">hello@sovr1n.com</a></p>
 </footer>
 
 <!-- CHAT FAB -->
@@ -1233,7 +893,7 @@
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / My profile</nav>
-            <button class="btn-secondary btn-sm" type="button" onclick="App.openRoleModal()">Switch role</button>
+            <div class="profile-header-actions"><button class="btn-secondary btn-sm" type="button" onclick="App.openRoleModal()">Switch role</button><button class="btn-secondary btn-sm" type="button" onclick="App.toggleChat()">Messages</button></div>
         </header>
         <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
         <h1>My profile</h1>
@@ -1255,6 +915,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
             <input type="text" class="input-base" placeholder="Search listings &amp; services..." data-module="services-buyer" oninput="Search.handleSearch(this.value,'services-buyer')">
         </div>
+        <button class="btn-secondary btn-sm" type="button" style="margin-bottom:12px;" onclick="App.openModule('create')">Create a listing</button>
         <div id="search-results-services-buyer" style="margin-bottom:12px;"></div>
         <div style="display:flex;flex-direction:column;gap:12px;" id="listings-services"></div>
     </div>
@@ -1459,7 +1120,7 @@
         <div style="display:flex;flex-direction:column;gap:20px;">
             <div>
                 <h3 class="font-display" style="font-weight:600;font-size:18px;color:var(--cream);margin-bottom:8px;">Our Mission</h3>
-                <p style="font-size:14px;color:var(--dim);line-height:1.6;">Sovr1n is a community-focused marketplace platform designed to strengthen local commerce in Kern County. We connect buyers, sellers, drivers, and service providers—keeping resources and revenue local instead of flowing to distant corporate platforms.</p>
+                <p style="font-size:14px;color:var(--dim);line-height:1.6;">{missionText.trim()}</p>
             </div>
             <div>
                 <h3 class="font-display" style="font-weight:600;font-size:16px;color:var(--cream);margin-bottom:8px;">Why Sovr1n?</h3>
@@ -1493,7 +1154,7 @@
             </div>
             <div>
                 <h3 class="font-display" style="font-weight:600;font-size:16px;color:var(--cream);margin-bottom:8px;">Independent Resources, Local Confidence</h3>
-                <p style="font-size:14px;color:var(--dim);line-height:1.6;">Sovr1n is built for Bakersfield, by people who understand Kern County. We're not a VC-funded app chasing growth at any cost—we're a platform committed to sustainable, community-benefiting commerce.</p>
+                <p style="font-size:14px;color:var(--dim);line-height:1.6;">SOVR1N is opening one market at a time. Check the homepage for availability, or request your city.</p>
             </div>
         </div>
     </div>
@@ -1575,7 +1236,7 @@
             </div>
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">What area does sovr1n serve?</h3>
-                <p style="color:var(--dim);">Sovr1n focuses on Kern County, California—primarily Bakersfield, Shafter, and Lamont areas. Shop owners and drivers set their own delivery radius (e.g., "within 30 miles of Bakersfield").</p>
+                <p style="color:var(--dim);">Bakersfield is the first market open in beta. Use Request Your City on the homepage to suggest another market.</p>
             </div>
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">How do ratings work?</h3>

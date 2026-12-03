@@ -1,0 +1,52 @@
+---
+import states from '../../lib/launch-states.json';
+const pendingCities = ['Oildale','Lamont','Arvin','Shafter','Wasco','Delano','McFarland','Taft','Maricopa','Tehachapi','Frazier Park','California City','Mojave','Ridgecrest'];
+import missionText from '../content/sovr1n-mission.txt?raw';
+const mission = missionText.trim();
+---
+<main id="main-content" class="launch-home">
+  <div class="launch-brand">
+    <h1><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N" fetchpriority="high"></h1>
+    <p class="launch-mission">{mission}</p>
+    <a class="launch-beta" href="/beta">Public beta</a>
+  </div>
+  <section class="launch-location" aria-label="Choose your market">
+    <label>State
+      <select class="input-base" id="launch-state">
+        {Object.entries(states).map(([code,name]) => <option value={code} selected={code === 'CA'}>{name}</option>)}
+      </select>
+    </label>
+    <label>City
+      <select class="input-base" id="launch-city" aria-describedby="launch-market-status">
+        <option value="Bakersfield">Bakersfield</option>
+        {pendingCities.map(city => <option disabled>{city} (not open yet)</option>)}
+      </select>
+    </label>
+    <p id="launch-market-status" role="status">Bakersfield is open in beta.</p>
+  </section>
+  <nav class="launch-directory" aria-label="Marketplace">
+    <button type="button" data-launch-market onclick="App.openModule('services-buyer')">Market</button>
+    <button type="button" data-launch-market onclick="App.openModule('service-providers')">Services</button>
+    <button type="button" data-launch-market onclick="Marketplace.openTransportation()">Transportation</button>
+    <span class="launch-pending">Rentals <small>Not open yet</small></span>
+    <span class="launch-pending launch-calendar">Community Calendar <small>Not open yet</small></span>
+  </nav>
+  <details class="launch-request" id="launch-request">
+    <summary>Request Your City</summary>
+    <p id="launch-request-availability" role="status">Checking whether city requests are open.</p>
+    <form id="launch-request-form" hidden>
+      <p id="launch-request-help">Tell us where you’d like to see SOVR1N next. We’ll use your email to count unique requests and follow up about this market.</p>
+      <label>Requested state
+        <select class="input-base" name="state" required>
+          {Object.entries(states).map(([code,name]) => <option value={code} selected={code === 'CA'}>{name}</option>)}
+        </select>
+      </label>
+      <label>Requested city <input class="input-base" name="city" autocomplete="address-level2" minlength="2" maxlength="80" required></label>
+      <label>Email <input class="input-base" type="email" name="email" autocomplete="email" maxlength="254" required></label>
+      <button class="btn-primary" type="submit">Submit city request</button>
+      <p id="launch-request-status" role="status"></p>
+    </form>
+  </details>
+  <div aria-live="polite" aria-atomic="true" class="sr-only" id="status-announcer"></div>
+</main>
+<script is:inline defer src="/scripts/launch-home.js"></script>

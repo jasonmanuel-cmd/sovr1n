@@ -180,12 +180,11 @@ const Auth = {
       const data = await Utils.api('POST', '/auth/login', { email, password });
       localStorage.setItem('sourcn_session', JSON.stringify(data.session));
       this.currentUser = data.user;
-      const intent = this.authIntent;
       this.updateUI();
       this.closeAllModals();
       Utils.showToast('Welcome back!', 'success');
       this.onAuthSuccess();
-      this.routeAfterAuth(intent);
+      this.routeAfterAuth();
     } catch (err) {
       this.showFieldError(emailInput, err.message);
     } finally {
@@ -281,11 +280,10 @@ const Auth = {
     }
   },
 
-  // After a gated posting attempt, land on the profile dashboard where the
+  // After sign-in, land on the profile dashboard where the
   // user can manage posts. The city -> role gateway flow takes precedence.
-  routeAfterAuth(intent) {
+  routeAfterAuth() {
     if (App.pendingCityForRouting) return;
-    if (!intent) return;
     if (typeof Marketplace !== 'undefined' && Marketplace.openProfile) {
       Marketplace.openProfile();
     }

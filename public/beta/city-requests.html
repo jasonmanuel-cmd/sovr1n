@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>City request counts | SOVR1N</title>
+<style>
+body{background:#0a0a0f;color:#edf3fc;font:1rem/1.5 system-ui;margin:0;padding:24px}main{max-width:720px;margin:0 auto}a{color:#8abfff}input,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}button{cursor:pointer}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:8px;border-bottom:1px solid #4e5260}input{color:#edf3fc;background:#161925;border:1px solid #767986}label{display:block}
+</style></head><body><main>
+<a href="/beta/admin.html">Beta admin</a>
+<h1>City request counts</h1>
+<p>Unique email addresses per city and state. Contact details are not shown.</p>
+<form id="counts-form">
+<label for="admin-key">Admin access key</label>
+<input type="password" required id="admin-key" autocomplete="off">
+<button type="submit">Load counts</button>
+</form>
+<p id="counts-status" role="status"></p>
+<table id="counts-table" hidden><caption>Requested markets</caption><thead><tr><th scope="col">State</th><th scope="col">City</th><th scope="col">Requests</th></tr></thead><tbody></tbody></table>
+<script src="/scripts/city-request-admin.js" defer></script>
+</main></body></html>

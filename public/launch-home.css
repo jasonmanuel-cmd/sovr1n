@@ -1,0 +1,28 @@
+.launch-home { width:min(100% - 36px, 820px); margin:0 auto; padding:0 0 42px; position:relative; }
+  .launch-brand { display:grid; justify-items:center; text-align:center; gap:18px; padding:clamp(26px,6vw,72px) 0 clamp(24px,4vw,46px); }
+  .launch-brand h1 { display:flex; align-items:center; overflow:hidden; width:clamp(235px,63vw,510px); height:clamp(44px,11vw,85px); }
+  .launch-brand img { display:block; width:100%; height:auto; transform:translateY(1.5%); }
+  .launch-mission { line-height:1.65; color:var(--muted); max-width:62ch; white-space:pre-line; }
+  .launch-beta { font:600 .79rem/1.2 var(--font-mono,monospace); text-decoration:none; color:var(--cream); border:1px solid var(--warm); border-radius:999px; padding:8px 13px; }
+  .launch-location { display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; margin-bottom:16px; }
+  .launch-home label { display:grid; gap:6px; font-size:.85rem; color:var(--cream); }
+  .launch-home button:focus-visible,.launch-home a:focus-visible,.launch-home summary:focus-visible,.launch-home .input-base:focus-visible { outline:2px solid var(--warm); outline-offset:3px; }
+  .launch-home .input-base { width:100%; min-height:44px; padding:8px 12px; background:#16161d; color:#edf3fc; border:1px solid #575d70; border-radius:7px; color-scheme:dark; }
+  .launch-location p,.launch-request p { color:var(--muted); font-size:.85rem; line-height:1.5; }
+  .launch-location p { grid-column:1 / -1; }
+  .launch-directory { display:grid; grid-template-columns:1fr 1fr; border-top:1px solid var(--border); margin-bottom:20px; }
+  .launch-directory :is(button,span) { min-height:48px; display:flex; align-items:center; gap:8px; padding:8px 5px; border:0; border-bottom:1px solid var(--border); background:none; font:inherit; text-align:left; color:var(--cream); }
+  .launch-directory button { cursor:pointer; }
+  .launch-directory button:hover:not(:disabled) { color:var(--warm); }
+  .launch-directory button:disabled,.launch-directory .launch-pending { color:var(--muted); }
+  .launch-directory :nth-child(even) { justify-content:flex-end; }
+  .launch-directory .launch-calendar { grid-column:1 / -1; justify-content:center; }
+  .launch-directory small { color:var(--muted); font-size:.75rem; }
+  .launch-request { max-width:440px; margin:0 auto; }
+  .launch-request summary { cursor:pointer; min-height:44px; padding:12px 4px; color:var(--warm); font-weight:650; }
+  .launch-request form { display:grid; gap:12px; padding:8px 0; }
+  @media(max-width:450px) { .launch-directory .launch-pending { flex-wrap:wrap; } }
+
+@media (max-width:640px) { .launch-home { padding-bottom:64px; } #chat-fab { display:none; } }
+
+.launch-request [hidden] { display:none !important; }

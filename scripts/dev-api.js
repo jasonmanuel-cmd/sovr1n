@@ -71,12 +71,31 @@ function readBody(req) {
   });
 }
 
+const requests = new Map();
+const cityRequests = require('../api/city-requests').createHandler(async (_sql, ...values) => {
+  if (_sql.join('').includes('to_regclass')) return [{ready: process.env.DEV_CITY_REQUESTS_READY !== 'false'}];
+  if (values.length) { const [state,city,cityKey,email] = values; requests.set(JSON.stringify([state,cityKey,email]),{state,city,cityKey}); return []; }
+  const counts = new Map();
+  for (const row of requests.values()) {
+    const key=JSON.stringify([row.state,row.cityKey]);
+    const item=counts.get(key) || {state:row.state,city:row.city,count:0};
+    item.count++; counts.set(key,item);
+  }
+  return Array.from(counts.values()).sort((a,b) => b.count-a.count);
+});
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const method = req.method;
   const q = Object.fromEntries(url.searchParams.entries());
   console.log(`[dev-api] ${method} ${req.url}`);
+
+  if (path === '/api/city-requests') {
+    req.body = method === 'POST' ? await readBody(req) : {};
+    res.status = status => { res.statusCode = status; return res; };
+    res.json = body => json(res,res.statusCode,body);
+    return cityRequests(req,res);
+  }
 
   if (path === '/api/health') {
     const body = { ok: true, mock: true, env: { hasDatabaseUrl: true, hasJwtSecret: true, hasAiGateway: true } };
