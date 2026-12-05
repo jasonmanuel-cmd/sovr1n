@@ -1,11 +1,33 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>City request CRM | SOVR1N</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 body{background:#0a0a0f;color:#edf3fc;font:1rem/1.5 system-ui;margin:0;padding:24px}main{max-width:920px;margin:0 auto}a{color:#8abfff}input,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}button{cursor:pointer}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:8px;border-bottom:1px solid #4e5260}td{overflow-wrap:anywhere}input{color:#edf3fc;background:#161925;border:1px solid #767986}label{display:block}.table-wrap{overflow-x:auto}caption{text-align:left;font-weight:600}button:disabled{cursor:default}
-</style></head><body><main>
+
+*,*::before,*::after{box-sizing:border-box}
+body{padding:clamp(16px,4vw,32px);color:var(--sov-text);color-scheme:dark;font-family:var(--sov-body)}
+main{width:100%;max-width:920px;margin-inline:auto}
+.crm-heading{text-align:center}
+.crm-heading .sov-brand{margin:0 auto 12px}
+.crm-heading p{color:var(--sov-muted);max-width:62ch;margin-inline:auto}
+h1,h2{font-family:var(--sov-display)}
+#counts-form{width:min(100%,440px);margin:24px auto 0;padding:18px;background:var(--sov-panel);border:1px solid var(--sov-border);border-radius:14px}
+#admin-key{display:block;width:100%}
+#counts-status{text-align:center;overflow-wrap:anywhere}
+input,button{color:var(--sov-text);background:var(--sov-input);border:1px solid #515564;border-radius:8px}
+button[type="submit"]{color:var(--sov-night);background:var(--sov-blue);border-color:var(--sov-blue)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #8abfff;outline-offset:2px}
+#market-list,#request-details{margin-block:16px;padding:clamp(12px,2.8vw,22px);background:var(--sov-panel);border:1px solid var(--sov-border);border-radius:14px}
+#counts-table{min-width:540px}
+</style>
+<link rel="stylesheet" href="/sovr1n-brand.css">
+</head><body><main>
+<div class="crm-heading">
+<a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
 <a href="/beta/admin.html">Beta admin</a>
 <h1>City request CRM</h1>
 <p>See how many people requested each market and when the last request came in. Open a city to view its individual requests.</p>
+</div>
 <form id="counts-form">
 <label for="admin-key">Admin access key</label>
 <input type="password" required id="admin-key" autocomplete="off">

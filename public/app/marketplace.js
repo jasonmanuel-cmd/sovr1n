@@ -150,8 +150,11 @@ const Marketplace = {
     summary.className = 'profile-summary';
     const avatar = document.createElement('img');
     avatar.alt = '';
-    avatar.src = '/sovr1n-wordmark.png';
-    if (/^https:\/\//i.test(profile.avatarUrl || '')) avatar.src = profile.avatarUrl;
+    const avatarWrap = document.createElement('div');
+    const hasAvatar = /^https:\/\//i.test(profile.avatarUrl || '');
+    avatarWrap.className = hasAvatar ? 'profile-avatar' : 'profile-avatar sov-brand';
+    avatar.src = hasAvatar ? profile.avatarUrl : '/sovr1n-launch-wordmark.png';
+    avatarWrap.append(avatar);
     const details = document.createElement('dl');
     const createdAt = new Date(profile.createdAt || '');
     const DRIVER_CLASS_LABELS = {
@@ -178,7 +181,7 @@ const Marketplace = {
       description.textContent = value || '—';
       details.append(term, description);
     });
-    summary.append(avatar, details);
+    summary.append(avatarWrap, details);
     const heading = document.createElement('h2');
     heading.textContent = 'My listings';
     dashboard.append(summary, heading);

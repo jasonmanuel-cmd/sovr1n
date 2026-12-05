@@ -247,3 +247,6 @@ After the merge:
 - The sandbox can only send GET requests to the live site, so sign-up, sign-in, and posting on production have to be tried by the owner (or with `node scripts/verify-wiring.js --real` on a machine that has `.env.local`). Results of the post-merge checks are recorded in the PR #41 comments.
 - The old `SUPABASE_*` variables are still in Vercel. Nothing reads them. Removing them is the owner's call (a deleted Sensitive value cannot be shown again; the later data import needs the service key).
 
+
+## December 4 layout alignment
+The Astro launch homepage wordmark is reused for marketplace, profile, footer, beta, signup and admin chrome. The app modules and profile content use centered, responsive shells, with form controls and data kept readable. No API, persistence, access gates or checkout changes.

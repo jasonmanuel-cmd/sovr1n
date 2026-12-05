@@ -96,3 +96,5 @@ path-to-regexp dependency to 6.3.0 via a scoped override; no forced adapter down
 Preserved the existing SECURITY.md policy. No database migrations, production credentials, or deployment
 settings changed. Check the PR and GitHub checks before merging. Provider credential
 rotation and existing deployment/schema TODOs remain separate work.
+
+- Layout-only release: verify active deployment's homepage, marketplace, profile, beta, signup and admin shells after publishing. Live provider and payment testing remain separate.

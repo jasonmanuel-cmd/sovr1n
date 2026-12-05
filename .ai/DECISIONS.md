@@ -80,3 +80,6 @@ affected routing utility instead of forcing a deployment-adapter downgrade.
 ## Transportation wireframe preview
 
 The four wireframe classes use the existing cargo tier keys in order: Economy uses small, Pickup uses medium, Hotshot uses large, and Commercial uses heavy. Confirm the mapping before promoting the preview.
+
+## Homepage brand alignment
+Use the approved /sovr1n-launch-wordmark.png for visible production page branding. The CSS crops transparent padding without altering the source artwork. Use centered content containers rather than globally centering body copy, table cells or form fields.

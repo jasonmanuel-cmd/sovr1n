@@ -164,3 +164,6 @@ path-to-regexp dependency to 6.3.0 via a scoped override; no forced adapter down
 Preserved the existing SECURITY.md policy. No database migrations, production credentials, or deployment
 settings changed. Check the PR and GitHub checks before merging. Provider credential
 rotation and existing deployment/schema TODOs remain separate work.
+
+## Homepage brand alignment
+Shared wordmark cropping and color tokens live in public/sovr1n-brand.css. The Astro marketplace screen uses src/components/ScreenBrand.astro; beta HTML fallback copies must stay synchronized. Checked Astro build and responsive layout at 320, 390 and 1440 px using only a local fixture, including profile. The npm suite had 39 passes and 40 PostgreSQL-dependent skips without a local database. No production form submissions, auth, payments or DNS changes are necessary for style verification.

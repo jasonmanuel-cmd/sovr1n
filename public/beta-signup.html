@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Join the Sovr1n Beta — Kern County's Local Marketplace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -186,12 +187,34 @@
             margin-top: 10px;
             word-break: break-all;
         }
+
+        body { color: var(--sov-text); color-scheme: dark; font-family: var(--sov-body); }
+        .container { margin-inline: auto; min-width: 0; background: var(--sov-panel); border: 1px solid var(--sov-border); padding: clamp(20px, 6vw, 44px); }
+        .header .sov-brand { margin: 0 auto 16px; }
+        .header h1, .qr-section h3 { color: var(--sov-text); font-family: var(--sov-display); }
+        .header .badge { color: #8abfff; background: #17283c; border: 1px solid #315278; }
+        .header .mission, .header .expectation, .privacy-note, .qr-url, .help-text, label .optional { color: var(--sov-muted); }
+        .divider, .qr-section { border-color: var(--sov-border); }
+        label { color: var(--sov-text); }
+        input[type="text"], input[type="email"], select, textarea {
+            background: var(--sov-input); color: var(--sov-text); border-color: #515564;
+        }
+        input[type="text"]:focus, input[type="email"]:focus, select:focus, textarea:focus {
+            background: var(--sov-input); border-color: var(--sov-blue);
+        }
+        button[type="submit"] { color: var(--sov-night); background: var(--sov-blue); }
+        button[type="submit"]:disabled { color: var(--sov-text); background: #515564; }
+        :focus-visible { outline: 2px solid #8abfff; outline-offset: 3px; }
+        input[type="text"]:focus-visible, input[type="email"]:focus-visible,
+        select:focus-visible, textarea:focus-visible { outline: 2px solid #8abfff; outline-offset: 2px; }
     </style>
+    <link rel="stylesheet" href="/sovr1n-brand.css">
 </head>
 <body>
     <div class="container">
 
         <div class="header">
+            <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
             <div class="badge">Kern County Beta — Limited Spots</div>
             <h1>Be First on Sovr1n.<br>Help Build the Local Marketplace.</h1>
             <p class="mission">

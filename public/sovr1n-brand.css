@@ -1,0 +1,32 @@
+/* The launch artwork has transparent padding above and below its lettering.
+   Crop the same source image at every size instead of keeping separate logos. */
+:root {
+    --sov-night: #0a0a0f;
+    --sov-panel: #111118;
+    --sov-input: #16161d;
+    --sov-border: #2a2a35;
+    --sov-text: #f5f5f7;
+    --sov-muted: #9ca3af;
+    --sov-blue: #4a9eff;
+    --sov-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --sov-body: 'Inter', system-ui, sans-serif;
+    --sov-halo: radial-gradient(900px 600px at 50% -12%, #4a9eff1a, transparent 62%);
+}
+.sov-brand {
+    display: flex;
+    align-items: center;
+    width: min(100%, var(--sov-brand-width, 216px));
+    aspect-ratio: 5.7 / 1;
+    margin-inline: auto;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.sov-brand img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    flex-shrink: 0;
+    transform: translateY(1.4%);
+}
+.sov-brand:focus-visible { outline: 2px solid var(--sov-blue); outline-offset: 3px; }

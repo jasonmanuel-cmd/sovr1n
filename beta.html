@@ -81,8 +81,8 @@
             background: rgba(10, 10, 15, 0.88);
             backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid var(--border);
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 0 20px; height: 56px;
+            display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 216px) minmax(0, 1fr); align-items: center;
+            padding: 0 clamp(10px, 3vw, 24px); min-height: 56px;
         }
 
         .logo {
@@ -349,7 +349,19 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
         }
+
+        header .sov-brand { grid-column: 2; }
+        header .back-link { grid-column: 3; justify-self: end; }
+        .section-eyebrow, .section-title, .section-sub, .form-title, .form-sub { text-align: center; }
+        .section-sub, .form-sub { margin-inline: auto; }
+        .section-sub, .form-sub, .step-desc, .who-desc, .quote-attr, .footer-links a { color: var(--muted); }
+        .footer-inner { justify-content: center; flex-wrap: wrap; text-align: center; }
+        @media (max-width: 460px) {
+            header { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; padding-block: 6px; }
+            header .sov-brand, header .back-link { grid-column: 1; justify-self: center; }
+        }
     </style>
+    <link rel="stylesheet" href="/sovr1n-brand.css">
 </head>
 <body>
 
@@ -357,9 +369,7 @@
 
 <!-- NAV -->
 <header>
-    <a href="/" class="logo" aria-label="sovr1n home">
-        <img src="/logo-dark.png" alt="sovr1n" style="height:28px;width:auto;display:block;">
-    </a>
+    <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
     <a href="/" class="back-link">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         Back to site
@@ -592,9 +602,7 @@
 <!-- FOOTER -->
 <footer>
     <div class="footer-inner">
-        <a href="/" class="logo" style="gap:8px;" aria-label="sovr1n home">
-            <img src="/logo-dark.png" alt="sovr1n" style="height:22px;width:auto;display:block;">
-        </a>
+        <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
         <div class="footer-links">
             <a href="mailto:hello@sovr1n.com">hello@sovr1n.com</a>
             <a href="/">www.sovr1n.com</a>

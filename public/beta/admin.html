@@ -11,6 +11,7 @@
     </script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
 
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
     <style>
         /* Gate the whole dashboard. /api/beta/testers now requires the admin
            secret, so without this the page just renders an empty shell. */
@@ -221,10 +222,33 @@
         .btn-danger:hover {
             background: #c82333;
         }
+
+        body { background: var(--sov-night); color: var(--sov-text); color-scheme: dark; font-family: var(--sov-body); }
+        .container { width: min(calc(100% - 32px), 1160px); padding: 20px 0; }
+        header, .controls, .table-container, .modal-content, #admin-unlock { background: var(--sov-panel); border: 1px solid var(--sov-border); }
+        header, #admin-unlock h1, #admin-unlock p { text-align: center; }
+        header p, .stat-label, #admin-unlock p, .loading { color: var(--sov-muted); }
+        h1, .modal-content h2, #admin-unlock h1 { color: var(--sov-text); font-family: var(--sov-display); }
+        header .sov-brand, #admin-unlock .sov-brand { margin: 0 auto 12px; }
+        #admin-unlock { width: min(calc(100% - 32px), 420px); margin: clamp(24px, 10vh, 96px) auto 20px; font-family: inherit; }
+        #admin-unlock .err { color: #ff9c9c; }
+        .stat, th, .role-badge { background: #1e1e28; }
+        .stat-value { color: #8abfff; }
+        .table-container { overflow-x: auto; }
+        table { min-width: 660px; }
+        td, th { border-color: var(--sov-border); }
+        tr:hover { background: var(--sov-input); }
+        #admin-unlock input, input, select, .form-group textarea { background: var(--sov-input); color: var(--sov-text); border-color: #515564; }
+        button, .btn-small, #admin-unlock button { color: var(--sov-night); background: var(--sov-blue); }
+        button:hover, .btn-small:hover, #admin-unlock button:hover { background: #8abfff; }
+        .btn-danger, .btn-danger:hover { color: #fff; background: #a82736; }
+        :focus-visible { outline: 2px solid #8abfff; outline-offset: 2px; }
     </style>
+    <link rel="stylesheet" href="/sovr1n-brand.css">
 </head>
 <body class="admin-locked">
 <div id="admin-unlock">
+    <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
     <h1>Admin access</h1>
     <p>This dashboard reads beta tester names, emails and phone numbers, so it is locked. Paste the admin secret to continue. It is kept in this browser only.</p>
     <input type="password" id="admin-secret-input" placeholder="Admin secret" autocomplete="off" spellcheck="false">
@@ -233,6 +257,7 @@
 </div>
     <div class="container">
         <header>
+            <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
             <h1>Sovr1n Beta Testing Admin</h1>
             <p>Manage beta testers, send surveys, track progress</p>
             <div class="stats">

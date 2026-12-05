@@ -1,5 +1,6 @@
 ---
 import LaunchHome from "../components/LaunchHome.astro";
+import ScreenBrand from "../components/ScreenBrand.astro";
 import missionText from "../content/sovr1n-mission.txt?raw";
 ---
 <!DOCTYPE html>
@@ -26,6 +27,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     </script>
     <script is:inline defer src="/_vercel/speed-insights/script.js"></script>
 
+    <link rel="stylesheet" href="/sovr1n-brand.css">
     <link rel="stylesheet" href="/marketplace.css">
     <style>
         /* ============================================================
@@ -306,7 +308,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
         .modal-close:hover { background: var(--surface-4); color: var(--cream); }
 
         .module-view {
-            position: fixed; inset: 0; background: var(--surface-0); z-index: 20;
+            position: fixed; inset: 0; background: var(--sov-halo), var(--sov-night); z-index: 20;
             transform: translateX(100%); transition: transform 350ms cubic-bezier(0.32, 0.72, 0, 1); overflow-y: auto;
         }
         .module-view.active { transform: translateX(0); }
@@ -551,7 +553,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             background: linear-gradient(180deg, rgba(10, 10, 15, 0), rgba(10, 10, 15, 0.7));
             padding: 38px 20px 30px; text-align: center;
         }
-        .footer-mark { display: block; height: 26px; width: auto; margin: 0 auto 10px; opacity: 0.85; }
+        .sov-brand-footer { --sov-brand-width: 150px; margin: 0 auto 10px; }
         .footer-tagline { color: var(--dim); font-size: 12.5px; letter-spacing: 0.02em; margin-bottom: 20px; }
         .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-bottom: 18px; }
         .footer-links a {
@@ -807,7 +809,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <LaunchHome />
 
 <footer class="site-footer">
-    <img class="footer-mark" src="/sovr1n-wordmark.png" alt="SOVR1N">
+    <ScreenBrand compact={true} />
     <p class="footer-tagline">Independent resources, local confidence.</p>
     <nav class="footer-links" aria-label="Footer">
         <a href="#" onclick="App.openModule('about');return false;">About</a>
@@ -857,7 +859,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / CA / <span data-transport-city></span> / Transportation</nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
-        <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
+        <ScreenBrand />
         <h1>Transportation</h1>
         <div class="transport-classes" id="transport-classes"></div>
     </main>
@@ -869,7 +871,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / CA / <span data-transport-city></span> / <button type="button" onclick="Marketplace.openTransportation()">Transportation</button></nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
-        <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
+        <ScreenBrand />
         <div class="marketplace-screen-header">
             <h1 id="transport-class-title"></h1>
             <button class="btn-primary btn-sm" type="button" onclick="Marketplace.addLoad()">Add listing</button>
@@ -895,7 +897,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / My profile</nav>
             <div class="profile-header-actions"><button class="btn-secondary btn-sm" type="button" onclick="App.openRoleModal()">Switch role</button><button class="btn-secondary btn-sm" type="button" onclick="App.toggleChat()">Messages</button></div>
         </header>
-        <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
+        <ScreenBrand />
         <h1>My profile</h1>
         <p id="profile-status" role="status"></p>
         <div id="profile-dashboard"></div>
@@ -910,7 +912,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Marketplace near <span class="module-city">Bakersfield</span></span></h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <div class="input-icon" style="margin-bottom:16px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
             <input type="text" class="input-base" placeholder="Search listings &amp; services..." data-module="services-buyer" oninput="Search.handleSearch(this.value,'services-buyer')">
@@ -929,7 +932,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Driver Gigs near <span class="module-city">Bakersfield</span></span></h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <div class="input-icon" style="margin-bottom:16px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
             <input type="text" class="input-base" placeholder="Search gigs..." data-module="drivers" oninput="Search.handleSearch(this.value,'drivers')">
@@ -947,7 +951,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Service Providers</span></h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <div style="text-align:center;padding:28px;border-radius:var(--rad-lg);background:linear-gradient(135deg,rgba(74,158,255,0.07),rgba(26,92,176,0.04));border:1px solid rgba(74,158,255,0.15);margin-bottom:20px;">
             <p class="font-display" style="font-weight:600;font-size:16px;color:var(--warm);margin-bottom:6px;">List your service on sovr1n</p>
             <p style="font-size:13px;color:var(--dim);margin-bottom:14px;">Reach local buyers in <span class="module-city">Bakersfield</span>. No upfront fees &mdash; 10% per completed job.</p>
@@ -970,7 +975,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Load Board</span></h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <div style="display:flex;gap:8px;margin-bottom:16px;">
             <button class="btn-primary btn-sm" style="flex:1;" onclick="App.loadModuleData('load-board')">Browse Loads</button>
             <button class="btn-secondary btn-sm" style="flex:1;" onclick="App.openModule('post-load')">Post a Load</button>
@@ -992,7 +998,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Post a Load</h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <form id="post-load-form" style="display:flex;flex-direction:column;gap:16px;">
             <div><label class="field-label">LOAD TITLE <span style="font-size:11px;color:var(--dim);">(brief summary)</span></label><input name="title" class="input-base" placeholder="e.g. Move sofa to Oildale" required></div>
 
@@ -1053,7 +1060,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Create a Listing</h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <form id="create-listing-form" style="display:flex;flex-direction:column;gap:16px;">
             <div>
                 <label class="field-label">TYPE</label>
@@ -1093,7 +1101,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Share sovr1n</h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <div style="text-align:center;padding:32px 20px;" class="card">
             <div style="width:56px;height:56px;border-radius:var(--rad-lg);background:linear-gradient(135deg,rgba(74,158,255,0.15),rgba(26,92,176,0.1));border:1px solid rgba(74,158,255,0.3);display:grid;place-items:center;margin:0 auto 16px;color:var(--warm);">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -1116,7 +1125,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">About sovr1n</h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <div style="display:flex;flex-direction:column;gap:20px;">
             <div>
                 <h3 class="font-display" style="font-weight:600;font-size:18px;color:var(--cream);margin-bottom:8px;">Our Mission</h3>
@@ -1168,7 +1178,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Terms of Service</h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <div style="display:flex;flex-direction:column;gap:16px;font-size:13px;color:var(--dim);line-height:1.7;">
             <div>
                 <h3 style="color:var(--cream);font-weight:600;margin-bottom:6px;">Connection Service</h3>
@@ -1209,7 +1220,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">FAQ & Guidelines</h2>
         </div>
     </div>
-    <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+    <div class="marketplace-module-content">
+        <ScreenBrand />
         <div style="display:flex;flex-direction:column;gap:14px;font-size:13px;">
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">How do contracts work?</h3>
