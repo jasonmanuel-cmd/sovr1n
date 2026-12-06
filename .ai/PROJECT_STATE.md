@@ -1,5 +1,10 @@
 # PROJECT STATE
 
+## Status 2026-12-07
+
+Owner-confirmed UI/copy fixes applied on `cipher/sovr1n-frank-launch` (no commit/push). Login/register UX updated in `src/pages/index.astro`: SOVR1N caps in auth copy, login Sign Up is now a same-size button as Sign In, register keeps existing fields but only first/last name + email + password required, business/phone optional, added name-privacy note under name fields, and added show/hide password toggles. `public/app/auth.js` + `app/auth.js` and `api/auth/register.js` were aligned to the same required-field rule. Pricing updated to **2% on completed transactions across the board; no monthly fees** (index/legacy index/app contract copy). Added a Rentals "coming soon" placeholder module (rental page edit file was not available). Replaced `image-sitemap.xml` to remove prohibited legacy brand/domain content. Build passes (`npm run build`, 3 pages). `npm run test` had 2 local env import failures (`@neondatabase/serverless` missing) and 21 passing tests.
+
+
 ## Status 2026-11-30
 
 Design + functionality pass on branch `arena/378bdd51-sovr1n`. Refined the Chrome Design System (hero overline + gradient headline, glass beta banner, icon-tile role cards, city chips, taller map, scroll-reveal trending, richer footer, refined buttons/sheets/toasts) across `src/pages/index.astro`, `beta.astro`, `beta-signup.astro`, and `public/marketplace.css`. Fixed client bugs: `App.setCity` crash on missing `closeCityModal` (broke city switching), `window.currentCity` never synced (search always used Bakersfield), drivers/load-board search queried listings instead of loads, provider search queried listings instead of providers, fake chat thread + canned auto-reply replaced with an honest "messaging coming soon" state, dead Contact buttons wired to that state, register now auto-signs-in to the profile, error banners gained Try again, listings search API now matches title/description as well as tags, and load posts persist timeframe/prior damage/vehicle inside the description (parsed back into the board table).
@@ -248,5 +253,6 @@ After the merge:
 - The old `SUPABASE_*` variables are still in Vercel. Nothing reads them. Removing them is the owner's call (a deleted Sensitive value cannot be shown again; the later data import needs the service key).
 
 
-## December 4 layout alignment
-The Astro launch homepage wordmark is reused for marketplace, profile, footer, beta, signup and admin chrome. The app modules and profile content use centered, responsive shells, with form controls and data kept readable. No API, persistence, access gates or checkout changes.
+## Dec. 2 launch pass (local preview)
+
+Based on GitHub main e6bd339 (Neon). Frank's homepage sketch and exact mission are in the isolated Windows preview. City requests use an additive Neon table and header-protected aggregate counts. Live health reported database OK and optional AI Gateway credits required. No deployment or provider writes were made.

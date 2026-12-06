@@ -28,6 +28,18 @@ const Auth = {
       this.register();
     });
 
+    // Show/hide password toggles (login + register).
+    document.querySelectorAll('.password-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      });
+    });
+
     document.getElementById('btn-logout')?.addEventListener('click', () => {
       this.logout();
     });
@@ -219,10 +231,8 @@ const Auth = {
     let valid = true;
     if (!firstName) { this.showFieldError(firstInput, 'First name is required'); valid = false; }
     if (!lastName) { this.showFieldError(lastInput, 'Last name is required'); valid = false; }
-    if (!businessName) { this.showFieldError(businessInput, 'Business name is required'); valid = false; }
-    if (!phone) {
-      this.showFieldError(phoneInput, 'Phone number is required'); valid = false;
-    } else if (!this.validatePhone(phone)) {
+    // Business name and phone are optional (kept for profile/driver flows).
+    if (phone && !this.validatePhone(phone)) {
       this.showFieldError(phoneInput, 'Enter a valid phone number'); valid = false;
     }
     if (!email) {
@@ -263,7 +273,7 @@ const Auth = {
         localStorage.setItem('sourcn_session', JSON.stringify(data.session));
         this.currentUser = data.user;
         this.updateUI();
-        Utils.showToast('Welcome to sovr1n!', 'success');
+        Utils.showToast('Welcome to SOVR1N!', 'success');
         this.onAuthSuccess();
         if (!App.pendingCityForRouting && typeof Marketplace !== 'undefined' && Marketplace.openProfile) {
           Marketplace.openProfile();

@@ -110,6 +110,9 @@ const App = {
     }
     try {
       switch (moduleId) {
+        case 'rentals':
+          // Rentals page is static "coming soon" for now.
+          break;
         case 'services-buyer': {
           // Shoppers browse the full marketplace — items and services, with type chips.
           const listings = await Listings.load(city);
@@ -558,9 +561,9 @@ const App = {
       },
       pricing: {
         agreedPrice: agreedfPrice,
-        platformFee: (agreedfPrice * 0.10).toFixed(2),
-        driverEarnings: (agreedfPrice * 0.90).toFixed(2),
-        note: 'Driver receives 90% of the agreed price. Platform fee is 10% of the transaction.'
+        platformFee: (agreedfPrice * 0.02).toFixed(2),
+        driverEarnings: (agreedfPrice * 0.98).toFixed(2),
+        note: 'Driver receives 98% of the agreed price. Platform fee is 2% of the transaction.'
       },
       terms: [
         '1. Driver will inspect load and take photographic documentation before pickup.',
@@ -604,7 +607,7 @@ Weight:                 ${contract.load.weight} kg
 
 PRICING & FEES:
 Total Agreed Price:     $${contract.pricing.agreedPrice}
-Platform Fee (10%):     $${contract.pricing.platformFee}
+Platform Fee (2%):     $${contract.pricing.platformFee}
 Driver Earnings:        $${contract.pricing.driverEarnings}
 
 Note: ${contract.pricing.note}
@@ -710,7 +713,7 @@ Date:                   _________________________
   // SOCIAL SHARING
   shareVia(platform) {
     const url = window.location.href;
-    const text = 'Check out sovr1n - Local marketplace for Kern County! Independent resources, local confidence.';
+    const text = 'Check out SOVR1N ? Local marketplace for Kern County. Independent resources, local confidence.';
 
     const urls = {
       facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,

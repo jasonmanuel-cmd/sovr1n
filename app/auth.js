@@ -20,6 +20,18 @@ const Auth = {
       this.register();
     });
 
+    // Show/hide password toggles (login + register).
+    document.querySelectorAll('.password-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+        btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      });
+    });
+
     document.getElementById('btn-logout')?.addEventListener('click', () => {
       this.logout();
     });
@@ -130,10 +142,10 @@ const Auth = {
     const emailInput = document.getElementById('register-email');
     const passwordInput = document.getElementById('register-password');
     const cityInput = document.getElementById('register-city');
-    const fullName = nameInput?.value;
-    const email = emailInput?.value;
+    const fullName = (nameInput?.value || '').trim();
+    const email = (emailInput?.value || '').trim();
     const password = passwordInput?.value;
-    const city = cityInput?.value || CONFIG.DEFAULT_CITY;
+    const city = cityInput?.value || (typeof CONFIG !== 'undefined' ? CONFIG.DEFAULT_CITY : 'Bakersfield');
     const btn = document.querySelector('#register-form button[type="submit"]');
 
     this.clearFieldError(nameInput);
@@ -152,19 +164,23 @@ const Auth = {
       return;
     }
 
-    if (password.length < 6) {
-      this.showFieldError(passwordInput, 'Password must be at least 6 characters');
+    if (typeof password !== 'string' || password.length < 6 || !/[A-Z]/.test(password)) {
+      this.showFieldError(passwordInput, 'Password must be at least 6 characters and include one capital letter (A-Z)');
       return;
     }
 
     this.setButtonLoading(btn, true);
     try {
-      await Utils.api('POST', '/auth/register', {
+      const parts = fullName.split(/\s+/).filter(Boolean);
+      const payload = {
+        firstName: parts.shift() || fullName,
+        lastName: parts.join(' ') || 'User',
         fullName,
         email,
         password,
         city,
-      });
+      };
+      await Utils.api('POST', '/auth/register', payload);
       Utils.showToast('Account created! Please sign in.', 'success');
       this.closeAllModals();
       this.openModal('login-modal');

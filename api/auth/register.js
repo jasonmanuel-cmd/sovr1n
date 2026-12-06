@@ -19,13 +19,13 @@ module.exports = async function handler(req, res) {
   const city = sanitizeText(req.body?.city, 100) || 'Bakersfield';
   const vehicleClass = sanitizeText(req.body?.vehicleClass, 20);
 
-  if (!firstName || !lastName || !businessName || !phone || !email || !password) {
-    return badRequest(res, 'First name, last name, business name, phone, email, and password are required');
+  if (!firstName || !lastName || !email || !password) {
+    return badRequest(res, 'First name, last name, email, and password are required');
   }
   if (!/^\S+@\S+\.\S+$/.test(email)) {
     return badRequest(res, 'Enter a valid email');
   }
-  if (!isValidPhone(phone)) {
+  if (phone && !isValidPhone(phone)) {
     return badRequest(res, 'Enter a valid phone number');
   }
   // Passwords: at least 6 characters and one capital letter.
@@ -42,7 +42,7 @@ module.exports = async function handler(req, res) {
     const passwordHash = hashPassword(password);
     const rows = await query`
       INSERT INTO users (email, password_hash, full_name, business_name, phone, city, vehicle_class)
-      VALUES (${email}, ${passwordHash}, ${fullName}, ${businessName}, ${phone}, ${city}, ${vehicleClass || null})
+      VALUES (${email}, ${passwordHash}, ${fullName}, ${businessName || null}, ${phone || null}, ${city}, ${vehicleClass || null})
       RETURNING id, email, business_name, vehicle_class
     `;
     const user = rows[0];

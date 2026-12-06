@@ -1,5 +1,27 @@
 # AI HANDOFF
 
+
+## Session 2026-12-07 (Codex/agent, branch cipher/sovr1n-frank-launch)
+
+**What changed (this session):**
+- Homepage auth UI (`src/pages/index.astro`): login modal now uses a same-size full-width Sign Up button (secondary) below Sign In; SOVR1N capitalization fixed in modal copy. Register modal keeps existing fields but only First/Last name, Email, Password are required; Business name/Phone marked optional (no `required`); added grey note under name: "Your name will only be used during transactions. You can add a screen name later for privacy"; added Show/Hide password toggle on login and register password fields.
+- Auth logic: `public/app/auth.js` and `app/auth.js` updated for optional business/phone, password toggle handlers, and matching validation; register payload still sends optional fields when present.
+- API: `api/auth/register.js` now requires only firstName, lastName, email, password (businessName/phone optional; phone validated only if provided).
+- Pricing copy (user-selected option C): removed monthly-fee messaging and set platform fee to **2% on completed transactions** across board in `src/pages/index.astro`, `index.html`, `app.js`, `public/app.js` (including contract/pricing text). No monthly subscription copy.
+- Rentals: added a simple "Rentals (coming soon)" module in `src/pages/index.astro` and wired `App.openModule('rentals')` + profile Rentals action in `app/marketplace.js` and `public/app/marketplace.js` (user said rental page edit was unavailable; placeholder created).
+- Branding/casing: normalized visible "SOVR1N" capitalization across touched pages/components (`src/pages/index.astro`, `src/pages/beta.astro`, `src/pages/beta-signup.astro`, `beta.html`, `public/beta.html`, app JS copy). URLs/emails/asset filenames intentionally left lowercase.
+- Compliance: replaced `image-sitemap.xml` content to remove prohibited legacy brand/domain references (Harbison Standard / harbisonstandard.com); now points to sovr1n.com assets only.
+
+**Verification:**
+- `npm run build` passed (Astro static build, 3 pages).
+- `npm run test` did NOT fully pass in this environment: `test/api.test.js` and `test/neon-wiring.test.js` failed to load due missing `@neondatabase/serverless` module in local env; 21 other tests passed before run ended (environment/dependency issue, not asserted as code regression).
+
+**Notes / follow-ups:**
+- `beta.html` and `public/beta.html` kept identical.
+- Did not touch secrets/config values.
+- User-confirmed decisions this session: pricing = 2% across board, no monthly fees; keep existing signup fields but only name/email/password required; SOVR1N caps everywhere; make rental page placeholder.
+- Remaining: confirm live runtime/API behavior with real env; confirm copy/UX on deployed preview; decide if root `index.html` should be kept in sync long-term or treated as legacy.
+
 ## Session 2026-11-24 (Claude, branch fix/sovr1n-cors-wildcard)
 
 Static security audit flagged wildcard CORS on three authenticated API routes. Fixed:
@@ -165,5 +187,6 @@ Preserved the existing SECURITY.md policy. No database migrations, production cr
 settings changed. Check the PR and GitHub checks before merging. Provider credential
 rotation and existing deployment/schema TODOs remain separate work.
 
-## Homepage brand alignment
-Shared wordmark cropping and color tokens live in public/sovr1n-brand.css. The Astro marketplace screen uses src/components/ScreenBrand.astro; beta HTML fallback copies must stay synchronized. Checked Astro build and responsive layout at 320, 390 and 1440 px using only a local fixture, including profile. The npm suite had 39 passes and 40 PostgreSQL-dependent skips without a local database. No production form submissions, auth, payments or DNS changes are necessary for style verification.
+## Dec. 2 launch preview handoff
+
+Use isolated worktree `sovr1n-frank-launch`. Apply only the launch patch onto the verified GitHub main lineage. Do not push the preceding local source-mirror commit or old checkout. See `docs/launch-pass.md`. Browser fixtures verified state gating, city request, private count, commercial load, and direct sign-in to profile. No production writes.

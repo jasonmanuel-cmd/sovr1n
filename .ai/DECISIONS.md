@@ -81,5 +81,15 @@ affected routing utility instead of forcing a deployment-adapter downgrade.
 
 The four wireframe classes use the existing cargo tier keys in order: Economy uses small, Pickup uses medium, Hotshot uses large, and Commercial uses heavy. Confirm the mapping before promoting the preview.
 
-## Homepage brand alignment
-Use the approved /sovr1n-launch-wordmark.png for visible production page branding. The CSS crops transparent padding without altering the source artwork. Use centered content containers rather than globally centering body copy, table cells or form fields.
+## Dec. 2 launch decisions
+
+Preserve existing modules. Only Bakersfield is open. Count one normalized email per state and city. Keep counts private; no contacts in the count view. Rentals and Calendar are labeled not yet open.
+
+
+## 2026-12-07 ? Pricing/copy direction (owner-confirmed in chat)
+
+- Platform fee: **2% on completed transactions across the board** (option C). No monthly subscription fees.
+- Signup/login copy: **SOVR1N** capitalized everywhere visible.
+- Signup form: keep existing fields, but only **name (first/last), email, password** required; business name/phone optional. Added privacy note: "Your name will only be used during transactions. You can add a screen name later for privacy."
+- Login UX: Sign Up button same size as Sign In button; password show/hide toggle added on login + register password fields.
+- Rental page requested by email was unavailable; a placeholder "Rentals (coming soon)" module was added to `index.astro` and wired from profile.

@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>sovr1n Beta — Join the Valley's Local Marketplace</title>
-    <meta name="description" content="sovr1n is Bakersfield's local marketplace for services, drivers, load boards, and deals. Request early beta access.">
+    <title>SOVR1N Beta — Join the Valley's Local Marketplace</title>
+    <meta name="description" content="SOVR1N is Bakersfield's local marketplace for services, drivers, load boards, and deals. Request early beta access.">
     <link rel="canonical" href="https://www.sovr1n.com/beta">
-    <meta property="og:title" content="sovr1n Beta — Join the Valley's Local Marketplace">
+    <meta property="og:title" content="SOVR1N Beta — Join the Valley's Local Marketplace">
     <meta property="og:description" content="Services. Drivers. Loads. Local deals. All in one place for Kern County. Request beta access now.">
     <meta property="og:url" content="https://www.sovr1n.com/beta">
     <meta property="og:type" content="website">
@@ -81,8 +81,8 @@
             background: rgba(10, 10, 15, 0.88);
             backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid var(--border);
-            display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 216px) minmax(0, 1fr); align-items: center;
-            padding: 0 clamp(10px, 3vw, 24px); min-height: 56px;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; height: 56px;
         }
 
         .logo {
@@ -349,19 +349,7 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
         }
-
-        header .sov-brand { grid-column: 2; }
-        header .back-link { grid-column: 3; justify-self: end; }
-        .section-eyebrow, .section-title, .section-sub, .form-title, .form-sub { text-align: center; }
-        .section-sub, .form-sub { margin-inline: auto; }
-        .section-sub, .form-sub, .step-desc, .who-desc, .quote-attr, .footer-links a { color: var(--muted); }
-        .footer-inner { justify-content: center; flex-wrap: wrap; text-align: center; }
-        @media (max-width: 460px) {
-            header { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; padding-block: 6px; }
-            header .sov-brand, header .back-link { grid-column: 1; justify-self: center; }
-        }
     </style>
-    <link rel="stylesheet" href="/sovr1n-brand.css">
 </head>
 <body>
 
@@ -369,7 +357,9 @@
 
 <!-- NAV -->
 <header>
-    <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
+    <a href="/" class="logo" aria-label="SOVR1N home">
+        <img src="/logo-dark.png" alt="SOVR1N" style="height:28px;width:auto;display:block;">
+    </a>
     <a href="/" class="back-link">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
         Back to site
@@ -414,7 +404,7 @@
                 </div>
                 <div class="badge badge-blue" style="margin-bottom:12px;">Market</div>
                 <h3 style="font-family:var(--font-display);font-size:17px;font-weight:700;margin-bottom:8px;">Local Marketplace</h3>
-                <p style="font-size:13px;color:var(--dim);line-height:1.6;">Buy, sell, and offer services right in your city. From handyman work to catering — post it or find it on sovr1n.</p>
+                <p style="font-size:13px;color:var(--dim);line-height:1.6;">Buy, sell, and offer services right in your city. From handyman work to catering — post it or find it on SOVR1N.</p>
             </div>
             <div class="card fade-up delay-2">
                 <div class="card-icon">
@@ -449,7 +439,7 @@
                 <div class="step-num">1</div>
                 <div>
                     <p class="step-title">Request access below</p>
-                    <p class="step-desc">Drop your name, email, and how you plan to use sovr1n. Beta is invite-based while we build out the infrastructure.</p>
+                    <p class="step-desc">Drop your name, email, and how you plan to use SOVR1N. Beta is invite-based while we build out the infrastructure.</p>
                 </div>
             </div>
             <div class="step fade-up delay-2">
@@ -522,9 +512,9 @@
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/></svg>
             </div>
             <p class="quote-text">
-                "The Valley runs on people who show up.<br>sovr1n is where they find each other."
+                "The Valley runs on people who show up.<br>SOVR1N is where they find each other."
             </p>
-            <p class="quote-attr"><strong>Frank Hernandez</strong>, Founder — sovr1n</p>
+            <p class="quote-attr"><strong>Frank Hernandez</strong>, Founder — SOVR1N</p>
         </div>
     </div>
 </section>
@@ -568,7 +558,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="field-label" for="f-role">How will you use sovr1n?</label>
+                    <label class="field-label" for="f-role">How will you use SOVR1N?</label>
                     <select id="f-role" class="input-base" required>
                         <option value="" disabled selected>Select a role</option>
                         <option value="customer">Customer — Browse services &amp; deals</option>
@@ -602,7 +592,9 @@
 <!-- FOOTER -->
 <footer>
     <div class="footer-inner">
-        <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
+        <a href="/" class="logo" style="gap:8px;" aria-label="SOVR1N home">
+            <img src="/logo-dark.png" alt="SOVR1N" style="height:22px;width:auto;display:block;">
+        </a>
         <div class="footer-links">
             <a href="mailto:hello@sovr1n.com">hello@sovr1n.com</a>
             <a href="/">www.sovr1n.com</a>

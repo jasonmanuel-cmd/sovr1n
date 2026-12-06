@@ -150,11 +150,8 @@ const Marketplace = {
     summary.className = 'profile-summary';
     const avatar = document.createElement('img');
     avatar.alt = '';
-    const avatarWrap = document.createElement('div');
-    const hasAvatar = /^https:\/\//i.test(profile.avatarUrl || '');
-    avatarWrap.className = hasAvatar ? 'profile-avatar' : 'profile-avatar sov-brand';
-    avatar.src = hasAvatar ? profile.avatarUrl : '/sovr1n-launch-wordmark.png';
-    avatarWrap.append(avatar);
+    avatar.src = '/sovr1n-wordmark.png';
+    if (/^https:\/\//i.test(profile.avatarUrl || '')) avatar.src = profile.avatarUrl;
     const details = document.createElement('dl');
     const createdAt = new Date(profile.createdAt || '');
     const DRIVER_CLASS_LABELS = {
@@ -181,7 +178,7 @@ const Marketplace = {
       description.textContent = value || '—';
       details.append(term, description);
     });
-    summary.append(avatarWrap, details);
+    summary.append(avatar, details);
     const heading = document.createElement('h2');
     heading.textContent = 'My listings';
     dashboard.append(summary, heading);
@@ -193,7 +190,8 @@ const Marketplace = {
       });
       dashboard.append(this.profileGroup(title, listings.filter(item => item.type === type), add, item => this.editListing(item)));
     }
-    dashboard.append(this.profileGroup('Rentals'));
+    const addRental = this.action('View rentals', () => App.openModule('rentals'));
+    dashboard.append(this.profileGroup('Rentals', [], addRental));
     const addLoad = this.action('Add load', () => { this.tier = null; this.addLoad(); });
     dashboard.append(this.profileGroup('Transportation', profile.loads || [], addLoad, item => this.action('View details', () => App.openLoadDetail(item.id))));
     dashboard.append(this.profileGroup('Community calendar'));

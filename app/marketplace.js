@@ -159,7 +159,8 @@ const Marketplace = {
       });
       dashboard.append(this.profileGroup(title, listings.filter(item => item.type === type), add, item => this.editListing(item)));
     }
-    dashboard.append(this.profileGroup('Rentals'));
+    const addRental = this.action('View rentals', () => App.openModule('rentals'));
+    dashboard.append(this.profileGroup('Rentals', [], addRental));
     const addLoad = this.action('Add load', () => { this.tier = null; this.addLoad(); });
     dashboard.append(this.profileGroup('Transportation', profile.loads || [], addLoad, item => this.action('View details', () => App.openLoadDetail(item.id))));
     dashboard.append(this.profileGroup('Community calendar'));
