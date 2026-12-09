@@ -3,222 +3,193 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Join the Sovr1n Beta — Kern County's Local Marketplace</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <title>Join the SOVR1N Beta ? Kern County's Local Marketplace</title>
+    <meta name="description" content="Sign up for SOVR1N beta access. A local marketplace for Bakersfield and Kern County.">
+    <link rel="canonical" href="https://www.sovr1n.com/beta-signup">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --surface-0: #0a0a0f;
+            --surface-1: #111118;
+            --surface-2: #16161d;
+            --surface-3: #1e1e28;
+            --surface-4: #25252f;
+            --warm: #4a9eff;
+            --warm-dim: #1a5cb0;
+            --warm-glow: rgba(74, 158, 255, 0.15);
+            --teal: #8ab4d4;
+            --teal-dim: #5a7da0;
+            --cream: #f5f5f7;
+            --muted: #9ca3af;
+            --dim: #6b7280;
+            --border: #2a2a35;
+            --border-hover: #3a3a45;
+            --success: #34d399;
+            --error: #f87171;
+            --rad-sm: 6px;
+            --rad-md: 10px;
+            --rad-lg: 14px;
+            --rad-xl: 20px;
+            --rad-pill: 9999px;
+            --font-display: 'Space Grotesk', 'Inter', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.5);
+            --shadow-lg: 0 12px 40px rgba(0,0,0,0.6);
+            --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            background: var(--surface-0);
+            color: var(--cream);
+            font-family: var(--font-body);
+            line-height: 1.6;
+            overflow-x: clip;
             min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
         }
-        .container {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            max-width: 620px;
+        ::selection { background: rgba(74, 158, 255, 0.3); color: var(--cream); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--rad-pill); }
+        :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; border-radius: var(--rad-sm); }
+
+        .mesh-bg {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background:
+                radial-gradient(900px 600px at 50% -12%, rgba(74, 158, 255, 0.10), transparent 62%),
+                radial-gradient(800px 500px at 8% -5%, rgba(74, 158, 255, 0.07), transparent 60%),
+                radial-gradient(700px 480px at 92% 12%, rgba(26, 92, 176, 0.07), transparent 58%),
+                radial-gradient(600px 420px at 78% 88%, rgba(138, 180, 212, 0.05), transparent 55%),
+                linear-gradient(180deg, transparent 0%, rgba(10, 10, 15, 0.35) 100%);
+        }
+
+        .site-header {
+            position: relative; z-index: 10;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 18px; max-width: 856px; margin: 0 auto; width: 100%;
+        }
+        .site-header a.home-link { color: var(--cream); font-size: 14px; text-decoration: none; }
+        .site-header a.home-link:hover { color: var(--warm); }
+        .btn-secondary {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--rad-md);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
+            color: var(--cream); font-family: var(--font-body); font-size: 13px; font-weight: 500;
+            cursor: pointer; transition: all var(--transition); text-decoration: none;
+        }
+        .btn-secondary:hover { border-color: var(--border-hover); background: var(--surface-3); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+        .btn-primary {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 24px; border: none; border-radius: var(--rad-md);
+            background: linear-gradient(160deg, #5aa8ff, var(--warm) 45%, var(--warm-dim));
+            color: #f0f4ff; font-family: var(--font-body); font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
+            box-shadow: 0 4px 16px rgba(74, 158, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
             width: 100%;
-            padding: 44px 40px 40px;
         }
-        .header {
-            text-align: center;
-            margin-bottom: 32px;
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(74, 158, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22); filter: brightness(1.06); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        .page-wrap { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 20px 20px 48px; }
+        .card {
+            background: var(--surface-1); border: 1px solid var(--border);
+            border-radius: var(--rad-xl); padding: 36px 32px;
+            box-shadow: var(--shadow-md);
         }
-        .header .badge {
+        .badge {
             display: inline-block;
-            background: #e8f0ff;
-            color: #0052a3;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            padding: 4px 12px;
-            border-radius: 20px;
-            margin-bottom: 14px;
+            background: rgba(74,158,255,0.12); color: var(--warm);
+            font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+            padding: 5px 12px; border-radius: 20px; margin-bottom: 14px; border: 1px solid rgba(74,158,255,0.25);
         }
-        .header h1 {
-            color: #1a1a2e;
-            font-size: 26px;
-            font-weight: 700;
-            line-height: 1.25;
-            margin-bottom: 12px;
+        h1 {
+            font-family: var(--font-display); color: var(--cream);
+            font-size: clamp(24px, 4vw, 32px); font-weight: 700; line-height: 1.2; margin-bottom: 12px; letter-spacing: -0.02em;
         }
-        .header .mission {
-            color: #444;
-            font-size: 15px;
-            line-height: 1.6;
-            max-width: 480px;
-            margin: 0 auto 8px;
+        .mission { color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 8px; }
+        .expectation { color: var(--dim); font-size: 13px; line-height: 1.6; margin-bottom: 0; }
+        .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+        .form-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 7px; color: var(--cream); font-weight: 600; font-size: 14px; }
+        label .optional { font-weight: 400; color: var(--dim); font-size: 12px; margin-left: 4px; }
+        input[type="text"], input[type="email"], select, textarea {
+            width: 100%; padding: 12px 14px;
+            border: 1px solid var(--border); border-radius: 8px;
+            font-size: 14px; font-family: inherit; color: var(--cream);
+            transition: border-color var(--transition), box-shadow var(--transition);
+            background: var(--surface-2);
         }
-        .header .expectation {
-            color: #666;
-            font-size: 13px;
-            line-height: 1.5;
-            max-width: 460px;
-            margin: 0 auto;
+        input::placeholder, textarea::placeholder { color: #6b7280; }
+        input:focus, select:focus, textarea:focus {
+            outline: none; border-color: var(--warm); box-shadow: 0 0 0 3px rgba(74,158,255,0.12);
+            background: var(--surface-3);
         }
-        .divider {
-            border: none;
-            border-top: 1px solid #eee;
-            margin: 28px 0;
-        }
-        .form-group {
-            margin-bottom: 20px;
-        }
-        label {
-            display: block;
-            margin-bottom: 7px;
-            color: #222;
-            font-weight: 600;
-            font-size: 14px;
-        }
-        label .optional {
-            font-weight: 400;
-            color: #999;
-            font-size: 12px;
-            margin-left: 4px;
-        }
-        input[type="text"],
-        input[type="email"],
-        select,
-        textarea {
-            width: 100%;
-            padding: 12px 14px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 14px;
-            font-family: inherit;
-            color: #222;
-            transition: border-color 0.2s;
-            background: #fafafa;
-        }
-        input[type="text"]:focus,
-        input[type="email"]:focus,
-        select:focus,
-        textarea:focus {
-            outline: none;
-            border-color: #0066cc;
-            background: #fff;
-        }
-        textarea {
-            resize: vertical;
-            min-height: 90px;
-        }
-        .help-text {
-            font-size: 12px;
-            color: #999;
-            margin-top: 5px;
-        }
-        button[type="submit"] {
-            width: 100%;
-            padding: 15px;
-            background: #0066cc;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.1s;
-            margin-top: 8px;
-        }
-        button[type="submit"]:hover { background: #0052a3; }
-        button[type="submit"]:active { transform: scale(0.99); }
-        button[type="submit"]:disabled {
-            background: #aaa;
-            cursor: not-allowed;
-        }
-        .privacy-note {
-            text-align: center;
-            font-size: 12px;
-            color: #999;
-            margin-top: 12px;
-        }
+        select option { background: #16161d; color: #f5f5f7; }
+        textarea { resize: vertical; min-height: 90px; }
+        .help-text { font-size: 12px; color: var(--dim); margin-top: 5px; }
+
+        .privacy-note { text-align: center; font-size: 12px; color: var(--dim); margin-top: 12px; }
         .success {
-            display: none;
-            background: #e8f5e9;
-            border: 2px solid #4caf50;
-            color: #2e7d32;
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            text-align: center;
-            font-size: 15px;
-            line-height: 1.6;
+            display: none; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.35);
+            color: #86efac; padding: 20px; border-radius: 10px; margin-bottom: 20px; text-align: center; font-size: 15px; line-height: 1.6;
         }
         .error-msg {
-            display: none;
-            background: #ffebee;
-            border: 2px solid #f44336;
-            color: #c62828;
-            padding: 16px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            font-size: 14px;
-        }
-        /* QR code section */
-        .qr-section {
-            margin-top: 36px;
-            padding-top: 28px;
-            border-top: 1px solid #eee;
-            text-align: center;
-        }
-        .qr-section h3 {
-            color: #1a1a2e;
-            font-size: 14px;
-            font-weight: 600;
-            margin-bottom: 14px;
-        }
-        #qrcode {
-            display: inline-block;
-        }
-        #qrcode canvas, #qrcode img {
-            border: 6px solid white;
-            border-radius: 8px;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
-        }
-        .qr-url {
-            font-size: 12px;
-            color: #888;
-            margin-top: 10px;
-            word-break: break-all;
+            display: none; background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.35);
+            color: #fca5a5; padding: 16px; border-radius: 10px; margin-bottom: 20px; font-size: 14px;
         }
 
-        body { color: var(--sov-text); color-scheme: dark; font-family: var(--sov-body); }
-        .container { margin-inline: auto; min-width: 0; background: var(--sov-panel); border: 1px solid var(--sov-border); padding: clamp(20px, 6vw, 44px); }
-        .header .sov-brand { margin: 0 auto 16px; }
-        .header h1, .qr-section h3 { color: var(--sov-text); font-family: var(--sov-display); }
-        .header .badge { color: #8abfff; background: #17283c; border: 1px solid #315278; }
-        .header .mission, .header .expectation, .privacy-note, .qr-url, .help-text, label .optional { color: var(--sov-muted); }
-        .divider, .qr-section { border-color: var(--sov-border); }
-        label { color: var(--sov-text); }
-        input[type="text"], input[type="email"], select, textarea {
-            background: var(--sov-input); color: var(--sov-text); border-color: #515564;
+        .qr-section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); text-align: center; }
+        .qr-section h3 { color: var(--cream); font-size: 14px; font-weight: 600; margin-bottom: 14px; font-family: var(--font-display); }
+        #qrcode { display: inline-block; }
+        #qrcode canvas, #qrcode img { border: 6px solid white; border-radius: 8px; }
+        .qr-url { font-size: 12px; color: var(--dim); margin-top: 10px; word-break: break-all; }
+
+        .site-footer {
+            position: relative; z-index: 1;
+            border-top: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(10, 10, 15, 0), rgba(10, 10, 15, 0.7));
+            padding: 38px 20px 30px; text-align: center; margin-top: 20px;
         }
-        input[type="text"]:focus, input[type="email"]:focus, select:focus, textarea:focus {
-            background: var(--sov-input); border-color: var(--sov-blue);
+        .footer-mark { display: block; height: 26px; width: auto; margin: 0 auto 10px; opacity: 0.85; }
+        .footer-tagline { color: var(--dim); font-size: 12.5px; letter-spacing: 0.02em; margin-bottom: 20px; }
+        .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-bottom: 18px; }
+        .footer-links a { color: var(--muted); font-size: 13px; text-decoration: none; padding: 4px 2px; transition: color var(--transition); }
+        .footer-links a:hover { color: var(--warm); }
+        .footer-fine { color: var(--dim); font-size: 11px; letter-spacing: 0.04em; }
+        .footer-fine a { color: inherit; }
+
+        @media (max-width: 540px) {
+            .card { padding: 28px 20px; }
         }
-        button[type="submit"] { color: var(--sov-night); background: var(--sov-blue); }
-        button[type="submit"]:disabled { color: var(--sov-text); background: #515564; }
-        :focus-visible { outline: 2px solid #8abfff; outline-offset: 3px; }
-        input[type="text"]:focus-visible, input[type="email"]:focus-visible,
-        select:focus-visible, textarea:focus-visible { outline: 2px solid #8abfff; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+        }
     </style>
-    <link rel="stylesheet" href="/sovr1n-brand.css">
 </head>
 <body>
-    <div class="container">
+<div class="mesh-bg" aria-hidden="true"></div>
 
-        <div class="header">
-            <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
-            <div class="badge">Kern County Beta — Limited Spots</div>
-            <h1>Be First on Sovr1n.<br>Help Build the Local Marketplace.</h1>
+<header class="site-header">
+    <nav aria-label="Breadcrumb"><a href="/" class="home-link">Home</a></nav>
+    <div style="display:flex;align-items:center;gap:10px;">
+        <a class="btn-secondary" href="/">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>Sign in</span>
+        </a>
+    </div>
+</header>
+
+<main class="page-wrap">
+    <div class="card">
+        <div style="text-align:center;margin-bottom:28px;">
+            <div class="badge">Kern County Beta &mdash; Limited Spots</div>
+            <h1>Be First on SOVR1N.<br>Help Build the Local Marketplace.</h1>
             <p class="mission">
-                Sovr1n is a local marketplace for Bakersfield and Kern County — connecting shop owners, drivers, and customers for deliveries, listings, and services, all in one place.
+                SOVR1N is a local marketplace for Bakersfield and Kern County &mdash; connecting shop owners, drivers, and customers for deliveries, listings, and services, all in one place.
             </p>
             <p class="expectation">
                 As a beta tester, you'll get early access and a direct line to the team. We ask that you use the app, report what breaks, and tell us what you need. Your feedback shapes what we build next.
@@ -226,26 +197,26 @@
         </div>
 
         <div class="success" id="success">
-            ✅ <strong>You're in!</strong> Thanks for joining the Sovr1n beta.<br>
+            &#10003; <strong>You're in!</strong> Thanks for joining the SOVR1N beta.<br>
             We'll reach out soon with next steps and early access details.
         </div>
         <div class="error-msg" id="error"></div>
 
         <form id="betaForm">
             <div class="form-group">
-                <label for="name">Full Name <span style="color:#c00">*</span></label>
+                <label for="name">Full Name <span style="color:#f87171">*</span></label>
                 <input type="text" id="name" name="name" placeholder="First and last name" required autocomplete="name">
             </div>
 
             <div class="form-group">
-                <label for="email">Email Address <span style="color:#c00">*</span></label>
+                <label for="email">Email Address <span style="color:#f87171">*</span></label>
                 <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email">
             </div>
 
             <div class="form-group">
-                <label for="role">Trade / Business <span style="color:#c00">*</span></label>
+                <label for="role">Trade / Business <span style="color:#f87171">*</span></label>
                 <select id="role" name="role" required>
-                    <option value="">— Select what fits you —</option>
+                    <option value="">? Select what fits you ?</option>
                     <option value="customer">I need deliveries or want to buy local</option>
                     <option value="driver">I'm a driver, hauler, or delivery person</option>
                     <option value="shop-owner">I run a shop, stand, farm, or local service</option>
@@ -259,80 +230,91 @@
             </div>
 
             <div class="form-group">
-                <label for="problem">Goals / Notes <span style="color:#c00">*</span></label>
-                <textarea id="problem" name="problem" placeholder="What are you hoping Sovr1n helps you with? Any context about your work or situation is helpful." required></textarea>
-                <div class="help-text">No wrong answers — the more specific, the better</div>
+                <label for="problem">Goals / Notes <span style="color:#f87171">*</span></label>
+                <textarea id="problem" name="problem" placeholder="What are you hoping SOVR1N helps you with? Any context about your work or situation is helpful." required></textarea>
+                <div class="help-text">No wrong answers ? the more specific, the better</div>
             </div>
 
-            <button type="submit" id="submitBtn">Sign Up for Beta Access</button>
+            <button type="submit" id="submitBtn" class="btn-primary">Sign Up for Beta Access</button>
             <p class="privacy-note">No spam. No fees. We'll only contact you about the beta program.</p>
         </form>
 
         <div class="qr-section">
-            <h3>Share this page — scan to sign up</h3>
+            <h3>Share this page ? scan to sign up</h3>
             <div id="qrcode"></div>
             <p class="qr-url">sovr1n.com/beta-signup</p>
         </div>
-
     </div>
+</main>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script>
-        // Generate QR code
-        new QRCode(document.getElementById('qrcode'), {
-            text: 'https://sovr1n.com/beta-signup',
-            width: 160,
-            height: 160,
-            colorDark: '#1a1a2e',
-            colorLight: '#ffffff',
-            correctLevel: QRCode.CorrectLevel.M
-        });
+<footer class="site-footer">
+    <img class="footer-mark" src="/sovr1n-wordmark.png" alt="SOVR1N">
+    <p class="footer-tagline">Independent resources, local confidence.</p>
+    <nav class="footer-links" aria-label="Footer">
+        <a href="/#about">About</a>
+        <a href="mailto:hello@sovr1n.com">Contact</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/#terms">Terms</a>
+        <a href="/#share">Share SOVR1N</a>
+    </nav>
+    <p class="footer-fine">&copy; 2026 SOVR1N &middot; <a href="mailto:hello@sovr1n.com" style="color:inherit;">hello@sovr1n.com</a></p>
+</footer>
 
-        // Form submission
-        const form = document.getElementById('betaForm');
-        const successEl = document.getElementById('success');
-        const errorEl = document.getElementById('error');
-        const submitBtn = document.getElementById('submitBtn');
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+    new QRCode(document.getElementById('qrcode'), {
+        text: 'https://sovr1n.com/beta-signup',
+        width: 160,
+        height: 160,
+        colorDark: '#1a1a2e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+    });
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Submitting…';
-            errorEl.style.display = 'none';
+    const form = document.getElementById('betaForm');
+    const successEl = document.getElementById('success');
+    const errorEl = document.getElementById('error');
+    const submitBtn = document.getElementById('submitBtn');
 
-            const data = {
-                name: form.name.value.trim(),
-                email: form.email.value.trim(),
-                role: form.role.value,
-                phone: form.phone.value.trim(),
-                problem: form.problem.value.trim()
-            };
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting?';
+        errorEl.style.display = 'none';
 
-            try {
-                const response = await fetch('/api/beta/signup', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
+        const data = {
+            name: form.name.value.trim(),
+            email: form.email.value.trim(),
+            role: form.role.value,
+            phone: form.phone.value.trim(),
+            problem: form.problem.value.trim()
+        };
 
-                const result = await response.json();
+        try {
+            const response = await fetch('/api/beta/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
 
-                if (result.success) {
-                    successEl.style.display = 'block';
-                    form.style.display = 'none';
-                } else {
-                    errorEl.textContent = result.error || 'Something went wrong. Please try again.';
-                    errorEl.style.display = 'block';
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Sign Up for Beta Access';
-                }
-            } catch (err) {
-                errorEl.textContent = 'Could not reach the server. Check your connection and try again.';
+            const result = await response.json();
+
+            if (result.success) {
+                successEl.style.display = 'block';
+                form.style.display = 'none';
+            } else {
+                errorEl.textContent = result.error || 'Something went wrong. Please try again.';
                 errorEl.style.display = 'block';
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Sign Up for Beta Access';
             }
-        });
-    </script>
+        } catch (err) {
+            errorEl.textContent = 'Could not reach the server. Check your connection and try again.';
+            errorEl.style.display = 'block';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign Up for Beta Access';
+        }
+    });
+</script>
 </body>
 </html>
