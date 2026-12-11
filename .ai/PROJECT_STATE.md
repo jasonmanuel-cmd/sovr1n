@@ -256,3 +256,9 @@ After the merge:
 ## Dec. 2 launch pass (local preview)
 
 Based on GitHub main e6bd339 (Neon). Frank's homepage sketch and exact mission are in the isolated Windows preview. City requests use an additive Neon table and header-protected aggregate counts. Live health reported database OK and optional AI Gateway credits required. No deployment or provider writes were made.
+
+## Status 2026-12-10 (site sweep)
+
+- Full consistency/bug sweep applied on served user-facing pages: homepage pricing copy aligned to 2% on completed transactions (no monthly/subscription fees) in src/pages/index.astro; contract generator pricing aligned to 2%/98% in pi/contracts/generate.js.
+- public/beta/admin.html and public/beta/city-requests.html restyled to match main dark Chrome header/footer/wordmark feel while preserving admin/CRM behavior.
+- Legacy index.html cleaned of stale 10%/lowercase branding and Jason Manuel founder-schema text; design-preview.html relabeled as internal SOVR1N reference.

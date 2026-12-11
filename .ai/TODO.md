@@ -98,3 +98,8 @@ settings changed. Check the PR and GitHub checks before merging. Provider creden
 rotation and existing deployment/schema TODOs remain separate work.
 
 - Layout-only release: verify active deployment's homepage, marketplace, profile, beta, signup and admin shells after publishing. Live provider and payment testing remain separate.
+
+## Added 2026-12-10 (site sweep)
+- [x] Fix user-facing 10% pricing inconsistencies to 2% on completed transactions (src/pages/index.astro, pi/contracts/generate.js).
+- [x] Restyle exposed /beta/admin.html and /beta/city-requests.html to match main dark Chrome header/footer/wordmark.
+- [ ] Confirm DESIGN.md, package.json description, and LICENSE metadata naming (non-page) should be updated.

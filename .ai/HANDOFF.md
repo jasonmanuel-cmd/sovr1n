@@ -190,3 +190,15 @@ rotation and existing deployment/schema TODOs remain separate work.
 ## Dec. 2 launch preview handoff
 
 Use isolated worktree `sovr1n-frank-launch`. Apply only the launch patch onto the verified GitHub main lineage. Do not push the preceding local source-mirror commit or old checkout. See `docs/launch-pass.md`. Browser fixtures verified state gating, city request, private count, commercial load, and direct sign-in to profile. No production writes.
+
+## Session 2026-12-10 (Codex, temp worktree C:\Users\blunts\AppData\Local\Temp\sovr1n-origin-ui, origin/main)
+
+- Full consistency/style/color/bug sweep requested across site pages.
+- Fixed pricing inconsistencies to 2% on completed transactions (no monthly/subscription): src/pages/index.astro (two 10% strings -> 2%), rebuilt dist; pi/contracts/generate.js corrected from 10%/90% and contradictory notes to 2%/98% across the board.
+- Restyled exposed admin pages to match main dark Chrome header/footer/wordmark feel while preserving behavior: public/beta/admin.html, public/beta/city-requests.html (noindex retained, existing API/admin JS hooks preserved).
+- Cleaned legacy index.html stale branding/pricing (lowercase sovr1n/10% copy) and removed Jason Manuel person founder schema; kept FAQ founder answer aligned to Chaotically Organized AI. design-preview.html relabeled as SOVR1N internal reference.
+- Verification: 
+pm run build passed (3 pages), 
+ode --check api/contracts/generate.js passed, 
+ode --test passed (40 pass / 0 fail / 40 skipped). eta.html and public/beta.html remain identical.
+- Not changed: local C:\Users\blunts\Desktop\projects\sovr1n-main diverged/untracked files untouched; repo metadata DESIGN.md/package.json/LICENSE still contain legacy Sourc'n/Jason Manuel text (non-page).

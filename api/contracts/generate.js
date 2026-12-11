@@ -64,11 +64,11 @@ PRICING TERMS
 ================================================================================
 
 Agreed Total Price: $${parseFloat(contractData.agreedPrice).toFixed(2)}
-Platform Fee (10%): $${(parseFloat(contractData.agreedPrice) * 0.10).toFixed(2)}
-Driver Earns:       $${(parseFloat(contractData.agreedPrice) * 0.90).toFixed(2)}
+Platform Fee (2%):  $${(parseFloat(contractData.agreedPrice) * 0.02).toFixed(2)}
+Driver Earns:       $${(parseFloat(contractData.agreedPrice) * 0.98).toFixed(2)}
 
-NOTE: Driver keeps 100% of the agreed delivery fee. Platform fee is 10% of
-total transaction (2% for Hot Shot/Class A loads).
+NOTE: A 2% platform fee applies to completed transactions. The driver keeps
+delivery earnings minus the 2% platform fee.
 
 ================================================================================
 TERMS & CONDITIONS
@@ -284,8 +284,8 @@ module.exports = async function handler(req, res) {
         agreed_price, platform_fee, driver_earnings, status, contract_text
       ) VALUES (
         ${contractId}, ${references.buyerId}, ${references.driverId}, ${references.loadId},
-        ${JSON.stringify(contractData)}::jsonb, ${agreedPrice}, ${agreedPrice * 0.10},
-        ${agreedPrice * 0.90}, 'pending', ${contractText}
+        ${JSON.stringify(contractData)}::jsonb, ${agreedPrice}, ${agreedPrice * 0.02},
+        ${agreedPrice * 0.98}, 'pending', ${contractText}
       )
       RETURNING id, contract_id, status, created_at
     `;
@@ -297,8 +297,8 @@ module.exports = async function handler(req, res) {
       contract: data,
       contractText: contractText,
       agreedPrice: agreedPrice,
-      platformFee: (agreedPrice * 0.10).toFixed(2),
-      driverEarnings: (agreedPrice * 0.90).toFixed(2)
+      platformFee: (agreedPrice * 0.02).toFixed(2),
+      driverEarnings: (agreedPrice * 0.98).toFixed(2)
     });
   } catch (error) {
     // A reference to a user or load that does not exist.

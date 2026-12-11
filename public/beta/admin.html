@@ -13,253 +13,138 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
     <style>
-        /* Gate the whole dashboard. /api/beta/testers now requires the admin
-           secret, so without this the page just renders an empty shell. */
-        body.admin-locked > *:not(#admin-unlock) { display: none !important; }
-                #admin-unlock {
-                            max-width: 420px; margin: 18vh auto 0; padding: 28px;
-                            background: #fff; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.12);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        :root {
+            --surface-0:#0a0a0f; --surface-1:#111118; --surface-2:#16161d; --surface-3:#1c1c25;
+            --border:#2a2a35; --warm:#4a9eff; --warm-hover:#6ab4ff; --cream:#f5f5f7; --muted:#9ca3af; --dim:#6b7280;
+            --font-display:'Space Grotesk','Inter',sans-serif; --font-body:'Inter',system-ui,sans-serif; --rad-md:12px;
         }
-        #admin-unlock h1 { font-size: 20px; margin: 0 0 6px; }
-        #admin-unlock p  { font-size: 13px; color: #666; margin: 0 0 16px; line-height: 1.5; }
-        #admin-unlock input {
-            width: 100%; padding: 10px 12px; font-size: 14px; margin-bottom: 10px;
-            border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box;
-        }
-        #admin-unlock button {
-            width: 100%; padding: 10px 12px; font-size: 14px; font-weight: 600;
-            color: #fff; background: #4a9eff; border: 0; border-radius: 6px; cursor: pointer;
-        }
-        #admin-unlock .err { color: #c0392b; font-size: 12px; margin-top: 10px; min-height: 15px; }
-
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #f5f5f5;
-            color: #333;
+            font-family: var(--font-body);
+            background: var(--surface-0); color: var(--cream); color-scheme: dark;
+            min-height: 100vh;
         }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
+        body::before {
+            content:''; position:fixed; inset:0; pointer-events:none; z-index:-1;
+            background:
+              radial-gradient(900px 600px at 50% -12%, rgba(74,158,255,0.10), transparent 62%),
+              linear-gradient(180deg, #09090d 0%, #0a0a0f 58%, #08080c 100%);
         }
-        header {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        a { color: var(--warm); }
+        /* Gate the whole dashboard. /api/beta/testers requires the admin secret. */
+        body.admin-locked > *:not(#admin-unlock) { display: none !important; }
+        #admin-unlock {
+            max-width: 440px; margin: 12vh auto 24px; padding: 28px;
+            background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 16px 40px rgba(0,0,0,.35);
+            font-family: var(--font-body);
         }
-        h1 {
-            margin-bottom: 10px;
-            color: #1a1a2e;
+        #admin-unlock h1 { font-size: 22px; margin: 0 0 8px; font-family: var(--font-display); color: var(--cream); text-align:center; }
+        #admin-unlock p  { font-size: 13px; color: var(--muted); margin: 0 0 16px; line-height: 1.6; text-align:center; }
+        #admin-unlock .sov-brand { margin: 0 auto 14px; }
+        #admin-unlock input {
+            width: 100%; padding: 12px 14px; font-size: 14px; margin-bottom: 10px;
+            border: 1px solid #3a3a46; border-radius: 10px; box-sizing: border-box;
+            background: var(--surface-2); color: var(--cream);
         }
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 15px;
-            margin-top: 15px;
+        #admin-unlock button {
+            width: 100%; padding: 12px 14px; font-size: 14px; font-weight: 700;
+            color: #0a0a0f; background: var(--warm); border: 0; border-radius: 10px; cursor: pointer;
+            font-family: var(--font-body);
         }
-        .stat {
-            background: #f0f0f0;
-            padding: 15px;
-            border-radius: 6px;
-            text-align: center;
+        #admin-unlock button:hover { background: var(--warm-hover); }
+        #admin-unlock .err { color: #ff9c9c; font-size: 12px; margin-top: 10px; min-height: 15px; text-align:center; }
+
+        .site-header {
+            max-width: 1160px; margin: 0 auto; padding: 20px 18px;
+            display:flex; justify-content:space-between; align-items:center; gap:16px;
         }
-        .stat-value {
-            font-size: 24px;
-            font-weight: bold;
-            color: #0066cc;
+        .site-header a.home-link { color: var(--cream); font-size: 14px; text-decoration: none; }
+        .site-header a.home-link:hover { color: var(--warm); }
+        .header-mark img { height: 28px; width: auto; display:block; }
+
+        .container { max-width: 1160px; margin: 0 auto; padding: 0 18px 24px; }
+        header.page-head {
+            background: var(--surface-1); padding: 24px; border-radius: 16px; margin-bottom: 20px;
+            border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,0.2);
         }
-        .stat-label {
-            font-size: 12px;
-            color: #666;
-            margin-top: 5px;
-        }
+        h1 { margin-bottom: 8px; color: var(--cream); font-family: var(--font-display); font-size: clamp(24px,4vw,34px); letter-spacing:-0.02em; }
+        .page-head p { color: var(--muted); font-size: 14px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-top: 18px; }
+        .stat { background: var(--surface-2); padding: 15px; border-radius: 10px; text-align: center; border:1px solid var(--border); }
+        .stat-value { font-size: 24px; font-weight: 700; color: #8abfff; font-family: var(--font-display); }
+        .stat-label { font-size: 12px; color: var(--muted); margin-top: 5px; }
         .controls {
-            background: white;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
+            background: var(--surface-1); padding: 15px; border-radius: 14px; margin-bottom: 20px;
+            display: flex; gap: 10px; flex-wrap: wrap; border:1px solid var(--border);
         }
         button {
-            padding: 10px 15px;
-            background: #0066cc;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 500;
+            padding: 10px 15px; background: var(--warm); color: #0a0a0f; border: none; border-radius: 10px;
+            cursor: pointer; font-weight: 700; font-family: var(--font-body);
         }
-        button:hover { background: #0052a3; }
+        button:hover { background: var(--warm-hover); }
         input, select {
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 14px;
+            padding: 10px 12px; border: 1px solid #3a3a46; border-radius: 10px; font-size: 14px;
+            background: var(--surface-2); color: var(--cream); font-family: var(--font-body);
         }
         .table-container {
-            background: white;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            background: var(--surface-1); border-radius: 14px; overflow-x: auto;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.18); border:1px solid var(--border);
         }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th {
-            background: #f5f5f5;
-            padding: 12px;
-            text-align: left;
-            font-weight: 600;
-            border-bottom: 2px solid #ddd;
-            font-size: 12px;
-        }
-        td {
-            padding: 12px;
-            border-bottom: 1px solid #eee;
-        }
-        tr:hover { background: #f9f9f9; }
-        .status-badge {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        .status-pending { background: #fff3cd; color: #856404; }
-        .status-active { background: #d4edda; color: #155724; }
-        .status-completed { background: #cfe2ff; color: #084298; }
-        .role-badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 4px;
-            font-size: 12px;
-            background: #e0e0e0;
-        }
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0,0,0,0.5);
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-        }
+        table { width: 100%; border-collapse: collapse; min-width: 660px; }
+        th { background: #1a1a22; padding: 12px; text-align: left; font-weight: 600; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+        td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--cream); vertical-align: middle; }
+        tr:hover { background: var(--surface-2); }
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status-pending { background: #3a2f12; color: #f6d37a; }
+        .status-active { background: #17301d; color: #8ee0a0; }
+        .status-completed { background: #16283d; color: #9cc7ff; }
+        .role-badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 12px; background: #1e1e28; color: var(--cream); border:1px solid var(--border); }
+        .modal { display: none; position: fixed; inset:0; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; z-index: 1000; padding:16px; }
         .modal.active { display: flex; }
-        .modal-content {
-            background: white;
-            padding: 30px;
-            border-radius: 8px;
-            max-width: 500px;
-            width: 90%;
+        .modal-content { background: var(--surface-1); padding: 28px; border-radius: 16px; max-width: 520px; width: 100%; border:1px solid var(--border); }
+        .modal-content h2 { margin-bottom: 20px; font-family: var(--font-display); color: var(--cream); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 13px; color: var(--muted); }
+        .form-group textarea, .form-group select { width: 100%; }
+        .form-group textarea { padding: 10px; border: 1px solid #3a3a46; border-radius: 10px; font-family: inherit; resize: vertical; min-height: 100px; background:var(--surface-2); color:var(--cream); }
+        .loading { text-align: center; padding: 40px; color: var(--muted); }
+        .error { background: #3a171a; color: #ffb4b4; padding: 12px; border-radius: 10px; margin-bottom: 20px; border:1px solid #6a2a30; }
+        .success { background: #14291a; color: #a8e6b6; padding: 12px; border-radius: 10px; margin-bottom: 20px; border:1px solid #2a5a38; }
+        .action-buttons { display: flex; gap: 6px; flex-wrap:wrap; }
+        .btn-small { padding: 7px 10px; font-size: 12px; }
+        .btn-danger { background: #a82736; color: #fff; }
+        .btn-danger:hover { background: #c03545; }
+        .site-footer {
+            max-width: 1160px; margin: 0 auto; padding: 28px 18px 40px;
+            border-top: 1px solid var(--border); color: var(--muted); font-size: 13px;
+            display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center;
         }
-        .modal-content h2 {
-            margin-bottom: 20px;
-        }
-        .form-group {
-            margin-bottom: 15px;
-        }
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 500;
-            font-size: 14px;
-        }
-        .form-group textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-family: inherit;
-            resize: vertical;
-            min-height: 100px;
-        }
-        .loading {
-            text-align: center;
-            padding: 40px;
-            color: #999;
-        }
-        .error {
-            background: #ffebee;
-            color: #c62828;
-            padding: 12px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-        }
-        .success {
-            background: #e8f5e9;
-            color: #2e7d32;
-            padding: 12px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-        }
-        .action-buttons {
-            display: flex;
-            gap: 5px;
-        }
-        .btn-small {
-            padding: 6px 10px;
-            font-size: 12px;
-            background: #0066cc;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        .btn-small:hover { background: #0052a3; }
-        .btn-danger {
-            background: #dc3545;
-        }
-        .btn-danger:hover {
-            background: #c82333;
-        }
-
-        body { background: var(--sov-night); color: var(--sov-text); color-scheme: dark; font-family: var(--sov-body); }
-        .container { width: min(calc(100% - 32px), 1160px); padding: 20px 0; }
-        header, .controls, .table-container, .modal-content, #admin-unlock { background: var(--sov-panel); border: 1px solid var(--sov-border); }
-        header, #admin-unlock h1, #admin-unlock p { text-align: center; }
-        header p, .stat-label, #admin-unlock p, .loading { color: var(--sov-muted); }
-        h1, .modal-content h2, #admin-unlock h1 { color: var(--sov-text); font-family: var(--sov-display); }
-        header .sov-brand, #admin-unlock .sov-brand { margin: 0 auto 12px; }
-        #admin-unlock { width: min(calc(100% - 32px), 420px); margin: clamp(24px, 10vh, 96px) auto 20px; font-family: inherit; }
-        #admin-unlock .err { color: #ff9c9c; }
-        .stat, th, .role-badge { background: #1e1e28; }
-        .stat-value { color: #8abfff; }
-        .table-container { overflow-x: auto; }
-        table { min-width: 660px; }
-        td, th { border-color: var(--sov-border); }
-        tr:hover { background: var(--sov-input); }
-        #admin-unlock input, input, select, .form-group textarea { background: var(--sov-input); color: var(--sov-text); border-color: #515564; }
-        button, .btn-small, #admin-unlock button { color: var(--sov-night); background: var(--sov-blue); }
-        button:hover, .btn-small:hover, #admin-unlock button:hover { background: #8abfff; }
-        .btn-danger, .btn-danger:hover { color: #fff; background: #a82736; }
+        .footer-mark { height: 24px; width:auto; display:block; margin-bottom:8px; }
+        .footer-links { display:flex; gap:14px; flex-wrap:wrap; }
+        .footer-links a { color: var(--muted); text-decoration:none; }
+        .footer-links a:hover { color: var(--warm); }
         :focus-visible { outline: 2px solid #8abfff; outline-offset: 2px; }
+        @media (max-width: 700px) { .site-header,.site-footer { padding-left:14px; padding-right:14px; } .container{padding-left:14px;padding-right:14px;} }
     </style>
-    <link rel="stylesheet" href="/sovr1n-brand.css">
 </head>
 <body class="admin-locked">
 <div id="admin-unlock">
-    <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
+    <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N" style="width:100%;height:auto;display:block;"></a>
     <h1>Admin access</h1>
     <p>This dashboard reads beta tester names, emails and phone numbers, so it is locked. Paste the admin secret to continue. It is kept in this browser only.</p>
     <input type="password" id="admin-secret-input" placeholder="Admin secret" autocomplete="off" spellcheck="false">
     <button id="admin-unlock-btn">Unlock</button>
     <div class="err" id="admin-unlock-err"></div>
 </div>
+<header class="site-header">
+    <a class="home-link" href="/">Home</a>
+    <a class="header-mark" href="/" aria-label="SOVR1N home"><img src="/sovr1n-wordmark.png" alt="SOVR1N"></a>
+</header>
     <div class="container">
-        <header>
-            <a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
-            <h1>Sovr1n Beta Testing Admin</h1>
-            <p>Manage beta testers, send surveys, track progress</p>
+        <header class="page-head">
+            <h1>SOVR1N Beta Testing Admin</h1>
+            <p>Manage beta testers, send surveys, and track progress.</p>
             <div class="stats">
                 <div class="stat">
                     <div class="stat-value" id="total-testers">0</div>
@@ -571,5 +456,17 @@
         loadTesters();
         setInterval(loadTesters, 30000); // Refresh every 30 seconds
     </script>
+    </div>
+<footer class="site-footer">
+  <div>
+    <img class="footer-mark" src="/sovr1n-wordmark.png" alt="SOVR1N">
+    <p>&copy; 2026 SOVR1N &middot; <a href="mailto:hello@sovr1n.com" style="color:inherit;">hello@sovr1n.com</a></p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/">Home</a>
+    <a href="/beta/">Beta</a>
+    <a href="/beta/city-requests.html">City requests</a>
+  </nav>
+</footer>
 </body>
 </html>

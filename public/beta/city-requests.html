@@ -1,30 +1,55 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>City request CRM | SOVR1N</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
-body{background:#0a0a0f;color:#edf3fc;font:1rem/1.5 system-ui;margin:0;padding:24px}main{max-width:920px;margin:0 auto}a{color:#8abfff}input,button{font:inherit;padding:8px;margin:4px 0;max-width:100%}button{cursor:pointer}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:8px;border-bottom:1px solid #4e5260}td{overflow-wrap:anywhere}input{color:#edf3fc;background:#161925;border:1px solid #767986}label{display:block}.table-wrap{overflow-x:auto}caption{text-align:left;font-weight:600}button:disabled{cursor:default}
-
-*,*::before,*::after{box-sizing:border-box}
-body{padding:clamp(16px,4vw,32px);color:var(--sov-text);color-scheme:dark;font-family:var(--sov-body)}
-main{width:100%;max-width:920px;margin-inline:auto}
-.crm-heading{text-align:center}
-.crm-heading .sov-brand{margin:0 auto 12px}
-.crm-heading p{color:var(--sov-muted);max-width:62ch;margin-inline:auto}
-h1,h2{font-family:var(--sov-display)}
-#counts-form{width:min(100%,440px);margin:24px auto 0;padding:18px;background:var(--sov-panel);border:1px solid var(--sov-border);border-radius:14px}
+:root {
+  --surface-0:#0a0a0f; --surface-1:#111118; --surface-2:#16161d;
+  --border:#2a2a35; --warm:#4a9eff; --warm-hover:#6ab4ff; --cream:#f5f5f7; --muted:#9ca3af; --dim:#6b7280;
+  --font-display:'Space Grotesk','Inter',sans-serif; --font-body:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--surface-0);color:var(--cream);color-scheme:dark;font:14px/1.5 var(--font-body);padding:0}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(900px 600px at 50% -12%, rgba(74,158,255,0.10), transparent 62%),linear-gradient(180deg,#09090d 0%,#0a0a0f 58%,#08080c 100%)}
+a{color:var(--warm)}
+.site-header{max-width:1160px;margin:0 auto;padding:20px 18px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.site-header a.home-link{color:var(--cream);font-size:14px;text-decoration:none}
+.site-header a.home-link:hover{color:var(--warm)}
+.header-mark img{height:28px;width:auto;display:block}
+main{max-width:980px;margin:0 auto;padding:0 18px 32px}
+.crm-heading{text-align:left;background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:18px}
+.crm-heading h1{font-family:var(--font-display);font-size:clamp(24px,4vw,34px);margin:0 0 8px;letter-spacing:-0.02em}
+.crm-heading p{color:var(--muted);max-width:62ch;margin:0}
+#counts-form{width:min(100%,440px);margin:0 0 18px;padding:18px;background:var(--surface-1);border:1px solid var(--border);border-radius:14px}
 #admin-key{display:block;width:100%}
-#counts-status{text-align:center;overflow-wrap:anywhere}
-input,button{color:var(--sov-text);background:var(--sov-input);border:1px solid #515564;border-radius:8px}
-button[type="submit"]{color:var(--sov-night);background:var(--sov-blue);border-color:var(--sov-blue)}
+#counts-status{color:var(--muted);overflow-wrap:anywhere;margin:0 0 12px}
+input,button{font:inherit;padding:10px 12px;margin:4px 0;max-width:100%;color:var(--cream);background:var(--surface-2);border:1px solid #3a3a46;border-radius:10px}
+button{cursor:pointer;font-weight:700}
+button[type="submit"], #lock-crm{color:#0a0a0f;background:var(--warm);border-color:var(--warm)}
+button[type="submit"]:hover,#lock-crm:hover{background:var(--warm-hover)}
+button:disabled{cursor:default;opacity:.7}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #8abfff;outline-offset:2px}
-#market-list,#request-details{margin-block:16px;padding:clamp(12px,2.8vw,22px);background:var(--sov-panel);border:1px solid var(--sov-border);border-radius:14px}
-#counts-table{min-width:540px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;min-width:620px}
+caption{text-align:left;font-weight:600;color:var(--cream);margin-bottom:8px;font-family:var(--font-display)}
+td,th{padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-size:12px;font-weight:600}
+td{overflow-wrap:anywhere}
+#market-list,#request-details{margin-block:16px;padding:clamp(12px,2.8vw,22px);background:var(--surface-1);border:1px solid var(--border);border-radius:14px}
+#market-filter{width:min(100%,360px);margin-right:8px}
+.site-footer{max-width:980px;margin:0 auto;padding:24px 18px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.footer-mark{height:24px;width:auto;display:block;margin-bottom:8px}
+.footer-links{display:flex;gap:14px;flex-wrap:wrap}
+.footer-links a{color:var(--muted);text-decoration:none}.footer-links a:hover{color:var(--warm)}
+@media (max-width:700px){.site-header,.site-footer,main{padding-left:14px;padding-right:14px}}
 </style>
-<link rel="stylesheet" href="/sovr1n-brand.css">
-</head><body><main>
+</head><body>
+<header class="site-header">
+  <a class="home-link" href="/">Home</a>
+  <a class="header-mark" href="/" aria-label="SOVR1N home"><img src="/sovr1n-wordmark.png" alt="SOVR1N"></a>
+</header>
+<main>
 <div class="crm-heading">
-<a href="/" class="sov-brand" aria-label="SOVR1N home"><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N"></a>
-<a href="/beta/admin.html">Beta admin</a>
 <h1>City request CRM</h1>
 <p>See how many people requested each market and when the last request came in. Open a city to view its individual requests.</p>
 </div>
@@ -50,4 +75,16 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #8abf
 <button type="button" id="next-requests" hidden>Next page</button>
 </section>
 <script src="/scripts/city-request-admin.js" defer></script>
-</main></body></html>
+</main>
+<footer class="site-footer">
+  <div>
+    <img class="footer-mark" src="/sovr1n-wordmark.png" alt="SOVR1N">
+    <p>&copy; 2026 SOVR1N &middot; <a href="mailto:hello@sovr1n.com" style="color:inherit;">hello@sovr1n.com</a></p>
+  </div>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/">Home</a>
+    <a href="/beta/">Beta</a>
+    <a href="/beta/admin.html">Beta admin</a>
+  </nav>
+</footer>
+</body></html>
