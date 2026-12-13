@@ -6,11 +6,11 @@ const FROM_ADDRESS = process.env.EMAIL_FROM || 'noreply@sovr1n.com';
 // Email templates
 const templates = {
   beta_welcome: (data) => ({
-    subject: 'Welcome to Sovr1n Beta!',
+    subject: 'Welcome to SOVR1N Beta!',
     text: `
 Hi ${data.name},
 
-Thank you for joining the Sovr1n beta program!
+Thank you for joining the SOVR1N beta program!
 
 We're excited to have you helping shape the future of local commerce in Kern County.
 
@@ -25,11 +25,11 @@ QUESTIONS?
 Reply to this email — we read every message.
 
 Thanks for being part of this,
-— The Sovr1n Team
+- The SOVR1N Team
     `.trim(),
     html: `
 <p>Hi ${data.name},</p>
-<p>Thank you for joining the Sovr1n beta program!</p>
+<p>Thank you for joining the SOVR1N beta program!</p>
 <p>We're excited to have you helping shape the future of local commerce in Kern County.</p>
 <p><strong>What happens next:</strong></p>
 <ol>
@@ -39,12 +39,12 @@ Thanks for being part of this,
 </ol>
 <p><strong>Your role:</strong> ${data.role}</p>
 <p><strong>Questions?</strong> Reply to this email — we read every message.</p>
-<p>Thanks for being part of this,<br>— The Sovr1n Team</p>
+<p>Thanks for being part of this,<br>- The SOVR1N Team</p>
     `.trim()
   }),
 
   onboarding: (data) => ({
-    subject: 'Your Sovr1n Beta Access Is Ready',
+    subject: 'Your SOVR1N Beta Access Is Ready',
     text: `
 Hi ${data.name},
 
@@ -68,11 +68,11 @@ Thanks for being part of our journey!
   }),
 
   daily_survey: (data) => ({
-    subject: `Quick check-in — how's Sovr1n today?`,
+    subject: `Quick check-in - how's SOVR1N today?`,
     text: `
 Hi ${data.name},
 
-How was your Sovr1n experience today? Reply with:
+How was your SOVR1N experience today? Reply with:
 - 1 = Great
 - 2 = OK
 - 3 = Frustrated
@@ -85,11 +85,11 @@ Thanks!
   }),
 
   weekly_survey: (data) => ({
-    subject: `Weekly feedback — Sovr1n Beta week ${data.weekNumber}`,
+    subject: `Weekly feedback - SOVR1N Beta week ${data.weekNumber}`,
     text: `
 Hi ${data.name},
 
-Thanks for being part of week ${data.weekNumber} of the Sovr1n beta!
+Thanks for being part of week ${data.weekNumber} of the SOVR1N beta!
 
 Your feedback is the most important thing we can get right now. When you have 10 minutes:
 
