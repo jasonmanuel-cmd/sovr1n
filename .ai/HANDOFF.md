@@ -207,3 +207,9 @@ ode --test passed (40 pass / 0 fail / 40 skipped). eta.html and public/beta.htm
 
 - See PROJECT_STATE "Status 2026-12-13". Local reproduction of CI: `npm ci && npm audit --omit=dev --audit-level=high && npm run build && npm i --no-save embedded-postgres@19.0.0-beta.20 && npm test`. embedded-postgres refuses to run as root; run tests as a normal user.
 - The owner's temp worktree (Windows `%TEMP%\sovr1n-origin-ui`) has a broken `.git` pointer to `Desktop\projects\sovr1n-main`; its changes were copied by file, CRLF normalized. After this merges, that worktree can be discarded.
+
+## Session 2026-12-13 (2) (cloud, same branch) — Dec 12 meeting build
+
+- See PROJECT_STATE "Status 2026-12-13 (2)" and DECISIONS "Dec 12 meeting decisions". Deploy needs `db-push` first.
+- To try the whole app locally: start embedded Postgres, apply `neon/schema.sql`, set DATABASE_URL and JWT_SECRET, run `node scripts/serve-api.js`, and serve `.vercel/output/static` with `/api` proxied to it. Run as a non-root user.
+- index.astro's main `<style>` is now global. If you add styles for static markup in index.astro to `public/marketplace.css`, prefix them with `body` or Astro's scoped reset (`margin:0;padding:0`) wins.

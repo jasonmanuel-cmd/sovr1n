@@ -27,7 +27,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     <script is:inline defer src="/_vercel/speed-insights/script.js"></script>
 
     <link rel="stylesheet" href="/marketplace.css">
-    <style>
+    <style is:global>
         /* ============================================================
            SOVR1N 2026 — Chrome Design System
            Metallic blue on deep midnight. Sovereign. Refined glass.
@@ -368,8 +368,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
         @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
         .skeleton-card { height: 240px; }
         .skeleton-line { height: 12px; margin-bottom: 8px; }
-        .skeleton-line.w-3/4 { width: 75%; }
-        .skeleton-line.w-1/3 { width: 33%; }
+        .skeleton-line.w-3\/4 { width: 75%; }
+        .skeleton-line.w-1\/3 { width: 33%; }
 
         .empty-state { text-align: center; padding: 48px 20px; }
         .empty-state-icon {
@@ -756,24 +756,37 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <div>
                     <label class="field-label" for="register-first">FIRST NAME</label>
-                    <input type="text" class="input-base" placeholder="First name" id="register-first" required>
+                    <input type="text" class="input-base" placeholder="First name" id="register-first" autocomplete="given-name">
                 </div>
                 <div>
                     <label class="field-label" for="register-last">LAST NAME</label>
-                    <input type="text" class="input-base" placeholder="Last name" id="register-last" required>
+                    <input type="text" class="input-base" placeholder="Last name" id="register-last" autocomplete="family-name">
                 </div>
             </div>
-            <p style="font-size:11px;color:var(--dim);margin:-4px 0 0;line-height:1.5;">Your name will only be used during transactions. You can add a screen name later for privacy.</p>
             <div>
-                <label class="field-label" for="register-business">BUSINESS NAME <span style="font-weight:400;text-transform:none;">(optional)</span></label>
-                <input type="text" class="input-base" placeholder="Your business name" id="register-business">
+                <label class="field-label" for="register-business">BUSINESS NAME</label>
+                <input type="text" class="input-base" placeholder="Your business name" id="register-business" autocomplete="organization">
+            </div>
+            <div>
+                <label class="field-label" for="register-username">USERNAME</label>
+                <input type="text" class="input-base" placeholder="e.g. kern_tamales" id="register-username" maxlength="24" autocomplete="username" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,23}">
+            </div>
+            <p class="field-hint" id="register-identity-hint" style="margin:-4px 0 0;line-height:1.5;">Fill in at least one: your full name, a business name, or a username. Your full name is only shared during transactions.</p>
+            <div>
+                <label class="field-label" for="register-display-as">SHOW MY POSTS AS</label>
+                <select class="input-base" id="register-display-as">
+                    <option value="">Pick for me</option>
+                    <option value="name">My name</option>
+                    <option value="business">My business name</option>
+                    <option value="username">My username</option>
+                </select>
             </div>
             <div>
                 <label class="field-label" for="register-phone">PHONE NUMBER <span style="font-weight:400;text-transform:none;">(optional)</span></label>
                 <input type="tel" class="input-base" placeholder="(661) 555-0123" id="register-phone">
             </div>
             <div>
-                <label class="field-label" for="register-email">EMAIL</label>
+                <label class="field-label" for="register-email">EMAIL <span style="font-weight:400;text-transform:none;">(how members and SOVR1N reach you)</span></label>
                 <input type="email" class="input-base" placeholder="you@email.com" id="register-email" required>
             </div>
             <div>
@@ -832,32 +845,27 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <!-- CHAT FAB -->
 <button class="chat-fab" id="chat-fab" onclick="App.toggleChat()" aria-label="Open messages">
     <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    <span class="chat-badge" id="chat-badge" hidden></span>
 </button>
 
-<!-- CHAT PANEL -->
+<!-- CHAT PANEL (public/app/people.js renders conversations and threads) -->
 <div class="chat-panel" id="chat-panel" role="dialog" aria-label="Messages">
     <div class="chat-header">
-        <div>
-            <div class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Messages</div>
-            <div style="font-size:11px;color:var(--dim);">Local conversations</div>
+        <button class="back-btn" id="chat-back" type="button" aria-label="All conversations" style="width:32px;height:32px;font-size:14px;" hidden>&larr;</button>
+        <div style="flex:1;min-width:0;">
+            <div class="font-display" id="chat-title" style="font-weight:600;font-size:14px;color:var(--cream);">Messages</div>
+            <div id="chat-subtitle" style="font-size:11px;color:var(--dim);">Local conversations</div>
         </div>
         <button class="back-btn" onclick="App.toggleChat()" aria-label="Close messages" style="width:32px;height:32px;font-size:14px;">&times;</button>
     </div>
-    <div class="chat-messages" id="chat-messages">
-        <div class="empty-state" style="margin:auto;padding:32px 24px;">
-            <div class="empty-state-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-            </div>
-            <p style="font-weight:600;color:var(--cream);margin-bottom:4px;">Messaging is on the way</p>
-            <p>Direct chat between buyers, sellers, and drivers arrives in the next beta update.</p>
-        </div>
-    </div>
-    <div class="chat-input-row">
-        <input type="text" class="chat-input" placeholder="Messaging coming soon" id="chat-input" disabled aria-disabled="true">
-        <button class="chat-send" disabled aria-label="Send" style="opacity:.45;cursor:not-allowed;">
+    <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+    <form class="chat-input-row" id="chat-form">
+        <label class="sr-only" for="chat-input">Message</label>
+        <input type="text" class="chat-input" placeholder="Open a conversation to reply" id="chat-input" maxlength="2000" autocomplete="off" disabled aria-disabled="true">
+        <button class="chat-send" id="chat-send" type="submit" disabled aria-label="Send">
             <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9z"/></svg>
         </button>
-    </div>
+    </form>
 </div>
 
 <!-- TRANSPORTATION AND PROFILE -->
@@ -869,7 +877,23 @@ import missionText from "../content/sovr1n-mission.txt?raw";
         </header>
         <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
         <h1>Transportation</h1>
-        <div class="transport-classes" id="transport-classes"></div>
+        <section class="transport-side" aria-labelledby="ship-heading">
+            <div class="marketplace-screen-header">
+                <h2 id="ship-heading" class="module-subhead">Ship something</h2>
+                <button class="btn-primary btn-sm" type="button" onclick="Marketplace.tier=null;Marketplace.addLoad()">Add a load</button>
+            </div>
+            <p class="marketplace-note">Pick a class to see open loads, or post your own. Economy and Pickup are open now.</p>
+            <div class="transport-classes" id="transport-classes"></div>
+        </section>
+        <section class="transport-side" aria-labelledby="haul-heading">
+            <div class="marketplace-screen-header">
+                <h2 id="haul-heading" class="module-subhead">Transporters</h2>
+                <button class="btn-secondary btn-sm" type="button" onclick="Marketplace.addEquipment()">Add equipment to my fleet</button>
+            </div>
+            <p class="marketplace-note">Trucks and trailers members have listed in <span data-transport-city></span>.</p>
+            <ul class="fleet-list" id="transport-equipment"></ul>
+            <p id="transport-equipment-status" class="marketplace-note" role="status"></p>
+        </section>
     </main>
 </div>
 
@@ -882,12 +906,18 @@ import missionText from "../content/sovr1n-mission.txt?raw";
         <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
         <div class="marketplace-screen-header">
             <h1 id="transport-class-title"></h1>
-            <button class="btn-primary btn-sm" type="button" onclick="Marketplace.addLoad()">Add listing</button>
+            <button class="btn-primary btn-sm" type="button" onclick="Marketplace.addLoad()">Add a load</button>
+        </div>
+        <div class="board-filters">
+            <label class="field-label" for="transport-equipment-filter">EQUIPMENT TYPE</label>
+            <select id="transport-equipment-filter" class="input-base" onchange="Marketplace.setEquipmentFilter(this.value)">
+                <option value="">Any equipment</option>
+            </select>
         </div>
         <p id="transport-board-status" role="status"></p>
         <div class="transport-table-wrap" role="region" aria-label="Load listings" tabindex="0">
             <table class="transport-table">
-                <thead><tr><th scope="col">Item description</th><th scope="col">Pickup ZIP</th><th scope="col">Destination ZIP</th><th scope="col">Date/time needed</th><th scope="col">Rate</th><th scope="col">Notes</th><th scope="col">Actions</th></tr></thead>
+                <thead><tr><th scope="col">Item description</th><th scope="col">Pickup ZIP</th><th scope="col">Destination ZIP</th><th scope="col">Date/time needed</th><th scope="col">Rate</th><th scope="col">Equipment</th><th scope="col">Notes</th><th scope="col">Posted by</th><th scope="col">Actions</th></tr></thead>
                 <tbody id="transport-board-rows"></tbody>
             </table>
         </div>
@@ -895,7 +925,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <button class="btn-secondary btn-sm" id="transport-prev" type="button" onclick="Marketplace.changePage(-1)">Previous</button>
             <button class="btn-secondary btn-sm" id="transport-next" type="button" onclick="Marketplace.changePage(1)">Next</button>
         </div>
-        <p class="marketplace-note">Reservations and messaging aren’t available yet.</p>
+        <p class="marketplace-note">Reservations aren’t available yet. Tap a poster’s name to message them.</p>
     </main>
 </div>
 
@@ -924,7 +954,16 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / My profile</nav>
-            <div class="profile-header-actions"><button class="btn-secondary btn-sm" type="button" onclick="App.openRoleModal()">Switch role</button><button class="btn-secondary btn-sm" type="button" onclick="App.toggleChat()">Messages</button></div>
+            <div class="profile-header-actions">
+                <details class="profile-menu" id="profile-menu">
+                    <summary class="btn-secondary btn-sm">Profile options</summary>
+                    <div class="profile-menu-list">
+                        <button type="button" onclick="Marketplace.openProfileEditor()">Edit profile</button>
+                        <button type="button" onclick="Marketplace.viewLiveProfile()">View live profile</button>
+                    </div>
+                </details>
+                <button class="btn-secondary btn-sm" type="button" onclick="App.toggleChat()">Messages</button>
+            </div>
         </header>
         <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
         <h1>My profile</h1>
@@ -938,15 +977,15 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
             <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
-            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Marketplace near <span class="module-city">Bakersfield</span></span></h2>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Market near <span class="module-city">Bakersfield</span></span></h2>
         </div>
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
         <div class="input-icon" style="margin-bottom:16px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input type="text" class="input-base" placeholder="Search listings &amp; services..." data-module="services-buyer" oninput="Search.handleSearch(this.value,'services-buyer')">
+            <input type="text" class="input-base" placeholder="Search items for sale..." data-module="services-buyer" oninput="Search.handleSearch(this.value,'services-buyer')">
         </div>
-        <button class="btn-secondary btn-sm" type="button" style="margin-bottom:12px;" onclick="App.openModule('create')">Create a listing</button>
+        <button class="btn-secondary btn-sm" type="button" style="margin-bottom:12px;" onclick="App.openModule('create-market')">Sell an item</button>
         <div id="search-results-services-buyer" style="margin-bottom:12px;"></div>
         <div style="display:flex;flex-direction:column;gap:12px;" id="listings-services"></div>
     </div>
@@ -982,13 +1021,16 @@ import missionText from "../content/sovr1n-mission.txt?raw";
         <div style="text-align:center;padding:28px;border-radius:var(--rad-lg);background:linear-gradient(135deg,rgba(74,158,255,0.07),rgba(26,92,176,0.04));border:1px solid rgba(74,158,255,0.15);margin-bottom:20px;">
             <p class="font-display" style="font-weight:600;font-size:16px;color:var(--warm);margin-bottom:6px;">List your service on SOVR1N</p>
             <p style="font-size:13px;color:var(--dim);margin-bottom:14px;">Reach local buyers in <span class="module-city">Bakersfield</span>. No upfront fees &mdash; 2% platform fee on completed transactions.</p>
-            <button class="btn-primary btn-sm" onclick="App.openModule('create')">Get Started</button>
+            <button class="btn-primary btn-sm" onclick="App.openModule('create-service')">Offer a service</button>
         </div>
         <div class="input-icon" style="margin-bottom:16px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
             <input type="text" class="input-base" placeholder="Browse providers..." data-module="service-providers" oninput="Search.handleSearch(this.value,'service-providers')">
         </div>
         <div id="search-results-service-providers" style="margin-bottom:12px;"></div>
+        <h3 class="module-subhead">Services offered</h3>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;" id="listings-service-offers"></div>
+        <h3 class="module-subhead">Service providers</h3>
         <div style="display:flex;flex-direction:column;gap:12px;" id="listings-providers"></div>
     </div>
 </div>
@@ -1016,6 +1058,47 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 </div>
 
 <!-- MODULE: POST LOAD -->
+<div class="module-view" id="mod-public-profile">
+    <main class="marketplace-screen">
+        <header class="marketplace-screen-header">
+            <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / Member profile</nav>
+            <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
+        </header>
+        <p id="public-profile-status" role="status"></p>
+        <div id="public-profile-body"></div>
+    </main>
+</div>
+
+<!-- MODULE: ADD EQUIPMENT TO FLEET (transporters) -->
+<!-- PLACEHOLDER FIELDS until Frank sends equipment classes and sign-up requirements. -->
+<div class="module-view" id="mod-add-equipment">
+    <div class="module-header">
+        <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
+            <button class="back-btn" onclick="Marketplace.openTransportation()" aria-label="Go back">&larr;</button>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Add equipment to my fleet</h2>
+        </div>
+    </div>
+    <div class="form-with-help">
+        <form id="add-equipment-form" class="listing-form">
+            <div class="form-row">
+                <div><label class="field-label" for="equipment-class">CLASS</label><select id="equipment-class" name="vehicleClass" class="input-base" required></select></div>
+                <div><label class="field-label" for="equipment-type">EQUIPMENT TYPE</label><select id="equipment-type" name="equipmentType" class="input-base" required></select></div>
+            </div>
+            <div><label class="field-label" for="equipment-capacity">CAPACITY <span class="field-hint">(approximate is fine)</span></label><input id="equipment-capacity" name="capacity" class="input-base" maxlength="120" placeholder="e.g. 1,500 lbs, 8 ft bed"></div>
+            <div><label class="field-label" for="equipment-description">DESCRIPTION</label><textarea id="equipment-description" name="description" class="input-base" rows="3" maxlength="1000" placeholder="Year, make, straps or ramps included, areas you cover..."></textarea></div>
+            <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Add to my fleet</button>
+        </form>
+        <aside class="form-help" aria-label="Fleet tips">
+            <p class="form-help-title">Adding a truck or trailer</p>
+            <ul>
+                <li><strong>One entry per vehicle or trailer.</strong> Shippers see your fleet on your profile.</li>
+                <li><strong>Economy and Pickup</strong> are open now. Hotshot and Commercial classes open later.</li>
+                <li><strong>Capacity:</strong> an approximate weight or bed size is fine.</li>
+            </ul>
+        </aside>
+    </div>
+</div>
+
 <div class="module-view" id="mod-post-load">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
@@ -1025,6 +1108,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
         <form id="post-load-form" style="display:flex;flex-direction:column;gap:16px;">
+            <h3 class="module-subhead">Departure (shipper)</h3>
             <div><label class="field-label">LOAD TITLE <span style="font-size:11px;color:var(--dim);">(brief summary)</span></label><input name="title" class="input-base" placeholder="e.g. Move sofa to Oildale" required></div>
 
             <div>
@@ -1044,17 +1128,19 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 
             <div><label class="field-label">DELIVERY TIMEFRAME <span style="font-size:11px;color:var(--dim);">(when do you need this delivered?)</span></label><input name="timeframe" class="input-base" placeholder="e.g. Today before 3pm, Within 2 hours, This weekend" required></div>
 
+            <h3 class="module-subhead">What the transporter needs</h3>
             <div><label class="field-label">VEHICLE TYPE NEEDED <span style="font-size:11px;color:var(--dim);">(what size vehicle for this load?)</span></label><select name="vehicleType" class="input-base" required>
                 <option value="">Select vehicle class...</option>
                 <option value="car-pickup">Car/Pickup (sedan, SUV, truck)</option>
-                <option value="hotshot">Hot Shot (F250/350 + flatbed)</option>
-                <option value="class-a">Class A (semi truck + trailer)</option>
+                <option value="hotshot" disabled>Hot Shot (F250/350 + flatbed) &mdash; coming later</option>
+                <option value="class-a" disabled>Class A (semi truck + trailer) &mdash; coming later</option>
             </select></div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                <div><label class="field-label">CARGO SIZE</label><select name="cargoTier" class="input-base" required><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option><option value="heavy">Heavy/XL</option></select></div>
-                <div><label class="field-label">WEIGHT (KG)</label><input name="weightKg" type="number" min="0" step="0.1" class="input-base"></div>
+                <div><label class="field-label">CLASS</label><select name="cargoTier" class="input-base" required><option value="small">Class A Economy</option><option value="medium">Class B Pickup</option><option value="large" disabled>Class C Hotshot (coming later)</option><option value="heavy" disabled>Class D Commercial (coming later)</option></select></div>
+                <div><label class="field-label">EQUIPMENT TYPE</label><select name="equipmentType" id="post-load-equipment" class="input-base"><option value="">Any</option></select></div>
             </div>
+            <div><label class="field-label">WEIGHT (KG) <span style="font-size:11px;color:var(--dim);">(approximate is fine)</span></label><input name="weightKg" type="number" min="0" step="0.1" class="input-base" placeholder="Best guess, e.g. 40"></div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                 <div><label class="field-label">DIMENSIONS</label><input name="dimensions" class="input-base" placeholder="e.g. 2m x 1m x 0.5m"></div>
@@ -1076,43 +1162,126 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     </div>
 </div>
 
-<!-- MODULE: CREATE LISTING -->
+<!-- MODULE: CREATE LISTING (chooser) -->
 <div class="module-view" id="mod-create">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
             <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
-            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Create a Listing</h2>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Post something</h2>
         </div>
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
-        <form id="create-listing-form" style="display:flex;flex-direction:column;gap:16px;">
-            <div>
-                <label class="field-label">TYPE</label>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                    <label style="display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:var(--rad-md);cursor:pointer;background:var(--surface-1);">
-                        <input type="radio" name="type" value="market" checked> <span style="font-size:13px;font-weight:500;">Item for Sale</span>
-                    </label>
-                    <label style="display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:var(--rad-md);cursor:pointer;background:var(--surface-1);">
-                        <input type="radio" name="type" value="service"> <span style="font-size:13px;font-weight:500;">Service Offer</span>
-                    </label>
-                </div>
-            </div>
-            <div><label class="field-label">TITLE</label><input name="title" class="input-base" placeholder="e.g. Moving help needed" required></div>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:14px;">What would you like to post?</p>
+        <div class="post-choice">
+            <button type="button" class="launch-tile" onclick="App.openModule('create-market')"><span>Item for sale <small>Shows in Market</small></span></button>
+            <button type="button" class="launch-tile" onclick="App.openModule('create-service')"><span>Service <small>Shows in Services</small></span></button>
+            <button type="button" class="launch-tile" onclick="Marketplace.addLoad()"><span>A load to move <small>Shows in Transportation</small></span></button>
+            <button type="button" class="launch-tile" onclick="Marketplace.addEquipment()"><span>Truck or trailer <small>Your fleet</small></span></button>
+        </div>
+    </div>
+</div>
+
+<!-- MODULE: CREATE MARKET LISTING (items for sale only) -->
+<!-- PLACEHOLDER FIELDS until Frank sends the Market form spec (Dec 12 meeting). -->
+<div class="module-view" id="mod-create-market">
+    <div class="module-header">
+        <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
+            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">List an item for sale</h2>
+        </div>
+    </div>
+    <div class="form-with-help">
+        <form id="create-market-form" class="listing-form" data-listing-type="market">
+            <div><label class="field-label" for="market-title">ITEM NAME</label><input id="market-title" name="title" class="input-base" placeholder="e.g. Oak dining table" required maxlength="200"></div>
             <div>
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
-                    <label class="field-label">DESCRIPTION</label>
-                    <button type="button" class="btn-secondary btn-sm ai-draft-btn" id="ai-describe-listing" onclick="App.aiDescribe('listing')" hidden>AI draft</button>
+                    <label class="field-label" for="market-description">DESCRIPTION</label>
+                    <button type="button" class="btn-secondary btn-sm ai-draft-btn" id="ai-describe-market" onclick="App.aiDescribe('market')" hidden>AI draft</button>
                 </div>
-                <textarea name="description" class="input-base" rows="3" placeholder="Details, location, timing..."></textarea>
+                <textarea id="market-description" name="description" class="input-base" rows="3" placeholder="Size, brand, how it has been used..."></textarea>
             </div>
-            <div><label class="field-label">PRICE</label><input name="price" type="number" step="0.01" min="0" class="input-base" placeholder="$0.00"></div>
-            <div><label class="field-label">TAGS (comma separated)</label><input name="tags" class="input-base" placeholder="e.g. furniture, moving, urgent"></div>
-            <div><label class="field-label">CATEGORY</label>
-                <select name="category" class="input-base"><option value="">Select...</option><option>Furniture</option><option>Electronics</option><option>Appliances</option><option>Vehicles</option><option>Produce</option><option>Livestock</option><option>Tools</option><option>Building Materials</option><option>Household</option><option>Other</option></select>
+            <div class="form-row">
+                <div><label class="field-label" for="market-price">PRICE</label><input id="market-price" name="price" type="number" step="0.01" min="0" class="input-base" placeholder="$0.00"></div>
+                <div><label class="field-label" for="market-quantity">QUANTITY</label><input id="market-quantity" name="quantity" type="number" min="1" step="1" value="1" class="input-base"></div>
             </div>
-            <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post Listing</button>
+            <div class="form-row">
+                <div><label class="field-label" for="market-category">CATEGORY</label>
+                    <select id="market-category" name="category" class="input-base"><option value="">Select...</option><option>Furniture</option><option>Electronics</option><option>Appliances</option><option>Vehicles</option><option>Produce</option><option>Food</option><option>Livestock</option><option>Tools</option><option>Building Materials</option><option>Household</option><option>Other</option></select>
+                </div>
+                <div><label class="field-label" for="market-condition">CONDITION</label>
+                    <select id="market-condition" name="condition" class="input-base"><option value="">Select...</option><option value="new">New</option><option value="like-new">Like new</option><option value="good">Good</option><option value="fair">Fair</option><option value="for-parts">For parts</option></select>
+                </div>
+            </div>
+            <div><label class="field-label" for="market-availability">AVAILABILITY <span class="field-hint">(when can buyers pick up?)</span></label><input id="market-availability" name="availability" class="input-base" maxlength="300" placeholder="e.g. Weekdays after 5pm, Saturdays 9-12"></div>
+            <div><label class="field-label" for="market-lead">ADVANCE NOTICE / PREP TIME <span class="field-hint">(optional)</span></label><input id="market-lead" name="leadTime" class="input-base" maxlength="120" placeholder="e.g. Order 2 days ahead, 45 min cook time"></div>
+            <fieldset class="delivery-options">
+                <legend class="field-label">DELIVERY OPTIONS</legend>
+                <label><input type="checkbox" name="delivery" value="pickup" checked> Buyer picks up</label>
+                <label><input type="checkbox" name="delivery" value="meetup"> Meet up</label>
+                <label><input type="checkbox" name="delivery" value="seller-delivers"> I can deliver</label>
+                <label class="is-disabled" title="Opens once SOVR1N reaches 50 members and the legal review is done"><input type="checkbox" name="delivery" value="loadboard" disabled aria-describedby="loadboard-note"> Add to load board</label>
+                <p id="loadboard-note" class="field-hint">Load board delivery opens once SOVR1N reaches 50 members and the legal and insurance review is done.</p>
+            </fieldset>
+            <div><label class="field-label" for="market-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="market-tags" name="tags" class="input-base" placeholder="e.g. furniture, oak, table"></div>
+            <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Market</button>
             <p style="font-size:11px;text-align:center;color:var(--dim);">Platform fee: 2% on completed transactions.</p>
         </form>
+            <aside class="form-help" aria-label="Listing tips">
+                <p class="form-help-title">Tips for a good listing</p>
+                <ul>
+                    <li><strong>Availability:</strong> say when buyers can pick up (for example, &ldquo;weekdays after 5pm&rdquo;).</li>
+                    <li><strong>Made to order or cooked food:</strong> give the cooking or prep time.</li>
+                    <li><strong>Advance notice:</strong> if you need orders a day or more ahead, say how many days.</li>
+                    <li><strong>Photos and condition</strong> help items sell faster.</li>
+                </ul>
+            </aside>
+    </div>
+</div>
+
+<!-- MODULE: CREATE SERVICE LISTING (services only) -->
+<!-- PLACEHOLDER FIELDS until Frank sends the Service form spec (Dec 12 meeting). -->
+<div class="module-view" id="mod-create-service">
+    <div class="module-header">
+        <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
+            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Offer a service</h2>
+        </div>
+    </div>
+    <div class="form-with-help">
+        <form id="create-service-form" class="listing-form" data-listing-type="service">
+            <div><label class="field-label" for="service-title">SERVICE NAME</label><input id="service-title" name="title" class="input-base" placeholder="e.g. Weekly lawn mowing, Homemade tamales" required maxlength="200"></div>
+            <div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+                    <label class="field-label" for="service-description">DESCRIPTION</label>
+                    <button type="button" class="btn-secondary btn-sm ai-draft-btn" id="ai-describe-service" onclick="App.aiDescribe('service')" hidden>AI draft</button>
+                </div>
+                <textarea id="service-description" name="description" class="input-base" rows="3" placeholder="What you do, what is included, your experience..."></textarea>
+            </div>
+            <div class="form-row">
+                <div><label class="field-label" for="service-price">RATE</label><input id="service-price" name="price" type="number" step="0.01" min="0" class="input-base" placeholder="$0.00"></div>
+                <div><label class="field-label" for="service-unit">PER</label>
+                    <select id="service-unit" name="priceUnit" class="input-base"><option value="per job">Job</option><option value="per hour">Hour</option><option value="per day">Day</option><option value="per dozen">Dozen</option><option value="per item">Item</option><option value="">Ask me</option></select>
+                </div>
+            </div>
+            <div><label class="field-label" for="service-category">CATEGORY</label>
+                <select id="service-category" name="category" class="input-base"><option value="">Select...</option><option>Home &amp; Yard</option><option>Cleaning</option><option>Repair &amp; Handyman</option><option>Food &amp; Catering</option><option>Beauty</option><option>Auto</option><option>Moving help</option><option>Lessons</option><option>Pets</option><option>Other</option></select>
+            </div>
+            <div><label class="field-label" for="service-availability">AVAILABILITY <span class="field-hint">(days and hours)</span></label><input id="service-availability" name="availability" class="input-base" maxlength="300" placeholder="e.g. Mon-Fri 8am-5pm"></div>
+            <div><label class="field-label" for="service-lead">BOOK HOW FAR AHEAD? <span class="field-hint">(advance notice / prep time)</span></label><input id="service-lead" name="leadTime" class="input-base" maxlength="120" placeholder="e.g. 2 days notice, 3 hours cook time"></div>
+            <div><label class="field-label" for="service-area">SERVICE AREA <span class="field-hint">(optional)</span></label><input id="service-area" name="serviceArea" class="input-base" maxlength="120" placeholder="e.g. Bakersfield and Oildale"></div>
+            <div><label class="field-label" for="service-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="service-tags" name="tags" class="input-base" placeholder="e.g. yard, weekly"></div>
+            <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Services</button>
+            <p style="font-size:11px;text-align:center;color:var(--dim);">Platform fee: 2% on completed transactions.</p>
+        </form>
+            <aside class="form-help" aria-label="Listing tips">
+                <p class="form-help-title">Tips for a good listing</p>
+                <ul>
+                    <li><strong>Availability:</strong> list the days and hours you take work.</li>
+                    <li><strong>Lead time:</strong> how far ahead customers should book, for example &ldquo;2 days notice&rdquo;.</li>
+                    <li><strong>Timing:</strong> how long the job or cooking/prep usually takes.</li>
+                    <li><strong>Rate:</strong> say what the price covers (per hour, per job, per dozen).</li>
+                </ul>
+            </aside>
     </div>
 </div>
 
@@ -1326,18 +1495,15 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <script is:inline src="app.js"></script>
 <script is:inline src="app/home.js"></script>
 <script is:inline src="app/marketplace.js"></script>
+<script is:inline src="app/people.js"></script>
 <script is:inline>
 (function(){
-    App.toggleChat = function() {
-        var panel = document.getElementById('chat-panel');
-        panel.classList.toggle('open');
-    };
-    // Contact actions open Messages, which honestly shows its beta status.
-    App.openContactNotice = function() {
+    App.toggleChat = function() { Messages.toggle(); };
+    // Contact buttons open a direct message to the poster.
+    App.openContactNotice = function(userId, name) {
+        if (userId) { Messages.openWith(userId, { name: name }); return; }
         App.closeDetailView();
-        var panel = document.getElementById('chat-panel');
-        if (panel && !panel.classList.contains('open')) App.toggleChat();
-        Utils.showToast('Messaging is coming soon — contact options arrive with chat.', 'info');
+        Messages.toggle();
     };
     window.shareCopy = function() {
         try { navigator.clipboard.writeText(window.location.href); Utils.showToast('Link copied!', 'success'); }

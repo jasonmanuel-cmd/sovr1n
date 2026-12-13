@@ -65,4 +65,32 @@
       button.disabled = false;
     }
   });
+
+  const suggest = document.getElementById('launch-suggest-form');
+  const suggestStatus = document.getElementById('launch-suggest-status');
+  suggest?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = suggest.querySelector('button[type="submit"]');
+    button.disabled = true;
+    suggestStatus.textContent = 'Sending…';
+    try {
+      const headers = {'Content-Type':'application/json'};
+      const session = JSON.parse(localStorage.getItem('sourcn_session') || 'null');
+      if (session?.accessToken) headers.Authorization = 'Bearer ' + session.accessToken;
+      const response = await fetch('/api/suggestions', {
+        method:'POST', headers, body:JSON.stringify(Object.fromEntries(new FormData(suggest))),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        suggestStatus.textContent = result?.error || 'We couldn’t send that. Please try again.';
+        return;
+      }
+      suggest.reset();
+      suggestStatus.textContent = 'Thanks! Your suggestion was sent.';
+    } catch {
+      suggestStatus.textContent = 'We couldn’t send that. Please try again.';
+    } finally {
+      button.disabled = false;
+    }
+  });
 })();

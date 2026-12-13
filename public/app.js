@@ -76,7 +76,10 @@ const App = {
   openModule(moduleId) {
     // Posting requires an account: ask the visitor to sign in or sign up
     // first (shop owner / provider listings and load board posts).
-    const POST_INTENTS = { 'create': 'post-listing', 'post-load': 'post-load' };
+    const POST_INTENTS = {
+      'create': 'post-listing', 'create-market': 'post-listing', 'create-service': 'post-listing',
+      'post-load': 'post-load', 'add-equipment': 'post-load',
+    };
     if (POST_INTENTS[moduleId] && !Auth.isLoggedIn()) {
       Auth.openModal('login-modal', POST_INTENTS[moduleId]);
       return;
@@ -114,8 +117,8 @@ const App = {
           // Rentals page is static "coming soon" for now.
           break;
         case 'services-buyer': {
-          // Shoppers browse the full marketplace — items and services, with type chips.
-          const listings = await Listings.load(city);
+          // Market shows items for sale only; services live under Services.
+          const listings = await Listings.load(city, 'market');
           listings.forEach(l => { this._listingsCache[l.id] = l; });
           Listings.renderList(listings, 'listings-services');
           break;
@@ -128,6 +131,10 @@ const App = {
           break;
         }
         case 'service-providers': {
+          Listings.renderSkeletons(2, 'listings-service-offers');
+          const offers = await Listings.load(city, 'service');
+          offers.forEach(l => { this._listingsCache[l.id] = l; });
+          Listings.renderList(offers, 'listings-service-offers');
           const data = await Utils.api('GET', `/providers?city=${encodeURIComponent(city)}&limit=20`);
           const providers = data.providers || [];
           providers.forEach(p => { this._listingsCache[p.id] = p; });
@@ -141,8 +148,9 @@ const App = {
           this.renderLoadBoard(loads, 'listings-load-board');
           break;
         }
-        case 'create': {
-          this.initCreateForm();
+        case 'create-market':
+        case 'create-service': {
+          this.initCreateForm(moduleId === 'create-market' ? 'market' : 'service');
           this.syncAiDraftButtons();
           break;
         }
@@ -176,6 +184,20 @@ const App = {
     const photo = listing.photos?.[0] || '';
     const user = listing.users;
     const priceHtml = listing.price ? Utils.formatPrice(listing.price) : '';
+    const details = listing.details || {};
+    const isOwner = Auth.currentUser?.id === listing.user_id;
+    const conditionLabels = { new: 'New', 'like-new': 'Like new', good: 'Good', fair: 'Fair', 'for-parts': 'For parts' };
+    const deliveryLabels = { pickup: 'Buyer picks up', meetup: 'Meet up', 'seller-delivers': 'Seller delivers' };
+    const detailRows = [
+      ['Rate', details.priceUnit ? `${priceHtml || 'Ask'} ${details.priceUnit}` : null],
+      ['Quantity', details.quantity > 1 ? String(details.quantity) : null],
+      ['Condition', conditionLabels[details.condition]],
+      ['Availability', details.availability],
+      ['Advance notice / prep time', details.leadTime],
+      ['Service area', details.serviceArea],
+      ['Delivery', (details.delivery || []).map(d => deliveryLabels[d]).filter(Boolean).join(', ')],
+    ].filter(([, value]) => value);
+    const posterName = listing.poster?.name || user?.full_name || user?.fullName || 'the seller';
 
     panel.innerHTML = `
       <div class="handle" aria-hidden="true"></div>
@@ -189,7 +211,7 @@ const App = {
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;">
-        ${user ? `<span class="badge badge-dim">${svgIcon('user', 12)} ${Utils.escapeHtml(user.full_name || user.fullName || 'Unknown')}</span>` : ''}
+        ${listing.poster ? People.linkHtml(listing.poster, listing.user_id) : (user ? `<span class="badge badge-dim">${svgIcon('user', 12)} ${Utils.escapeHtml(user.full_name || user.fullName || 'Unknown')}</span>` : '')}
         <span class="badge badge-dim">${svgIcon('clock', 12)} ${Utils.timeAgo(listing.created_at)}</span>
         ${listing.city ? `<span class="badge badge-dim">${svgIcon('mapPin', 12)} ${Utils.escapeHtml(listing.city)}</span>` : ''}
       </div>
@@ -197,6 +219,11 @@ const App = {
         <h4 class="detail-section-title">${svgIcon('file', 14)} Description</h4>
         <p class="detail-desc">${Utils.escapeHtml(listing.description || 'No description provided.')}</p>
       </div>
+      ${detailRows.length ? `
+      <div class="detail-section">
+        <h4 class="detail-section-title">${svgIcon('clock', 14)} Details</h4>
+        <dl class="detail-facts">${detailRows.map(([label, value]) => `<dt>${Utils.escapeHtml(label)}</dt><dd>${Utils.escapeHtml(String(value))}</dd>`).join('')}</dl>
+      </div>` : ''}
       ${listing.tags?.length ? `
       <div class="detail-section">
         <h4 class="detail-section-title">${svgIcon('tag', 14)} Tags</h4>
@@ -204,8 +231,9 @@ const App = {
           ${listing.tags.map(t => `<span class="badge badge-dim">${Utils.escapeHtml(t)}</span>`).join('')}
         </div>
       </div>` : ''}
-      <button class="btn-primary" style="width:100%;margin-top:16px;" onclick="App.openContactNotice()">${svgIcon('messaging', 16)} Contact Seller</button>
+      ${isOwner ? '' : `<button class="btn-primary" style="width:100%;margin-top:16px;" id="detail-contact">${svgIcon('messaging', 16)} Message ${Utils.escapeHtml(posterName)}</button>`}
     `;
+    panel.querySelector('#detail-contact')?.addEventListener('click', () => App.openContactNotice(listing.user_id, posterName));
 
     overlay.classList.add('active');
     panel.classList.add('active');
@@ -345,7 +373,8 @@ const App = {
       const overlay = document.getElementById('detail-overlay');
       if (!panel || !overlay) return;
       const isOwner = Auth.currentUser?.id === load.poster_id;
-      const poster = load.users?.full_name || 'Load poster';
+      const poster = load.poster?.name || load.users?.full_name || 'Load poster';
+      const equipmentLabel = Marketplace.equipmentTypes[load.equipment_type];
       const tier = CONFIG.CARGO_TIERS[load.cargo_tier] || { label: load.cargo_tier, icon: 'box' };
       const status = load.status === 'cancelled' ? 'cancelled' : (load.status === 'in_transit' ? 'in transit' : 'open');
       const statusClass = load.status === 'cancelled' ? 'badge-dim' : 'badge-amber';
@@ -362,7 +391,7 @@ const App = {
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;">
-          <span class="badge badge-dim">${svgIcon('user', 12)} ${Utils.escapeHtml(poster)}</span>
+          ${load.poster ? People.linkHtml(load.poster, load.poster_id) : `<span class="badge badge-dim">${svgIcon('user', 12)} ${Utils.escapeHtml(poster)}</span>`}
           <span class="badge badge-dim">${svgIcon('clock', 12)} ${Utils.timeAgo(load.created_at)}</span>
           <span class="badge badge-dim">${svgIcon('mapPin', 12)} ${Utils.escapeHtml(load.city || 'Local')}</span>
         </div>
@@ -384,11 +413,13 @@ const App = {
             <span class="badge badge-amber">${svgIcon(tier.icon, 13)} ${Utils.escapeHtml(tier.label)}</span>
             ${load.weight_kg ? `<span class="badge badge-dim">${svgIcon('weight', 12)} ${Utils.escapeHtml(String(load.weight_kg))} kg</span>` : ''}
             ${load.dimensions ? `<span class="badge badge-dim">${Utils.escapeHtml(load.dimensions)}</span>` : ''}
+            ${equipmentLabel ? `<span class="badge badge-dim">${svgIcon('truck', 12)} ${Utils.escapeHtml(equipmentLabel)}</span>` : ''}
           </div>
         </div>
         ${isOwner && load.status === 'open' ? `<div style="display:flex;gap:8px;margin-top:16px;"><button class="btn-secondary" style="flex:1;" onclick="App.editLoad('${load.id}')">${svgIcon('file', 14)} Edit</button><button class="btn-secondary" style="flex:1;color:var(--error);border-color:rgba(248,113,113,0.3);" onclick="App.cancelLoad('${load.id}')">${svgIcon('x', 14)} Cancel</button></div>` : ''}
-        ${!isOwner ? `<button class="btn-primary" style="width:100%;margin-top:16px;" onclick="App.openContactNotice()">${svgIcon('messaging', 16)} Contact driver</button>` : ''}
+        ${!isOwner ? `<button class="btn-primary" style="width:100%;margin-top:16px;" id="detail-contact">${svgIcon('messaging', 16)} Message ${Utils.escapeHtml(poster)}</button>` : ''}
       `;
+      panel.querySelector('#detail-contact')?.addEventListener('click', () => App.openContactNotice(load.poster_id, poster));
       overlay.classList.add('active'); panel.classList.add('active'); document.body.classList.add('scroll-lock');
     } catch (err) { Utils.showToast(err.message, 'error'); }
   },
@@ -412,7 +443,8 @@ const App = {
       const form = document.getElementById('post-load-form');
       if (!form) return;
       form.dataset.loadId = load.id;
-      Object.entries({ title: load.title, description: load.description, pickupAddress: load.pickup_address, dropoffAddress: load.dropoff_address, cargoTier: load.cargo_tier, weightKg: load.weight_kg, dimensions: load.dimensions, offeredPrice: load.offered_price }).forEach(([name, value]) => {
+      Marketplace.fillEquipmentOptions(form.elements.equipmentType);
+      Object.entries({ title: load.title, description: load.description, pickupAddress: load.pickup_address, dropoffAddress: load.dropoff_address, cargoTier: load.cargo_tier, equipmentType: load.equipment_type, weightKg: load.weight_kg, dimensions: load.dimensions, offeredPrice: load.offered_price }).forEach(([name, value]) => {
         const field = form.elements[name]; if (field && value != null) field.value = value;
       });
       document.getElementById('post-load-submit').textContent = 'Save changes';
@@ -454,7 +486,7 @@ const App = {
         this._aiDraftReady = false;
       }
     }
-    ['ai-describe-load', 'ai-describe-listing'].forEach(id => {
+    ['ai-describe-load', 'ai-describe-market', 'ai-describe-service'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.hidden = !this._aiDraftReady;
     });
@@ -466,15 +498,16 @@ const App = {
       Auth.openModal('login-modal', kind === 'load' ? 'post-load' : 'post-listing');
       return;
     }
-    const form = document.getElementById(kind === 'load' ? 'post-load-form' : 'create-listing-form');
+    const formIds = { load: 'post-load-form', market: 'create-market-form', service: 'create-service-form' };
+    const form = document.getElementById(formIds[kind]);
     if (!form) return;
     const data = Object.fromEntries(new FormData(form));
-    const btn = document.getElementById(kind === 'load' ? 'ai-describe-load' : 'ai-describe-listing');
+    const btn = document.getElementById('ai-describe-' + kind);
     if (btn) { btn.disabled = true; btn.textContent = 'Writing\u2026'; }
     try {
       const result = await Utils.api('POST', '/ai/describe', {
         title: data.title || '',
-        kind,
+        kind: kind === 'load' ? 'load' : 'listing',
         category: data.category || '',
         city: this.currentCity,
         cargoTier: data.cargoTier || '',
@@ -491,8 +524,8 @@ const App = {
     }
   },
 
-  initCreateForm() {
-    const form = document.getElementById('create-listing-form');
+  initCreateForm(type) {
+    const form = document.getElementById(type === 'service' ? 'create-service-form' : 'create-market-form');
     if (!form) return;
 
     form.onsubmit = async (e) => {
@@ -504,24 +537,37 @@ const App = {
 
       const formData = new FormData(form);
       const tags = (formData.get('tags') || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+      const details = {
+        quantity: formData.get('quantity') || undefined,
+        condition: formData.get('condition') || undefined,
+        availability: formData.get('availability') || undefined,
+        leadTime: formData.get('leadTime') || undefined,
+        priceUnit: formData.get('priceUnit') || undefined,
+        serviceArea: formData.get('serviceArea') || undefined,
+        delivery: formData.getAll('delivery'),
+      };
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
 
       try {
         await Listings.create({
           title: formData.get('title'),
           description: formData.get('description'),
-          type: formData.get('type') || 'market',
+          type,
           tags,
           price: formData.get('price') ? parseFloat(formData.get('price')) : null,
           category: formData.get('category') || null,
           city: this.currentCity,
+          details,
         });
 
-        Utils.showToast('Listing created!', 'success');
+        Utils.showToast(type === 'service' ? 'Service posted!' : 'Item posted!', 'success');
         form.reset();
-        this.closeAllModules();
-        this.loadListingsForCurrentCity();
+        this.openModule(type === 'service' ? 'service-providers' : 'services-buyer');
       } catch (err) {
         Utils.showToast(err.message, 'error');
+      } finally {
+        submit.disabled = false;
       }
     };
   },

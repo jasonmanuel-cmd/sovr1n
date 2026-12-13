@@ -106,7 +106,7 @@ const Utils = {
           <p class="listing-desc">${this.escapeHtml(this.truncate(listing.description, 50))}</p>
           ${priceHtml}
           <div class="listing-meta">
-            ${user ? `<span class="listing-seller"><span class="seller-avatar">${this.escapeHtml(this.initials(user.full_name || user.fullName))}</span>${this.escapeHtml(user.full_name || user.fullName)}</span>` : ''}
+            ${listing.poster && window.People ? People.linkHtml(listing.poster, listing.user_id) : (user ? `<span class="listing-seller"><span class="seller-avatar">${this.escapeHtml(this.initials(user.full_name || user.fullName))}</span>${this.escapeHtml(user.full_name || user.fullName)}</span>` : '')}
             <span>${this.timeAgo(listing.created_at)}</span>
           </div>
         </div>

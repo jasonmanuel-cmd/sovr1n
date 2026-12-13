@@ -111,3 +111,14 @@ rotation and existing deployment/schema TODOs remain separate work.
 - [ ] Owner: check `GET https://www.sovr1n.com/api/health?deep=1` and run `node scripts/verify-wiring.js --real` against Neon.
 - [ ] Close Dependabot PRs #39 and #44 once this branch merges (vercel CLI removed; overrides cover zod/tar). Re-open the @astrojs/vercel 12 major separately if wanted.
 - [ ] Frank to review the Terms/FAQ wording changes (driver earnings now "98% ... 2% platform fee").
+
+## Added 2026-12-13 (Dec 12 meeting build)
+
+- [ ] **Before deploying PR #45:** run `node scripts/db-push.js` against production Neon (new columns are read on every signed-in request).
+- [ ] Frank: final Market and Service form fields (current fields are placeholders).
+- [ ] Frank: equipment classes, equipment types and transporter sign-up requirements (`lib/transport.js` and `Marketplace.classes`/`equipmentTypes` are placeholders; keep them in step).
+- [ ] Frank: load-post layout for the shipper and transporter sections.
+- [ ] Frank: choose final homepage icons (generic SVGs for now).
+- [ ] Enable "Add to load board" on market listings once SOVR1N has 50 members and the legal review is done.
+- [ ] Open Hotshot and Commercial classes later (flip `open` in `lib/transport.js` and `public/app/marketplace.js`).
+- [ ] Messaging: no notifications or real-time updates yet; the chat refreshes when opened.

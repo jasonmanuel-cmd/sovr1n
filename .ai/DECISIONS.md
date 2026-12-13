@@ -93,3 +93,11 @@ Preserve existing modules. Only Bakersfield is open. Count one normalized email 
 - Signup form: keep existing fields, but only **name (first/last), email, password** required; business name/phone optional. Added privacy note: "Your name will only be used during transactions. You can add a screen name later for privacy."
 - Login UX: Sign Up button same size as Sign In button; password show/hide toggle added on login + register password fields.
 - Rental page requested by email was unavailable; a placeholder "Rentals (coming soon)" module was added to `index.astro` and wired from profile.
+
+## 2026-12-13 — Dec 12 meeting decisions (Jason + Frank)
+
+- Transportation launches with **Class A Economy and Class B Pickup only**. Hotshot and Commercial stay visible but disabled ("Coming later"); the equipment API rejects them. The loads API still accepts all four tiers so old records keep working.
+- The marketplace "Add to load board" option stays **disabled and grayed out** until 50 members and the legal/insurance review.
+- Sign-up needs **at least one identifier** (full name, business name, or username) and **one contact method** (email, which is also the sign-in). Phone stays optional.
+- Profile pictures are stored in Postgres (`users.avatar_data`, data URL ≤300KB) and served by `/api/users/avatar`, so no blob store is needed for beta.
+- Market lists items only; Services lists services only. Field lists on both forms, the equipment classes/types, the load-post layout and the homepage icons are **placeholders until Frank sends his specs**.

@@ -1,10 +1,25 @@
+// Keep classes and equipmentTypes in step with lib/transport.js.
+// PLACEHOLDER lists until Frank sends the final equipment classes.
 const Marketplace = {
   classes: {
-    small: { name: 'Class A Economy', typical: 'Under 20 lbs, food and courier jobs' },
-    medium: { name: 'Class B Pickup', typical: 'One- or two-person lift' },
-    large: { name: 'Class C Hotshot', typical: 'Professional transport, cargo insurance, mobile equipment or mechanical lift' },
-    heavy: { name: 'Class D Commercial', typical: 'Professional transport with cargo insurance' },
+    small: { name: 'Class A Economy', typical: 'Under 20 lbs, food and courier jobs', open: true },
+    medium: { name: 'Class B Pickup', typical: 'One- or two-person lift', open: true },
+    large: { name: 'Class C Hotshot', typical: 'Professional transport, cargo insurance, mobile equipment or mechanical lift', open: false },
+    heavy: { name: 'Class D Commercial', typical: 'Professional transport with cargo insurance', open: false },
   },
+  equipmentTypes: {
+    'car-suv': 'Car / SUV',
+    'pickup-bed': 'Pickup bed',
+    'utility-trailer': 'Utility trailer',
+    'enclosed-trailer': 'Enclosed trailer',
+    'flatbed': 'Flatbed',
+    'car-hauler': 'Car hauler',
+    'box-truck': 'Box truck',
+    'reefer': 'Reefer (refrigerated)',
+    'dry-van': 'Dry van',
+    'other': 'Other',
+  },
+  equipmentFilter: '',
   tier: null,
   page: 1,
   boardRequest: 0,
@@ -37,18 +52,110 @@ const Marketplace = {
       button.className = 'transport-class';
       button.innerHTML = '<strong></strong><span></span>';
       button.firstElementChild.textContent = category.name;
-      button.lastElementChild.textContent = category.typical;
-      button.addEventListener('click', () => this.openClass(tier));
+      button.lastElementChild.textContent = category.open ? category.typical : 'Coming later';
+      if (category.open) {
+        button.addEventListener('click', () => this.openClass(tier));
+      } else {
+        button.disabled = true;
+        button.classList.add('is-disabled');
+      }
       return button;
     }));
     App.openModule('transportation');
     cards.firstElementChild.focus();
+    this.loadEquipment();
+  },
+
+  fillEquipmentOptions(select, firstLabel) {
+    if (!select || select.options.length > 1) return;
+    if (firstLabel) select.options[0].textContent = firstLabel;
+    Object.entries(this.equipmentTypes).forEach(([value, label]) => select.add(new Option(label, value)));
+  },
+
+  setEquipmentFilter(value) {
+    this.equipmentFilter = value;
+    this.page = 1;
+    this.loadBoard();
+  },
+
+  equipmentRow(item, onRemove) {
+    const row = document.createElement('li');
+    row.className = 'fleet-item';
+    const title = document.createElement('strong');
+    title.textContent = [this.equipmentTypes[item.equipment_type] || item.equipment_type, this.classes[item.vehicle_class]?.name].filter(Boolean).join(' · ');
+    const detail = document.createElement('p');
+    detail.textContent = [item.capacity, item.description].filter(Boolean).join(' — ');
+    row.append(title, detail);
+    if (item.poster && item.owner_id) {
+      const who = document.createElement('div');
+      who.innerHTML = People.linkHtml(item.poster, item.owner_id);
+      row.append(who);
+    }
+    if (onRemove) row.append(this.action('Remove', onRemove));
+    return row;
+  },
+
+  async loadEquipment() {
+    const list = document.getElementById('transport-equipment');
+    const status = document.getElementById('transport-equipment-status');
+    if (!list) return;
+    list.replaceChildren();
+    status.textContent = 'Loading trucks and trailers…';
+    try {
+      const data = await Utils.api('GET', '/equipment?city=' + encodeURIComponent(App.currentCity));
+      list.replaceChildren(...data.equipment.map(item => this.equipmentRow(item)));
+      status.textContent = data.equipment.length ? '' : 'No trucks or trailers listed here yet.';
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  },
+
+  addEquipment() {
+    if (!Auth.isLoggedIn()) {
+      Auth.openModal('login-modal', 'post-load');
+      return;
+    }
+    const form = document.getElementById('add-equipment-form');
+    const classSelect = form.elements.vehicleClass;
+    if (!classSelect.options.length) {
+      Object.entries(this.classes).forEach(([value, info]) => {
+        const option = new Option(info.open ? info.name : info.name + ' (coming later)', value);
+        option.disabled = !info.open;
+        classSelect.add(option);
+      });
+      form.elements.equipmentType.add(new Option('Select...', ''));
+      this.fillEquipmentOptions(form.elements.equipmentType);
+      form.addEventListener('submit', event => this.submitEquipment(event));
+    }
+    form.reset();
+    App.openModule('add-equipment');
+  },
+
+  async submitEquipment(event) {
+    event.preventDefault();
+    const form = event.target;
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    const data = Object.fromEntries(new FormData(form));
+    data.city = App.currentCity;
+    try {
+      await Utils.api('POST', '/equipment', data);
+      Utils.showToast('Added to your fleet', 'success');
+      this.openTransportation();
+    } catch (error) {
+      Utils.showToast(error.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
   },
 
   openClass(tier) {
     this.tier = tier;
     this.page = 1;
     document.getElementById('transport-class-title').textContent = this.classes[tier].name;
+    const filter = document.getElementById('transport-equipment-filter');
+    this.fillEquipmentOptions(filter);
+    filter.value = this.equipmentFilter;
     App.openModule('transportation-class');
     document.getElementById('transport-board-rows').closest('div').focus();
     this.loadBoard();
@@ -70,6 +177,7 @@ const Marketplace = {
     const params = new URLSearchParams({
       city: App.currentCity, status: 'open', cargoTier: this.tier, page: this.page,
     });
+    if (this.equipmentFilter) params.set('equipmentType', this.equipmentFilter);
 
     try {
       const data = await Utils.api('GET', '/loads?' + params);
@@ -93,9 +201,11 @@ const Marketplace = {
       zip(load.pickup_address), zip(load.dropoff_address),
       load.timeframe || details.timeframe,
       Utils.formatPrice(load.offered_price),
+      this.equipmentTypes[load.equipment_type] || 'Any',
       load.notes || details.priorDamage,
     ];
     cells.forEach(value => { row.insertCell().textContent = value || '—'; });
+    row.insertCell().innerHTML = People.linkHtml(load.poster, load.poster_id) || '—';
     row.insertCell().append(this.action('View details', () => App.openLoadDetail(load.id)));
     return row;
   },
@@ -107,10 +217,12 @@ const Marketplace = {
     }
     App.openModule('post-load');
     const form = document.getElementById('post-load-form');
+    this.fillEquipmentOptions(form.elements.equipmentType);
     form.reset();
     delete form.dataset.loadId;
     document.getElementById('post-load-submit').textContent = 'Post load';
-    if (this.tier) form.elements.cargoTier.value = this.tier;
+    if (this.tier && this.classes[this.tier]?.open) form.elements.cargoTier.value = this.tier;
+    if (this.equipmentFilter) form.elements.equipmentType.value = this.equipmentFilter;
   },
 
   action(label, run) {
@@ -122,7 +234,7 @@ const Marketplace = {
     return button;
   },
 
-  async openProfile() {
+  async openProfile(options = {}) {
     const userId = Auth.currentUser?.id;
     if (!userId) {
       Auth.openModal('login-modal');
@@ -139,7 +251,9 @@ const Marketplace = {
       const profile = await Utils.api('GET', '/auth/profile?view=dashboard');
       if (request !== this.profileRequest || Auth.currentUser?.id !== userId) return;
       status.textContent = '';
+      this.profile = profile;
       this.renderProfile(profile, dashboard);
+      if (options.edit) this.openProfileEditor();
     } catch (error) {
       if (request === this.profileRequest) status.textContent = error.message;
     }
@@ -148,10 +262,7 @@ const Marketplace = {
   renderProfile(profile, dashboard) {
     const summary = document.createElement('div');
     summary.className = 'profile-summary';
-    const avatar = document.createElement('img');
-    avatar.alt = '';
-    avatar.src = '/sovr1n-wordmark.png';
-    if (/^https:\/\//i.test(profile.avatarUrl || '')) avatar.src = profile.avatarUrl;
+    const avatar = People.avatar({ name: profile.displayName || profile.fullName, avatarUrl: profile.avatarUrl }, 72);
     const details = document.createElement('dl');
     const createdAt = new Date(profile.createdAt || '');
     const DRIVER_CLASS_LABELS = {
@@ -161,8 +272,10 @@ const Marketplace = {
       'class-a': 'Class A — CDL semi',
     };
     const fields = {
+      'Shown to members as': profile.displayName,
       'Business name': profile.business?.business_name || profile.businessName,
       Name: profile.fullName,
+      Username: profile.username,
       Phone: profile.phone,
       Rating: profile.business?.rating_count ? Number(profile.business.rating_avg).toFixed(1) + ' / 5' : 'No ratings yet',
       'Profile age': Number.isNaN(createdAt.getTime()) ? '—' : 'Member since ' + createdAt.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
@@ -179,22 +292,155 @@ const Marketplace = {
       details.append(term, description);
     });
     summary.append(avatar, details);
+    if (profile.bio) {
+      const bio = document.createElement('p');
+      bio.className = 'public-profile-bio';
+      bio.textContent = profile.bio;
+      summary.append(bio);
+    }
+    const editor = document.createElement('div');
+    editor.id = 'profile-editor';
+    editor.hidden = true;
+    dashboard.append(editor);
     const heading = document.createElement('h2');
     heading.textContent = 'My listings';
     dashboard.append(summary, heading);
     const listings = profile.listings || [];
     for (const [type, title] of [['market', 'Market'], ['service', 'Services']]) {
-      const add = this.action('Add listing', () => {
-        App.openModule('create');
-        document.querySelector('#create-listing-form [value="' + type + '"]').checked = true;
-      });
+      const add = this.action(type === 'market' ? 'Sell an item' : 'Offer a service', () => App.openModule('create-' + type));
       dashboard.append(this.profileGroup(title, listings.filter(item => item.type === type), add, item => this.editListing(item)));
     }
     const addRental = this.action('View rentals', () => App.openModule('rentals'));
     dashboard.append(this.profileGroup('Rentals', [], addRental));
     const addLoad = this.action('Add load', () => { this.tier = null; this.addLoad(); });
     dashboard.append(this.profileGroup('Transportation', profile.loads || [], addLoad, item => this.action('View details', () => App.openLoadDetail(item.id))));
+    dashboard.append(this.fleetGroup(profile.equipment || []));
     dashboard.append(this.profileGroup('Community calendar'));
+  },
+
+  viewLiveProfile() {
+    document.getElementById('profile-menu')?.removeAttribute('open');
+    if (!Auth.currentUser?.id) { Auth.openModal('login-modal'); return; }
+    People.openProfile(Auth.currentUser.id);
+  },
+
+  fleetGroup(equipment) {
+    const group = this.profileGroup('My fleet', null, this.action('Add equipment', () => this.addEquipment()));
+    group.querySelector('p')?.remove();
+    const list = document.createElement('ul');
+    equipment.filter(item => item.is_active !== false).forEach(item => {
+      list.append(this.equipmentRow(item, async () => {
+        try {
+          await Utils.api('DELETE', '/equipment?id=' + encodeURIComponent(item.id));
+          Utils.showToast('Removed from your fleet', 'success');
+          this.openProfile();
+        } catch (error) { Utils.showToast(error.message, 'error'); }
+      }));
+    });
+    if (!list.children.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No trucks or trailers yet.';
+      group.append(empty);
+    } else {
+      group.append(list);
+    }
+    return group;
+  },
+
+  openProfileEditor() {
+    document.getElementById('profile-menu')?.removeAttribute('open');
+    const editor = document.getElementById('profile-editor');
+    const profile = this.profile;
+    if (!editor || !profile) { this.openProfile({ edit: true }); return; }
+    editor.hidden = false;
+    editor.className = 'profile-group profile-editor';
+    editor.innerHTML = `
+      <h3>Edit profile</h3>
+      <div class="profile-photo-row">
+        <span id="profile-photo-preview"></span>
+        <div>
+          <label class="btn-secondary btn-sm profile-photo-pick">Upload photo or logo<input type="file" accept="image/png,image/jpeg,image/webp" id="profile-photo-input" hidden></label>
+          <button type="button" class="btn-secondary btn-sm" id="profile-photo-remove">Remove picture</button>
+          <p class="field-hint">A business logo or a clear photo of your face.</p>
+        </div>
+      </div>
+      <form id="profile-edit-form">
+        <label>Username<input class="input-base" name="username" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{2,23}"></label>
+        <label>Business name<input class="input-base" name="businessName" maxlength="120"></label>
+        <label>Show my posts as<select class="input-base" name="displayAs"><option value="name">My name</option><option value="business">My business name</option><option value="username">My username</option></select></label>
+        <label>Phone (optional)<input class="input-base" name="phone" type="tel"></label>
+        <label>About you<textarea class="input-base" name="bio" rows="3" maxlength="600" placeholder="What you sell, your hours, the areas you cover"></textarea></label>
+        <div style="display:flex;gap:8px;"><button class="btn-primary btn-sm" type="submit">Save profile</button><button class="btn-secondary btn-sm" type="button" id="profile-edit-cancel">Close</button></div>
+      </form>`;
+    const form = editor.querySelector('form');
+    form.elements.username.value = profile.username || '';
+    form.elements.businessName.value = profile.businessName || '';
+    form.elements.displayAs.value = profile.displayAs || 'name';
+    form.elements.phone.value = profile.phone || '';
+    form.elements.bio.value = profile.bio || '';
+    const preview = editor.querySelector('#profile-photo-preview');
+    preview.replaceWith(People.avatar({ name: profile.displayName, avatarUrl: profile.avatarUrl }, 72));
+    editor.querySelector('#profile-edit-cancel').addEventListener('click', () => { editor.hidden = true; });
+    editor.querySelector('#profile-photo-input').addEventListener('change', event => this.uploadAvatar(event.target.files[0]));
+    editor.querySelector('#profile-photo-remove').addEventListener('click', () => this.uploadAvatar(null));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = form.querySelector('[type="submit"]');
+      button.disabled = true;
+      const changes = Object.fromEntries(new FormData(form));
+      Object.keys(changes).forEach(key => { changes[key] = changes[key].trim(); });
+      try {
+        await Utils.api('PUT', '/auth/profile', changes);
+        Utils.showToast('Profile saved', 'success');
+        this.openProfile();
+      } catch (error) {
+        Utils.showToast(error.message, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+    editor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+
+  // Shrink to a 256px square JPEG in the browser so uploads stay small.
+  resizeImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        const scale = Math.min(size / img.width, size / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not an image we can read.')); };
+      img.src = url;
+    });
+  },
+
+  async uploadAvatar(file) {
+    try {
+      if (file) {
+        const image = await this.resizeImage(file);
+        await Utils.api('PUT', '/users/avatar', { image });
+        Utils.showToast('Profile picture updated', 'success');
+      } else {
+        await Utils.api('DELETE', '/users/avatar');
+        Utils.showToast('Profile picture removed', 'success');
+      }
+      this.openProfile({ edit: true });
+    } catch (error) {
+      Utils.showToast(error.message, 'error');
+    }
   },
 
   profileGroup(title, items, action, renderAction) {

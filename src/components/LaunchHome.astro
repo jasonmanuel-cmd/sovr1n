@@ -7,6 +7,7 @@ const mission = missionText.trim();
 <main id="main-content" class="launch-home">
   <div class="launch-brand">
     <h1><img src="/sovr1n-launch-wordmark.png" alt="SOVR1N" fetchpriority="high"></h1>
+    <p class="launch-say"><span class="sr-only">Pronounced </span>(sovereign)</p>
     <p class="launch-mission">{mission}</p>
     <a class="launch-beta" href="/beta">Public beta</a>
   </div>
@@ -25,11 +26,27 @@ const mission = missionText.trim();
     <p id="launch-market-status" role="status">Bakersfield is open in beta.</p>
   </section>
   <nav class="launch-directory" aria-label="Marketplace">
-    <button type="button" data-launch-market onclick="App.openModule('services-buyer')">Market</button>
-    <button type="button" data-launch-market onclick="App.openModule('service-providers')">Services</button>
-    <button type="button" data-launch-market onclick="Marketplace.openTransportation()">Transportation</button>
-    <button type="button" data-launch-market onclick="App.openModule('rentals')">Rentals <small>Coming soon</small></button>
-    <span class="launch-pending launch-calendar">Community Calendar <small>Not open yet</small></span>
+    <!-- Generic icons for now; Frank is picking final icons (Dec 12 meeting). -->
+    <button type="button" class="launch-tile" data-launch-market onclick="App.openModule('services-buyer')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1.5 12.5a2 2 0 0 1-2 2.5H6.5a2 2 0 0 1-2-2.5L6 7z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
+      <span>Market</span>
+    </button>
+    <button type="button" class="launch-tile" data-launch-market onclick="App.openModule('service-providers')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>
+      <span>Services</span>
+    </button>
+    <button type="button" class="launch-tile" data-launch-market onclick="Marketplace.openTransportation()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4h14v12H1z"/><path d="M15 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <span>Transportation</span>
+    </button>
+    <button type="button" class="launch-tile" data-launch-market onclick="App.openModule('rentals')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2m-4 4l3 3m-6 0l2 2"/></svg>
+      <span>Rentals <small>Coming soon</small></span>
+    </button>
+    <span class="launch-tile launch-pending launch-calendar" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Community Calendar <small>Not open yet</small></span>
+    </span>
   </nav>
   <details class="launch-request" id="launch-request">
     <summary>Request Your City</summary>
@@ -47,6 +64,21 @@ const mission = missionText.trim();
       <p id="launch-request-status" role="status"></p>
     </form>
   </details>
+  <section class="launch-suggest" aria-labelledby="launch-suggest-title">
+    <h2 id="launch-suggest-title">Suggestions</h2>
+    <p>Testing the beta? Tell us what would make SOVR1N work better for you.</p>
+    <form id="launch-suggest-form">
+      <label>Your suggestion
+        <textarea class="input-base" name="message" rows="3" minlength="5" maxlength="2000" required></textarea>
+      </label>
+      <div class="launch-suggest-row">
+        <label><span>Name <small>(optional)</small></span><input class="input-base" name="name" autocomplete="name" maxlength="120"></label>
+        <label><span>Email or phone <small>(optional)</small></span><input class="input-base" name="contact" maxlength="254"></label>
+      </div>
+      <button class="launch-suggest-send" type="submit">Send suggestion</button>
+      <p id="launch-suggest-status" role="status"></p>
+    </form>
+  </section>
   <div aria-live="polite" aria-atomic="true" class="sr-only" id="status-announcer"></div>
 </main>
 <script is:inline defer src="/scripts/launch-home.js"></script>

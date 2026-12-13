@@ -213,7 +213,11 @@ const Auth = {
     const passwordInput = document.getElementById('register-password');
     const cityInput = document.getElementById('register-city');
     const classInput = document.getElementById('register-vehicle-class');
+    const usernameInput = document.getElementById('register-username');
+    const displayAsInput = document.getElementById('register-display-as');
 
+    const username = usernameInput?.value.trim() || '';
+    const displayAs = displayAsInput?.value || '';
     const firstName = firstInput?.value.trim();
     const lastName = lastInput?.value.trim();
     const businessName = businessInput?.value.trim();
@@ -225,13 +229,29 @@ const Auth = {
     const vehicleClass = needsClass ? classInput?.value : '';
     const btn = document.querySelector('#register-form button[type="submit"]');
 
-    [firstInput, lastInput, businessInput, phoneInput, emailInput, passwordInput, classInput]
+    [firstInput, lastInput, businessInput, usernameInput, displayAsInput, phoneInput, emailInput, passwordInput, classInput]
       .forEach(input => this.clearFieldError(input));
 
     let valid = true;
-    if (!firstName) { this.showFieldError(firstInput, 'First name is required'); valid = false; }
-    if (!lastName) { this.showFieldError(lastInput, 'Last name is required'); valid = false; }
-    // Business name and phone are optional (kept for profile/driver flows).
+    // At least one identifier: full name, business name, or username.
+    // Email (required below) is the contact method; phone is optional.
+    const hasFullName = !!(firstName && lastName);
+    if ((firstName || lastName) && !hasFullName && !businessName && !username) {
+      this.showFieldError(firstName ? lastInput : firstInput, 'Add your first and last name, or use a business name or username');
+      valid = false;
+    } else if (!hasFullName && !businessName && !username) {
+      this.showFieldError(usernameInput, 'Add your full name, a business name, or a username (at least one is required)');
+      valid = false;
+    }
+    if (username && !/^[A-Za-z0-9][A-Za-z0-9_.-]{2,23}$/.test(username)) {
+      this.showFieldError(usernameInput, 'Usernames are 3-24 letters, numbers, dots, dashes or underscores');
+      valid = false;
+    }
+    const shownBy = { name: hasFullName, business: !!businessName, username: !!username };
+    if (displayAs && !shownBy[displayAs]) {
+      this.showFieldError(displayAsInput, 'Fill in that field first, or pick another option');
+      valid = false;
+    }
     if (phone && !this.validatePhone(phone)) {
       this.showFieldError(phoneInput, 'Enter a valid phone number'); valid = false;
     }
@@ -258,6 +278,8 @@ const Auth = {
         firstName,
         lastName,
         businessName,
+        ...(username ? { username } : {}),
+        ...(displayAs ? { displayAs } : {}),
         phone,
         email,
         password,
@@ -284,7 +306,13 @@ const Auth = {
         if (loginEmail) loginEmail.value = email;
       }
     } catch (err) {
-      this.showFieldError(emailInput, err.message);
+      const message = err.message || '';
+      let field = emailInput;
+      if (/password/i.test(message)) field = passwordInput;
+      else if (/username/i.test(message)) field = usernameInput;
+      else if (/offensive/i.test(message)) field = username ? usernameInput : businessInput;
+      else if (/name/i.test(message)) field = usernameInput;
+      this.showFieldError(field, message);
     } finally {
       this.setButtonLoading(btn, false);
     }
