@@ -2,6 +2,8 @@ const { query, sql } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isValidPhone } = require('../../lib/security');
+const { isProfane } = require('../../lib/profanity');
+const { DISPLAY_AS, USERNAME_PATTERN, displayName, avatarUrl } = require('../../lib/people');
 
 const VALID_ROLES = ['customer', 'service_provider', 'driver', 'load_board'];
 const VALID_VEHICLE_CLASSES = new Set(['car-pickup', 'hotshot', 'class-b', 'class-a']);
@@ -16,7 +18,11 @@ function profilePayload(data) {
     businessName: data.business_name || '',
     phone: data.phone || '',
     city: data.city || '',
-    avatarUrl: data.avatar_url || null,
+    username: data.username || '',
+    displayAs: data.display_as || 'name',
+    displayName: displayName(data),
+    bio: data.bio || '',
+    avatarUrl: avatarUrl(data),
     roles: data.roles || [],
     isVerified: data.is_verified || false,
     vehicleClass: data.vehicle_class || null,
@@ -34,9 +40,9 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       // requireAuth already loaded the current users row.
       if (req.query?.view === 'dashboard') {
-        const [listings, loads, provider] = await Promise.all([
+        const [listings, loads, provider, equipment] = await Promise.all([
           query`
-            SELECT id, type, title, description, price, is_active
+            SELECT id, type, title, description, price, is_active, details
             FROM listings WHERE user_id = ${user.id}
             ORDER BY created_at DESC
           `,
@@ -50,6 +56,11 @@ module.exports = async function handler(req, res) {
             FROM service_providers WHERE user_id = ${user.id}
             ORDER BY created_at DESC LIMIT 1
           `,
+          query`
+            SELECT id, vehicle_class, equipment_type, capacity, description, is_active
+            FROM equipment WHERE owner_id = ${user.id} AND is_active = TRUE
+            ORDER BY created_at DESC
+          `,
         ]);
         return res.status(200).json({
           ...profilePayload(user),
@@ -57,6 +68,7 @@ module.exports = async function handler(req, res) {
           listings,
           loads,
           business: provider[0] || null,
+          equipment,
         });
       }
 
@@ -64,7 +76,19 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'PUT') {
-      const { fullName, businessName, phone, city, avatarUrl, addRole, vehicleClass } = req.body || {};
+      const { fullName, businessName, phone, city, avatarUrl, addRole, vehicleClass, username, displayAs, bio } = req.body || {};
+      const cleanUsername = username === undefined ? undefined : sanitizeText(username, 24);
+      const cleanBusiness = businessName === undefined ? undefined : sanitizeText(businessName, 120);
+
+      if (cleanUsername && !USERNAME_PATTERN.test(cleanUsername)) {
+        return badRequest(res, 'Usernames are 3 to 24 letters, numbers, dots, dashes, or underscores');
+      }
+      if ((cleanUsername && isProfane(cleanUsername)) || (cleanBusiness && isProfane(cleanBusiness))) {
+        return badRequest(res, 'Please choose a name without offensive words');
+      }
+      if (displayAs !== undefined && !DISPLAY_AS.has(displayAs)) {
+        return badRequest(res, 'Choose how your name appears: name, business, or username');
+      }
 
       if (addRole !== undefined && !VALID_ROLES.includes(addRole)) {
         return badRequest(res, `Role must be one of: ${VALID_ROLES.join(', ')}`);
@@ -78,7 +102,10 @@ module.exports = async function handler(req, res) {
 
       const updates = [];
       if (fullName !== undefined) updates.push(sql`full_name = ${sanitizeText(fullName, 120)}`);
-      if (businessName !== undefined) updates.push(sql`business_name = ${sanitizeText(businessName, 120) || null}`);
+      if (cleanBusiness !== undefined) updates.push(sql`business_name = ${cleanBusiness || null}`);
+      if (cleanUsername !== undefined) updates.push(sql`username = ${cleanUsername || null}`);
+      if (displayAs !== undefined) updates.push(sql`display_as = ${displayAs}`);
+      if (bio !== undefined) updates.push(sql`bio = ${sanitizeText(bio, 600) || null}`);
       if (phone !== undefined) updates.push(sql`phone = ${sanitizeText(phone, 40) || null}`);
       // city is required on the row; an empty value leaves it as it is.
       if (city !== undefined && sanitizeText(city, 100)) updates.push(sql`city = ${sanitizeText(city, 100)}`);
@@ -92,9 +119,15 @@ module.exports = async function handler(req, res) {
         END`);
       }
 
-      const rows = updates.length
-        ? await query`UPDATE users SET ${sql.join(updates)} WHERE id = ${user.id} RETURNING *`
-        : await query`SELECT * FROM users WHERE id = ${user.id}`;
+      let rows;
+      try {
+        rows = updates.length
+          ? await query`UPDATE users SET ${sql.join(updates)} WHERE id = ${user.id} RETURNING *`
+          : await query`SELECT * FROM users WHERE id = ${user.id}`;
+      } catch (error) {
+        if (error?.code === '23505') return res.status(409).json({ error: 'That username is taken' });
+        throw error;
+      }
 
       if (!rows[0]) return serverError(res, 'Profile not found');
 

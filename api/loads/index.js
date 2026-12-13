@@ -2,6 +2,8 @@ const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
+const { attachPosters } = require('../../lib/people');
+const { EQUIPMENT_TYPES } = require('../../lib/transport');
 
 const CARGO_TIERS = new Set(['small', 'medium', 'large', 'heavy']);
 
@@ -47,11 +49,14 @@ module.exports = async function handler(req, res) {
     const status = sanitizeText(req.query.status, 30);
     const cargoTier = sanitizeText(req.query.cargoTier, 20);
     if (cargoTier && !CARGO_TIERS.has(cargoTier)) return badRequest(res, 'Invalid cargo tier');
+    const equipmentType = sanitizeText(req.query.equipmentType, 40);
+    if (equipmentType && !EQUIPMENT_TYPES[equipmentType]) return badRequest(res, 'Invalid equipment type');
 
     const where = [sql`TRUE`];
     if (city) where.push(sql`city = ${city}`);
     if (status) where.push(sql`status = ${status}`);
     if (cargoTier) where.push(sql`cargo_tier = ${cargoTier}`);
+    if (equipmentType) where.push(sql`equipment_type = ${equipmentType}`);
     const filter = sql.join(where, ' AND ');
 
     try {
@@ -62,7 +67,7 @@ module.exports = async function handler(req, res) {
         LIMIT ${limit} OFFSET ${(page - 1) * limit}
       `;
       const counted = await query`SELECT count(*)::int AS count FROM loads WHERE ${filter}`;
-      const loads = await attachUsers(rows, 'poster_id', POSTER_FIELDS);
+      const loads = await attachPosters(await attachUsers(rows, 'poster_id', POSTER_FIELDS), 'poster_id');
       return res.status(200).json({ loads, total: counted[0].count, page, limit });
     } catch (error) {
       return safeServerError(res, error);
@@ -84,12 +89,14 @@ module.exports = async function handler(req, res) {
   const priorDamage = sanitizeText(req.body?.priorDamage, 1000);
   const vehicleType = sanitizeText(req.body?.vehicleType, 40);
   const offeredPrice = Number(req.body?.offeredPrice);
+  const equipmentType = sanitizeText(req.body?.equipmentType, 40) || null;
   const weightKg = req.body?.weightKg === '' || req.body?.weightKg == null ? null : Number(req.body.weightKg);
 
   if (!title || !pickupAddress || !dropoffAddress || !cargoTier || !Number.isFinite(offeredPrice) || offeredPrice <= 0) {
     return badRequest(res, 'Title, pickup, drop-off, cargo tier, and a positive offered price are required');
   }
   if (!CARGO_TIERS.has(cargoTier)) return badRequest(res, 'Invalid cargo tier');
+  if (equipmentType && !EQUIPMENT_TYPES[equipmentType]) return badRequest(res, 'Invalid equipment type');
   if (weightKg !== null && (!Number.isFinite(weightKg) || weightKg < 0)) return badRequest(res, 'Weight must be a positive number');
   // Both columns are DECIMAL(10,2).
   if (offeredPrice >= 1e8) return badRequest(res, 'Offered price is too large');
@@ -99,7 +106,7 @@ module.exports = async function handler(req, res) {
     const rows = await query`
       INSERT INTO loads (
         poster_id, city, title, description, cargo_tier, weight_kg,
-        dimensions, pickup_address, dropoff_address, offered_price
+        dimensions, pickup_address, dropoff_address, offered_price, equipment_type
       ) VALUES (
         ${user.id},
         ${city},
@@ -110,11 +117,12 @@ module.exports = async function handler(req, res) {
         ${dimensions},
         ${pickupAddress},
         ${dropoffAddress},
-        ${offeredPrice}
+        ${offeredPrice},
+        ${equipmentType}
       )
       RETURNING *
     `;
-    const [load] = await attachUsers(rows, 'poster_id', POSTER_FIELDS);
+    const [load] = await attachPosters(await attachUsers(rows, 'poster_id', POSTER_FIELDS), 'poster_id');
     return res.status(201).json({ load });
   } catch (error) {
     return safeServerError(res, error);

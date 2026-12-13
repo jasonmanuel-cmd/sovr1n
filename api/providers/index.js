@@ -1,4 +1,5 @@
 const { query, sql, attachUsers } = require('../../lib/db');
+const { attachPosters } = require('../../lib/people');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
@@ -28,7 +29,7 @@ module.exports = async function handler(req, res) {
         LIMIT ${limit} OFFSET ${offset}
       `;
       const counted = await query`SELECT count(*)::int AS count FROM service_providers WHERE ${filter}`;
-      const providers = await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']);
+      const providers = await attachPosters(await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']), 'user_id');
 
       return res.status(200).json({ providers, total: counted[0].count, page, limit });
     } catch (err) {

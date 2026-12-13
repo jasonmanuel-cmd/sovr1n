@@ -230,6 +230,17 @@ dbTest('every route answers every request shape without a server error', async t
     ['api/driver/verify.js', 'POST', { body: { licenseNumber: 'D1234567', licenseState: 'CA', vehicleClass: 'hotshot' } }],
     ['api/ai/describe.js', 'POST', { body: { title: 'Oak desk', kind: 'listing' } }],
     ['api/beta/testers.js', 'GET', {}],
+    ['api/users/[id].js', 'GET', { id: 'ada' }],
+    ['api/users/avatar.js', 'GET', { query: { id: UNKNOWN_ID } }],
+    ['api/users/avatar.js', 'PUT', { body: { image: 'data:image/png;base64,iVBORw0KGgo=' } }],
+    ['api/users/avatar.js', 'DELETE', {}],
+    ['api/messages/index.js', 'GET', {}],
+    ['api/messages/index.js', 'GET', { query: { with: 'ben' } }],
+    ['api/messages/index.js', 'POST', { body: { to: 'ben', text: 'Is the desk still available?' } }],
+    ['api/equipment/index.js', 'GET', { query: { city: 'Bakersfield' } }],
+    ['api/equipment/index.js', 'POST', { body: { vehicleClass: 'medium', equipmentType: 'flatbed' } }],
+    ['api/suggestions.js', 'POST', { body: { message: 'Add a dark mode please' } }],
+    ['api/suggestions.js', 'GET', {}],
   ];
 
   // Fixture names in a body ("ada", "order") stand for that row's id.
@@ -250,7 +261,7 @@ dbTest('every route answers every request shape without a server error', async t
         await db.reset();
         f = await seed();
         const body = spec.body && Object.fromEntries(Object.entries(spec.body).map(([k, v]) => [k, resolve(v)]));
-        const query = { ...(spec.query || {}) };
+        const query = Object.fromEntries(Object.entries(spec.query || {}).map(([k, v]) => [k, resolve(v)]));
         if (spec.id) query.id = who === 'malformed id' ? 'not-a-uuid' : f[spec.id].id;
         const { status, body: answer, logged } = await withEnv(GATEWAY, () => withFetch(gateway, () => api(file, {
           method, query, body,
@@ -936,7 +947,8 @@ const SIGNUP = {
 dbTest('register stores the sign-up fields and a profile row', async () => {
   const r = await api('api/auth/register.js', { method: 'POST', body: { ...SIGNUP, email: '  New@Example.com ', vehicleClass: 'class-a' } });
   assert.equal(r.status, 201, JSON.stringify(r.body));
-  assert.deepEqual(Object.keys(r.body.user).sort(), ['businessName', 'city', 'email', 'fullName', 'id', 'vehicleClass']);
+  assert.deepEqual(Object.keys(r.body.user).sort(), ['businessName', 'city', 'displayAs', 'email', 'fullName', 'id', 'username', 'vehicleClass']);
+  assert.equal(r.body.user.displayAs, 'name');
   assert.equal(r.body.user.email, 'new@example.com');
   assert.equal(r.body.user.fullName, 'New User');
   assert.equal(r.body.user.vehicleClass, 'class-a');
@@ -966,8 +978,12 @@ dbTest('register answers 409 for an email that is taken and 400 for bad input', 
     [{ password: 'secret123' }, /capital letter/i],
     [{ password: 'Ab1' }, /at least 6/i],
     [{ phone: 'call-me' }, /phone/i],
-    [{ firstName: '' }, /required/i],
-    [{ lastName: '' }, /required/i],
+    [{ firstName: '', lastName: '', businessName: '' }, /at least one is required/i],
+    [{ username: 'x' }, /3 to 24/i],
+    [{ username: 'sh1tlord' }, /offensive/i],
+    [{ businessName: 'F.u.c.k Moving' }, /offensive/i],
+    [{ displayAs: 'nickname' }, /name, business, or username/i],
+    [{ password: '' }, /required/i],
     [{ vehicleClass: 'semi-truck-9000' }, /driver's class/i],
   ]) {
     r = await api('api/auth/register.js', { method: 'POST', body: { ...SIGNUP, ...change } });
@@ -1044,14 +1060,14 @@ dbTest('the dashboard view adds the listings, loads, and business the page rende
   // Marketplace.profileGroup reads title, price, is_active and description from
   // each listing, and title, offered_price and status from each load.
   assert.deepEqual(r.body.listings, [
-    { id: f.hidden.id, type: 'market', title: 'Sold lamp', description: 'Gone', price: null, is_active: false },
-    { id: f.desk.id, type: 'market', title: 'Oak desk', description: 'Solid oak, light wear', price: '120.00', is_active: true },
+    { id: f.hidden.id, type: 'market', title: 'Sold lamp', description: 'Gone', price: null, is_active: false, details: {} },
+    { id: f.desk.id, type: 'market', title: 'Oak desk', description: 'Solid oak, light wear', price: '120.00', is_active: true, details: {} },
   ]);
   assert.deepEqual(r.body.loads, [{ id: f.sofaLoad.id, title: 'Move a sofa', offered_price: '80.00', status: 'open' }]);
   assert.deepEqual(r.body.business, { business_name: 'Ada Moves', rating_avg: '4.50', rating_count: 2 });
 
   const empty = await api('api/auth/profile.js', { query: { view: 'dashboard' }, as: f.cy });
-  assert.deepEqual([empty.body.listings, empty.body.loads, empty.body.business], [[], [], null]);
+  assert.deepEqual([empty.body.listings, empty.body.loads, empty.body.business, empty.body.equipment], [[], [], null, []]);
 });
 
 dbTest('PUT /auth/profile changes what was sent and adds a role once', async () => {
@@ -1077,7 +1093,7 @@ dbTest('PUT /auth/profile changes what was sent and adds a role once', async () 
   assert.deepEqual(r.body, {
     id: f.cy.id, email: 'cy@example.com', fullName: 'Cy Updated', businessName: 'Cy Co', phone: '(661) 555-0177',
     city: 'Delano', avatarUrl: 'https://example.com/cy.png', roles: ['customer', 'driver', 'load_board'],
-    isVerified: false, vehicleClass: 'class-b',
+    isVerified: false, vehicleClass: 'class-b', username: '', displayAs: 'name', displayName: 'Cy Updated', bio: '',
   });
 
   r = await put({});
@@ -1511,4 +1527,166 @@ dbTest('the import tool builds a complete upsert for any table', async () => {
   assert.equal(count.n, 1);
 
   assert.equal(buildUpsert('listings', { unknown_column: 1 }, await columns('listings')), null);
+});
+
+
+// ---------------------------------------------------------------
+// Dec 12 meeting: identity, public profiles, pictures, messages,
+// fleets, suggestions, listing details, load equipment.
+// ---------------------------------------------------------------
+const { isProfane } = require(path.join(ROOT, 'lib', 'profanity.js'));
+
+test('the username filter blocks offensive names and lets ordinary ones through', () => {
+  for (const bad of ['fuuuck', 'F.U.C.K', 'sh1thead', 'b1tch_boy', 'Nice Ass', 'kkk_rider']) assert.equal(isProfane(bad), true, bad);
+  for (const ok of ['Frank Hernandez', 'Glass Works', 'Spice Kitchen', 'The Therapist', 'Scunthorpe Movers',
+    'Vacuum Pros', 'Peacock Hauling', 'Bassett Hauling', 'Analytics Inc', 'classic cars']) assert.equal(isProfane(ok), false, ok);
+});
+
+dbTest('register takes a username alone as the identifier and keeps usernames unique', async () => {
+  const body = { email: 'solo@example.com', password: PASSWORD, username: 'RoadRunner_661' };
+  let r = await api('api/auth/register.js', { method: 'POST', body });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.user.displayAs, 'username');
+  const [row] = await db.sql('SELECT full_name, username, display_as FROM users WHERE id = $1', [r.body.user.id]);
+  assert.deepEqual(row, { full_name: '', username: 'RoadRunner_661', display_as: 'username' });
+  const [profile] = await db.sql('SELECT display_name FROM profiles WHERE id = $1', [r.body.user.id]);
+  assert.equal(profile.display_name, 'RoadRunner_661');
+
+  r = await api('api/auth/register.js', { method: 'POST', body: { ...body, email: 'other@example.com', username: 'roadrunner_661' } });
+  assert.equal(r.status, 409);
+  assert.match(r.body.error, /username is taken/i);
+
+  r = await api('api/auth/register.js', { method: 'POST', body: { email: 'biz@example.com', password: PASSWORD, businessName: 'Kern Haulers' } });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.user.displayAs, 'business');
+});
+
+dbTest('a public profile shows the chosen name, listings and fleet, and never contact details', async () => {
+  await db.sql(`UPDATE users SET display_as = 'business', bio = 'Family movers' WHERE id = $1`, [f.ada.id]);
+  await insert('equipment', { owner_id: f.ada.id, vehicle_class: 'medium', equipment_type: 'flatbed', capacity: '2 tons' });
+  const r = await api('api/users/[id].js', { query: { id: f.ada.id } });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.profile.name, 'Ada Moves');
+  assert.equal(r.body.profile.bio, 'Family movers');
+  assert.equal(r.body.profile.businessName, null, 'already shown as the name');
+  assert.deepEqual(r.body.listings.map(l => l.title), ['Oak desk'], 'active listings only');
+  assert.deepEqual(r.body.equipment.map(e => e.equipment_type), ['flatbed']);
+  const text = JSON.stringify(r.body);
+  assert.ok(!text.includes('ada@example.com') && !text.includes('555-0101'), 'no email or phone');
+  assert.equal((await api('api/users/[id].js', { query: { id: UNKNOWN_ID } })).status, 404);
+});
+
+dbTest('a profile picture can be uploaded, served, and removed by its owner', async () => {
+  const png = 'data:image/png;base64,' + Buffer.from('fake-png-bytes').toString('base64');
+  let r = await api('api/users/avatar.js', { method: 'PUT', as: f.ben, body: { image: png } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.match(r.body.avatarUrl, new RegExp(`^/api/users/avatar\\?id=${f.ben.id}&v=\\d+$`));
+
+  r = await api('api/users/avatar.js', { query: { id: f.ben.id } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers['Content-Type'], 'image/png');
+  assert.equal(Buffer.from(r.body).toString(), 'fake-png-bytes');
+
+  const listed = await api('api/listings/index.js', { query: { city: 'Delano' } });
+  assert.match(listed.body.listings[0].poster.avatarUrl, /^\/api\/users\/avatar/);
+
+  for (const image of ['data:image/svg+xml;base64,PHN2Zz4=', 'https://example.com/x.png', 'data:image/png;base64,' + 'A'.repeat(420000)]) {
+    r = await api('api/users/avatar.js', { method: 'PUT', as: f.ben, body: { image } });
+    assert.equal(r.status, 400, image.slice(0, 30));
+  }
+  assert.equal((await api('api/users/avatar.js', { method: 'PUT', body: { image: png } })).status, 401);
+  r = await api('api/users/avatar.js', { method: 'DELETE', as: f.ben });
+  assert.equal(r.body.avatarUrl, null);
+  assert.equal((await api('api/users/avatar.js', { query: { id: f.ben.id } })).status, 404);
+});
+
+dbTest('members can message each other, with one conversation per pair and unread counts', async () => {
+  let r = await api('api/messages/index.js', { method: 'POST', as: f.cy, body: { to: f.ada.id, text: 'Is the desk still for sale?' } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const conversationId = r.body.conversationId;
+  r = await api('api/messages/index.js', { method: 'POST', as: f.ada, body: { to: f.cy.id, text: 'Yes, come by Saturday.' } });
+  assert.equal(r.body.conversationId, conversationId, 'replies land in the same conversation');
+  await api('api/messages/index.js', { method: 'POST', as: f.ada, body: { to: f.cy.id, text: 'Bring a truck.' } });
+
+  r = await api('api/messages/index.js', { as: f.cy });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.unread, 2);
+  assert.equal(r.body.conversations.length, 1);
+  assert.equal(r.body.conversations[0].with.name, 'Ada Poster');
+  assert.equal(r.body.conversations[0].lastMessage, 'Bring a truck.');
+
+  r = await api('api/messages/index.js', { as: f.cy, query: { with: f.ada.id } });
+  assert.deepEqual(r.body.messages.map(m => [m.mine, m.text]), [
+    [true, 'Is the desk still for sale?'], [false, 'Yes, come by Saturday.'], [false, 'Bring a truck.'],
+  ]);
+  assert.equal((await api('api/messages/index.js', { as: f.cy })).body.unread, 0, 'reading the thread marks it read');
+  assert.equal((await api('api/messages/index.js', { as: f.ben })).body.conversations.length, 0, 'others see nothing');
+
+  for (const body of [{ to: f.cy.id, text: 'me' }, { to: 'nobody', text: 'hi' }, { to: f.ada.id, text: '' }]) {
+    r = await api('api/messages/index.js', { method: 'POST', as: f.cy, body });
+    assert.equal(r.status, 400, JSON.stringify(body));
+  }
+  assert.equal((await api('api/messages/index.js', { method: 'POST', as: f.cy, body: { to: UNKNOWN_ID, text: 'hi' } })).status, 404);
+  assert.equal((await api('api/messages/index.js', {})).status, 401);
+});
+
+dbTest('transporters add equipment to a fleet; only open classes; only the owner removes it', async () => {
+  let r = await api('api/equipment/index.js', { method: 'POST', as: f.ben, body: { vehicleClass: 'medium', equipmentType: 'reefer', capacity: '1 ton' } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.equipment.poster.name, 'Ben Driver');
+  const id = r.body.equipment.id;
+  r = await api('api/equipment/index.js', { method: 'POST', as: f.ben, body: { vehicleClass: 'heavy', equipmentType: 'flatbed' } });
+  assert.equal(r.status, 400);
+  assert.match(r.body.error, /not open yet/);
+  r = await api('api/equipment/index.js', { method: 'POST', as: f.ben, body: { vehicleClass: 'small', equipmentType: 'jetpack' } });
+  assert.equal(r.status, 400);
+
+  r = await api('api/equipment/index.js', { query: { city: 'Bakersfield', equipmentType: 'reefer' } });
+  assert.deepEqual(r.body.equipment.map(e => e.id), [id]);
+  r = await api('api/equipment/index.js', { query: { equipmentType: 'flatbed' } });
+  assert.deepEqual(r.body.equipment, []);
+
+  assert.equal((await api('api/equipment/index.js', { method: 'DELETE', as: f.ada, query: { id } })).status, 403);
+  assert.equal((await api('api/equipment/index.js', { method: 'DELETE', as: f.ben, query: { id } })).status, 200);
+  assert.deepEqual((await api('api/equipment/index.js', {})).body.equipment, []);
+});
+
+dbTest('the suggestions box saves feedback and only an admin can read it', async () => {
+  let r = await api('api/suggestions.js', { method: 'POST', body: { message: 'Bigger buttons on mobile', contact: '661-555-0110' } });
+  assert.equal(r.status, 201);
+  r = await api('api/suggestions.js', { method: 'POST', as: f.ben, body: { message: 'Add reefer loads' } });
+  assert.equal(r.status, 201);
+  assert.equal((await api('api/suggestions.js', { method: 'POST', body: { message: 'hi' } })).status, 400);
+  assert.equal((await api('api/suggestions.js', {})).status, 401);
+  r = await api('api/suggestions.js', { headers: { 'x-admin-secret': 'test-admin-secret' } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.suggestions.map(s => [s.message, s.user_id]), [['Add reefer loads', f.ben.id], ['Bigger buttons on mobile', null]]);
+});
+
+dbTest('listing details keep only the known form fields, and listings carry the poster', async () => {
+  let r = await api('api/listings/index.js', { method: 'POST', as: f.ada, body: {
+    title: 'Tamales', type: 'service', price: 30,
+    details: { quantity: '12', availability: 'Fri-Sun', leadTime: '2 days notice', delivery: ['pickup', 'teleport', 'pickup'], priceUnit: 'per dozen', secret: 'x' },
+  } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual(r.body.listing.details, { quantity: 12, availability: 'Fri-Sun', leadTime: '2 days notice', delivery: ['pickup'], priceUnit: 'per dozen' });
+  r = await api('api/listings/[id].js', { method: 'PUT', as: f.ada, query: { id: r.body.listing.id }, body: { details: { condition: 'new' } } });
+  assert.deepEqual(r.body.listing.details, { condition: 'new' });
+
+  await db.sql(`UPDATE users SET username = 'adam', display_as = 'username' WHERE id = $1`, [f.ada.id]);
+  r = await api('api/listings/index.js', { query: { city: 'Bakersfield', type: 'market' } });
+  assert.deepEqual(r.body.listings[0].poster, { id: f.ada.id, name: 'adam', avatarUrl: null });
+});
+
+dbTest('loads record the equipment they need and the board filters by it', async () => {
+  const load = { title: 'Frozen food', pickupAddress: 'A 93301', dropoffAddress: 'B 93304', cargoTier: 'small', offeredPrice: '40' };
+  let r = await api('api/loads/index.js', { method: 'POST', as: f.ada, body: { ...load, equipmentType: 'reefer' } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.load.equipment_type, 'reefer');
+  assert.equal(r.body.load.poster.name, 'Ada Poster');
+  assert.equal((await api('api/loads/index.js', { method: 'POST', as: f.ada, body: { ...load, equipmentType: 'warp-drive' } })).status, 400);
+  r = await api('api/loads/index.js', { query: { equipmentType: 'reefer' } });
+  assert.deepEqual(r.body.loads.map(l => l.title), ['Frozen food']);
+  r = await api('api/loads/[id].js', { method: 'PUT', as: f.ada, query: { id: f.sofaLoad.id }, body: { equipmentType: 'pickup-bed' } });
+  assert.equal(r.body.load.equipment_type, 'pickup-bed');
 });

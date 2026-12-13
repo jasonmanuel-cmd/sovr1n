@@ -2,7 +2,8 @@ const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { notFound, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
-const { stringList, priceOrNull } = require('../../lib/values');
+const { stringList, priceOrNull, listingDetails } = require('../../lib/values');
+const { attachPosters } = require('../../lib/people');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
@@ -17,7 +18,7 @@ module.exports = async function handler(req, res) {
 
       await query`UPDATE listings SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`;
 
-      const [listing] = await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']);
+      const [listing] = await attachPosters(await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']), 'user_id');
       return res.status(200).json({ listing });
     } catch (err) {
       return serverError(res, err.message);
@@ -29,7 +30,7 @@ module.exports = async function handler(req, res) {
     if (!user) return;
     if (!isUuid(id)) return notFound(res, 'Listing not found');
 
-    const { title, description, tags, price, photos, category, is_active } = req.body || {};
+    const { title, description, tags, price, photos, category, is_active, details } = req.body || {};
 
     try {
       const existing = await query`SELECT user_id FROM listings WHERE id = ${id}`;
@@ -44,6 +45,7 @@ module.exports = async function handler(req, res) {
       if (photos !== undefined) updates.push(sql`photos = ${stringList(photos, 2000, 12)}`);
       if (category !== undefined) updates.push(sql`category = ${sanitizeText(category, 100) || null}`);
       if (is_active !== undefined) updates.push(sql`is_active = ${is_active === true || is_active === 'true'}`);
+      if (details !== undefined) updates.push(sql`details = ${JSON.stringify(listingDetails(details))}::jsonb`);
 
       const rows = updates.length
         ? await query`UPDATE listings SET ${sql.join(updates)} WHERE id = ${id} RETURNING *`

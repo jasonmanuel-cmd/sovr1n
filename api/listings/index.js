@@ -2,7 +2,8 @@ const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
-const { stringList, priceOrNull } = require('../../lib/values');
+const { stringList, priceOrNull, listingDetails } = require('../../lib/values');
+const { attachPosters } = require('../../lib/people');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
@@ -30,7 +31,7 @@ module.exports = async function handler(req, res) {
         LIMIT ${limit} OFFSET ${offset}
       `;
       const counted = await query`SELECT count(*)::int AS count FROM listings WHERE ${filter}`;
-      const listings = await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']);
+      const listings = await attachPosters(await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']), 'user_id');
 
       return res.status(200).json({ listings, total: counted[0].count, page, limit });
     } catch (err) {
@@ -56,7 +57,7 @@ module.exports = async function handler(req, res) {
 
     try {
       const rows = await query`
-        INSERT INTO listings (user_id, city, type, title, description, tags, price, photos, category)
+        INSERT INTO listings (user_id, city, type, title, description, tags, price, photos, category, details)
         VALUES (
           ${user.id},
           ${sanitizeText(body.city, 100) || 'Bakersfield'},
@@ -66,7 +67,8 @@ module.exports = async function handler(req, res) {
           ${stringList(body.tags, 40, 30)},
           ${priceOrNull(body.price)},
           ${stringList(body.photos, 2000, 12)},
-          ${sanitizeText(body.category, 100) || null}
+          ${sanitizeText(body.category, 100) || null},
+          ${JSON.stringify(listingDetails(body.details))}::jsonb
         )
         RETURNING *
       `;

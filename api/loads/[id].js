@@ -2,6 +2,8 @@ const { query, sql, attachUsers } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, forbidden, notFound, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
+const { attachPosters } = require('../../lib/people');
+const { EQUIPMENT_TYPES } = require('../../lib/transport');
 
 const EDITABLE_FIELDS = {
   title: ['title', 160],
@@ -26,6 +28,7 @@ const COLUMN_ASSIGNMENTS = {
   cargo_tier: value => sql`cargo_tier = ${value}`,
   offered_price: value => sql`offered_price = ${value}`,
   weight_kg: value => sql`weight_kg = ${value}`,
+  equipment_type: value => sql`equipment_type = ${value}`,
 };
 
 function safeServerError(res, error) {
@@ -44,7 +47,7 @@ module.exports = async function handler(req, res) {
     try {
       const rows = await query`SELECT * FROM loads WHERE id = ${id}`;
       if (!rows[0]) return notFound(res, 'Load not found');
-      const [load] = await attachUsers(rows, 'poster_id', POSTER_FIELDS);
+      const [load] = await attachPosters(await attachUsers(rows, 'poster_id', POSTER_FIELDS), 'poster_id');
       return res.status(200).json({ load });
     } catch (error) {
       return safeServerError(res, error);
@@ -76,6 +79,11 @@ module.exports = async function handler(req, res) {
       if (!CARGO_TIERS.has(req.body.cargoTier)) return badRequest(res, 'Invalid cargo tier');
       updates.cargo_tier = req.body.cargoTier;
     }
+    if (req.body?.equipmentType !== undefined) {
+      const equipmentType = sanitizeText(req.body.equipmentType, 40) || null;
+      if (equipmentType && !EQUIPMENT_TYPES[equipmentType]) return badRequest(res, 'Invalid equipment type');
+      updates.equipment_type = equipmentType;
+    }
     for (const [input, column] of [['offeredPrice', 'offered_price'], ['weightKg', 'weight_kg']]) {
       if (req.body?.[input] !== undefined) {
         // An empty weight box means "not given", as it does when posting.
@@ -92,7 +100,7 @@ module.exports = async function handler(req, res) {
 
     const assignments = Object.entries(updates).map(([column, value]) => COLUMN_ASSIGNMENTS[column](value));
     const rows = await query`UPDATE loads SET ${sql.join(assignments)} WHERE id = ${id} RETURNING *`;
-    const [load] = await attachUsers(rows, 'poster_id', POSTER_FIELDS);
+    const [load] = await attachPosters(await attachUsers(rows, 'poster_id', POSTER_FIELDS), 'poster_id');
     return res.status(200).json({ load });
   } catch (error) {
     return safeServerError(res, error);

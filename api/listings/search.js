@@ -1,4 +1,5 @@
 const { query, sql, attachUsers } = require('../../lib/db');
+const { attachPosters } = require('../../lib/people');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText } = require('../../lib/security');
 
@@ -43,7 +44,7 @@ module.exports = async function handler(req, res) {
       ORDER BY created_at DESC
       LIMIT ${limit} OFFSET ${offset}
     `;
-    const listings = await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']);
+    const listings = await attachPosters(await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']), 'user_id');
     const resultsCount = listings.length;
 
     if (resultsCount === 0) {

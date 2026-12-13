@@ -473,3 +473,54 @@ CREATE TABLE IF NOT EXISTS city_requests (
   requested_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (state, city_key, email)
 );
+
+-- ============================================================
+-- Dec 12 meeting additions (all additive; safe to re-run)
+-- ============================================================
+
+-- Public identity: a username, which name shows on posts, a short bio,
+-- and an uploaded profile picture (business logo or face photo).
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS username TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS display_as TEXT NOT NULL DEFAULT 'name';
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS bio TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS avatar_data TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_key
+  ON public.users (lower(username)) WHERE username IS NOT NULL;
+
+-- Form-specific listing fields (quantity, condition, availability,
+-- lead time, delivery options, ...). Kept as JSON until Frank's final
+-- field list for the Market and Service forms is in.
+ALTER TABLE public.listings ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- Equipment a load needs (flatbed, reefer, ...), for the load board filter.
+ALTER TABLE public.loads ADD COLUMN IF NOT EXISTS equipment_type TEXT;
+
+-- Transporters' fleets, kept apart from loads.
+CREATE TABLE IF NOT EXISTS public.equipment (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  city TEXT NOT NULL DEFAULT 'Bakersfield',
+  vehicle_class TEXT NOT NULL,
+  equipment_type TEXT NOT NULL,
+  capacity TEXT,
+  description TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS equipment_city_idx ON public.equipment (city, is_active);
+
+-- One conversation per pair of people (participant_1 < participant_2).
+CREATE UNIQUE INDEX IF NOT EXISTS conversations_pair_key
+  ON public.conversations (participant_1, participant_2);
+CREATE INDEX IF NOT EXISTS messages_conversation_idx
+  ON public.messages (conversation_id, created_at);
+
+-- Beta feedback from the homepage suggestions box.
+CREATE TABLE IF NOT EXISTS public.suggestions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  message TEXT NOT NULL CHECK (char_length(message) BETWEEN 5 AND 2000),
+  name TEXT,
+  contact TEXT,
+  user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
