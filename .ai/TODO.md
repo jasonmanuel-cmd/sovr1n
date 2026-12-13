@@ -103,3 +103,11 @@ rotation and existing deployment/schema TODOs remain separate work.
 - [x] Fix user-facing 10% pricing inconsistencies to 2% on completed transactions (src/pages/index.astro, pi/contracts/generate.js).
 - [x] Restyle exposed /beta/admin.html and /beta/city-requests.html to match main dark Chrome header/footer/wordmark.
 - [ ] Confirm DESIGN.md, package.json description, and LICENSE metadata naming (non-page) should be updated.
+
+## Added 2026-12-13 (audit)
+
+- [ ] Owner: decide LICENSE copyright holder (currently Jason Manuel).
+- [ ] Owner: decide whether to scrub prohibited personal details from git history (needs force-push).
+- [ ] Owner: check `GET https://www.sovr1n.com/api/health?deep=1` and run `node scripts/verify-wiring.js --real` against Neon.
+- [ ] Close Dependabot PRs #39 and #44 once this branch merges (vercel CLI removed; overrides cover zod/tar). Re-open the @astrojs/vercel 12 major separately if wanted.
+- [ ] Frank to review the Terms/FAQ wording changes (driver earnings now "98% ... 2% platform fee").

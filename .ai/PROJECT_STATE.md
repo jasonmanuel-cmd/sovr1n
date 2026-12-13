@@ -262,3 +262,12 @@ Based on GitHub main e6bd339 (Neon). Frank's homepage sketch and exact mission a
 - Full consistency/bug sweep applied on served user-facing pages: homepage pricing copy aligned to 2% on completed transactions (no monthly/subscription fees) in src/pages/index.astro; contract generator pricing aligned to 2%/98% in pi/contracts/generate.js.
 - public/beta/admin.html and public/beta/city-requests.html restyled to match main dark Chrome header/footer/wordmark feel while preserving admin/CRM behavior.
 - Legacy index.html cleaned of stale 10%/lowercase branding and Jason Manuel founder-schema text; design-preview.html relabeled as internal SOVR1N reference.
+
+## Status 2026-12-13 (audit fixes, branch claude/project-thread-j96evs)
+
+- Brought the 2026-12-10 local copy/brand pass onto GitHub (13 files: SOVR1N casing, 98%/2% driver wording, single wordmark, design-preview fonts, legacy index.html footer/pricing). It had only existed uncommitted on the owner's PC.
+- CI unblocked: `overrides` pin `tar ^8.1.8` and `zod ^4.6.7`; the `vercel` CLI devDependency was removed (its tree carried most high advisories; `npm run deploy` now uses `npx vercel@latest --prod`). `npm audit --audit-level=high` passes for both prod-only and full trees.
+- CI now installs `embedded-postgres` before `npm test`, so the database tests run instead of skipping. 163/163 pass locally on a real Postgres. Two tests were stale against owner-approved changes (2% fee; business name/phone optional at sign-up) and were updated to match.
+- `vercel.json` CSP no longer allows `*.supabase.co`. Security workflow moved to Node 24.
+- Brand: legacy index.html FAQ now names Frank Hernandez as founder (was Chaotically Organized AI). package.json renamed `sovr1n`, DESIGN.md title SOVR1N. LICENSE untouched (owner's legal call).
+- AGENTS.md no longer spells out the prohibited personal details; the rule is kept in general terms. They remain in git history; removing them from history needs a force-push and is the owner's call.

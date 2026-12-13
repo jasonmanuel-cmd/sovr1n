@@ -10,7 +10,7 @@
 - Pricing copy (user-selected option C): removed monthly-fee messaging and set platform fee to **2% on completed transactions** across board in `src/pages/index.astro`, `index.html`, `app.js`, `public/app.js` (including contract/pricing text). No monthly subscription copy.
 - Rentals: added a simple "Rentals (coming soon)" module in `src/pages/index.astro` and wired `App.openModule('rentals')` + profile Rentals action in `app/marketplace.js` and `public/app/marketplace.js` (user said rental page edit was unavailable; placeholder created).
 - Branding/casing: normalized visible "SOVR1N" capitalization across touched pages/components (`src/pages/index.astro`, `src/pages/beta.astro`, `src/pages/beta-signup.astro`, `beta.html`, `public/beta.html`, app JS copy). URLs/emails/asset filenames intentionally left lowercase.
-- Compliance: replaced `image-sitemap.xml` content to remove prohibited legacy brand/domain references (Harbison Standard / harbisonstandard.com); now points to sovr1n.com assets only.
+- Compliance: replaced `image-sitemap.xml` content to remove prohibited legacy brand/domain references (a former client's brand and domain); now points to sovr1n.com assets only.
 
 **Verification:**
 - `npm run build` passed (Astro static build, 3 pages).
@@ -202,3 +202,8 @@ pm run build passed (3 pages),
 ode --check api/contracts/generate.js passed, 
 ode --test passed (40 pass / 0 fail / 40 skipped). eta.html and public/beta.html remain identical.
 - Not changed: local C:\Users\blunts\Desktop\projects\sovr1n-main diverged/untracked files untouched; repo metadata DESIGN.md/package.json/LICENSE still contain legacy Sourc'n/Jason Manuel text (non-page).
+
+## Session 2026-12-13 (cloud, branch claude/project-thread-j96evs)
+
+- See PROJECT_STATE "Status 2026-12-13". Local reproduction of CI: `npm ci && npm audit --omit=dev --audit-level=high && npm run build && npm i --no-save embedded-postgres@19.0.0-beta.20 && npm test`. embedded-postgres refuses to run as root; run tests as a normal user.
+- The owner's temp worktree (Windows `%TEMP%\sovr1n-origin-ui`) has a broken `.git` pointer to `Desktop\projects\sovr1n-main`; its changes were copied by file, CRLF normalized. After this merges, that worktree can be discarded.

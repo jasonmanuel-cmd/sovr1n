@@ -19,4 +19,8 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
+      # A real, throwaway Postgres for the database tests (test/helpers/database.js).
+      # Without it those tests skip, which proves nothing about the SQL.
+      - name: Install embedded Postgres for tests
+        run: npm i --no-save --no-audit --no-fund embedded-postgres@19.0.0-beta.20
       - run: npm test

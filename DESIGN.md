@@ -1,4 +1,4 @@
-# Sourc'n — Design System
+# SOVR1N — Design System
 
 ## Brand Positioning
 A warm, trustworthy local marketplace for Bakersfield's Central Valley community. Not corporate, not generic — feels like the neighborhood bulletin board reimagined for 2026.

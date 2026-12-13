@@ -28,14 +28,13 @@ unless explicitly instructed otherwise.
 
 ## PERMANENT CONSTRAINTS — NON-NEGOTIABLE
 
-The following content must NEVER appear in any file in this repository:
+The personal details and brand of a former, unrelated client must NEVER
+appear in any file in this repository: their name (any spelling), real-estate
+license number, email, phone, street address, and business brand or domain.
 
-- Name: Nathanael Harbison (or any spelling variant)
-- DRE: 02059393
-- Email: nate85.realtor@gmail.com
-- Phone: (661) 472-7499
-- Address: 3304 Apollo St
-- Brand: Harbison Standard
+The exact list is held privately by the project owner and is deliberately
+not written here, so this file does not itself leak it. If you are unsure
+whether a name, number, or brand is covered, ask the owner before adding it.
 
 This is a hard constraint from the project owner. No exception. No "temporary" or "test" use.
 

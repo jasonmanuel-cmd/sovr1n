@@ -967,7 +967,7 @@ dbTest('register answers 409 for an email that is taken and 400 for bad input', 
     [{ password: 'Ab1' }, /at least 6/i],
     [{ phone: 'call-me' }, /phone/i],
     [{ firstName: '' }, /required/i],
-    [{ businessName: '' }, /required/i],
+    [{ lastName: '' }, /required/i],
     [{ vehicleClass: 'semi-truck-9000' }, /driver's class/i],
   ]) {
     r = await api('api/auth/register.js', { method: 'POST', body: { ...SIGNUP, ...change } });
@@ -1216,8 +1216,8 @@ dbTest('POST /contracts/generate writes the contract and stores it', async () =>
   assert.equal(r.body.contract.contract_id, r.body.contractId);
   assert.equal(r.body.contract.status, 'pending');
   assert.equal(r.body.agreedPrice, 100);
-  assert.equal(r.body.platformFee, '10.00');
-  assert.equal(r.body.driverEarnings, '90.00');
+  assert.equal(r.body.platformFee, '2.00');
+  assert.equal(r.body.driverEarnings, '98.00');
   assert.match(r.body.contractText, /DELIVERY CONTRACT/);
 
   const [row] = await db.sql('SELECT * FROM contracts WHERE contract_id = $1', [r.body.contractId]);
@@ -1225,8 +1225,8 @@ dbTest('POST /contracts/generate writes the contract and stores it', async () =>
   assert.equal(row.driver_id, f.ben.id);
   assert.equal(row.load_id, f.sofaLoad.id);
   assert.equal(row.agreed_price, '100.00');
-  assert.equal(row.platform_fee, '10.00');
-  assert.equal(row.driver_earnings, '90.00');
+  assert.equal(row.platform_fee, '2.00');
+  assert.equal(row.driver_earnings, '98.00');
   assert.equal(row.buyer_data.loadTitle, 'Move a sofa', 'stored as JSON, not as text');
   assert.equal(row.buyer_data.weightKg, 40);
 
