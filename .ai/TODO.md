@@ -114,7 +114,7 @@ rotation and existing deployment/schema TODOs remain separate work.
 
 ## Added 2026-12-13 (Dec 12 meeting build)
 
-- [ ] **Before deploying PR #45:** run `node scripts/db-push.js` against production Neon (new columns are read on every signed-in request).
+- [x] **Before deploying PR #45:** schema applied to production Neon 2026-12-14 (see HANDOFF). PR #45 fast-forwarded to main the same day.
 - [ ] Frank: final Market and Service form fields (current fields are placeholders).
 - [ ] Frank: equipment classes, equipment types and transporter sign-up requirements (`lib/transport.js` and `Marketplace.classes`/`equipmentTypes` are placeholders; keep them in step).
 - [ ] Frank: load-post layout for the shipper and transporter sections.
@@ -122,3 +122,12 @@ rotation and existing deployment/schema TODOs remain separate work.
 - [ ] Enable "Add to load board" on market listings once SOVR1N has 50 members and the legal review is done.
 - [ ] Open Hotshot and Commercial classes later (flip `open` in `lib/transport.js` and `public/app/marketplace.js`).
 - [ ] Messaging: no notifications or real-time updates yet; the chat refreshes when opened.
+
+## Added 2026-12-14 (production DB fix + main merge)
+
+- [ ] Owner: identify which Neon account/org owns the production database (branch `br-odd-voice-be3ylqm1`). It is not in org-aged-river, org-tiny-unit or the blunts954 org. Record the login so access isn't tied to one laptop file.
+- [ ] Owner: fix `Desktop\projects\sovr1n-main\.env.local` — `neon link` pointed it at the EMPTY project `floral-glade-26253389`. Copy `.env.local` from `C:\Users\blunts\sovr1n` or work from that folder. Do not run `db:push` from sovr1n-main until fixed.
+- [ ] Decide what to do with the empty Neon project `floral-glade-26253389` ("sovr1n") — it is unused.
+- [ ] Supabase project `pebqmuumwygrpjofdwfy` is no longer used by the app; keep as backup until confirmed nothing is missing, then retire.
+- [ ] Run one real sign-up on production (not tested on 2026-12-14 to avoid creating a fake account on Frank's site).
+- [ ] Close/clean Dependabot PRs #39/#44 now that main has the overrides.

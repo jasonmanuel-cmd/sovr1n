@@ -213,3 +213,11 @@ ode --test passed (40 pass / 0 fail / 40 skipped). eta.html and public/beta.htm
 - See PROJECT_STATE "Status 2026-12-13 (2)" and DECISIONS "Dec 12 meeting decisions". Deploy needs `db-push` first.
 - To try the whole app locally: start embedded Postgres, apply `neon/schema.sql`, set DATABASE_URL and JWT_SECRET, run `node scripts/serve-api.js`, and serve `.vercel/output/static` with `/api` proxied to it. Run as a non-root user.
 - index.astro's main `<style>` is now global. If you add styles for static markup in index.astro to `public/marketplace.css`, prefix them with `body` or Astro's scoped reset (`margin:0;padding:0`) wins.
+
+## Session 2026-12-14 (Claude, via owner's laptop) — production DB fix + merge to main
+
+- Production 500s since Dec 13 (`column "username" does not exist`, `relation "equipment" does not exist`) were the Dec 12 code running before its schema push.
+- Root cause of the delay: production `DATABASE_URL` (Vercel, sensitive, unreadable) points to Neon branch `br-odd-voice-be3ylqm1`. The owner's `C:\Users\blunts\sovr1n\.env.local` has the same target. Earlier attempts used `Desktop\projects\sovr1n-main`, whose `.env.local` was re-pointed by `neon link` at the empty project `floral-glade-26253389`.
+- Applied `neon/schema.sql` at 6b9ac2c to the production DB in one implicit transaction. Row counts unchanged (users 5, listings 2, loads 0). New columns/tables present.
+- Verified live: /api/listings, /api/equipment, /api/loads, /api/users/[id], /api/health all 200. Sign-up not exercised.
+- `main` fast-forwarded d2473f1 → 6b9ac2c (same commit production was already serving from the branch). No code changed.

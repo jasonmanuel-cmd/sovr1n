@@ -281,3 +281,9 @@ Based on GitHub main e6bd339 (Neon). Frank's homepage sketch and exact mission a
 - Frontend: homepage "(sovereign)" line, card-style directory buttons with generic icons, suggestions box, transparent wordmark (old PNG had a white background). Separate Market (items) and Services forms with a permanent tips box; "Add to load board" shown disabled. Poster names on listings, loads and fleet open the public profile; Contact buttons open real direct messages (`public/app/people.js`). Profile header has an Edit / View live menu, avatar upload (resized to 256px JPEG in the browser), and a My fleet group. Transportation is split into "Ship something" and "Transporters"; Hotshot and Commercial show "Coming later"; board has an equipment-type filter; load form has an equipment type and an "approximate is fine" weight tip.
 - Fixed a pre-existing styling bug: the `<style>` block in `src/pages/index.astro` was Astro-scoped, so nothing rendered by JavaScript (listing cards, detail panel, chat, toasts) got its styles in production. It is now `<style is:global>`. Rules in `public/marketplace.css` that target static markup in index.astro are prefixed with `body` to beat Astro's scoped margin/padding reset.
 - Verified: 195/195 tests on embedded Postgres; build passes; browser walk-through on a local stack (register by username, post item, add equipment, open poster profile, send message, avatar upload) with no page errors.
+
+## Status 2026-12-14
+
+- Production database schema now matches the Dec 12 code; listings, equipment, loads and public profiles work on www.sovr1n.com.
+- `main` = 6b9ac2c (Dec 12 meeting build, PR #45). Production deploys from main.
+- Database is Neon (branch `br-odd-voice-be3ylqm1`); Supabase is no longer used by the app. The architecture notes above that mention Supabase are stale.
