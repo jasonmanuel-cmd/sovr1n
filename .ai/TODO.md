@@ -125,9 +125,10 @@ rotation and existing deployment/schema TODOs remain separate work.
 
 ## Added 2026-12-14 (production DB fix + main merge)
 
-- [ ] Owner: identify which Neon account/org owns the production database (branch `br-odd-voice-be3ylqm1`). It is not in org-aged-river, org-tiny-unit or the blunts954 org. Record the login so access isn't tied to one laptop file.
-- [ ] Owner: fix `Desktop\projects\sovr1n-main\.env.local` — `neon link` pointed it at the EMPTY project `floral-glade-26253389`. Copy `.env.local` from `C:\Users\blunts\sovr1n` or work from that folder. Do not run `db:push` from sovr1n-main until fixed.
+- [ ] Owner: identify which Neon account/org owns the production database (branch `br-odd-voice-be3ylqm1`). It is not in any of the 13 projects visible to the Neon CLI login chaoticallyorganizedai@gmail.com (org-aged-river, org-tiny-unit), nor the blunts954 org. Record the login so access isn't tied to one laptop file.
+- [x] (done 2026-12-14; old file kept as `.env.local.bak-empty-floral-glade`) Owner: fix `Desktop\projects\sovr1n-main\.env.local` — `neon link` pointed it at the EMPTY project `floral-glade-26253389`. Copy `.env.local` from `C:\Users\blunts\sovr1n` or work from that folder. Do not run `db:push` from sovr1n-main until fixed.
 - [ ] Decide what to do with the empty Neon project `floral-glade-26253389` ("sovr1n") — it is unused.
 - [ ] Supabase project `pebqmuumwygrpjofdwfy` is no longer used by the app; keep as backup until confirmed nothing is missing, then retire.
 - [ ] Run one real sign-up on production (not tested on 2026-12-14 to avoid creating a fake account on Frank's site).
 - [ ] Close/clean Dependabot PRs #39/#44 now that main has the overrides.
+- [ ] Email: sovr1n.com is NOT a domain in the Resend account (only callharbison/aspen2homes/harbisonstandard). DNS is at Namecheap (registrar-servers.com nameservers). Add sovr1n.com in Resend, then paste its SPF/DKIM records at Namecheap.
