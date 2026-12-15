@@ -6,3 +6,15 @@
 # these entries cover the commit that first added it.
 3af8dd7482aaf5f5603d1315352e6b6af8defbe0:test/neon-wiring.test.js:generic-api-key:165
 3af8dd7482aaf5f5603d1315352e6b6af8defbe0:test/neon-wiring.test.js:generic-api-key:176
+
+# Supabase anon (role "anon") keys and placeholders from the retired Supabase
+# setup. Anon keys are public by design (shipped to browsers), belong to
+# projects the app no longer uses (the backend moved to Neon in PR #41), and
+# app/config.js no longer exists. Verified role=anon on 2026-12-15. These only
+# show up in the weekly full-history scan.
+9e172944cc5d7b65049ff1a1161e33663165188f:public/app/config.js:generic-api-key:3
+915235720026dbc6198b4cbd2acc97fb61f77c9a:public/app/config.js:generic-api-key:3
+0559c12bd013a9cec65fd9e9146b4af14c4075be:app/config.js:generic-api-key:3
+14dce442f992f1a11300474a994a247bb4c778ca:app/config.js:jwt:3
+195a18001c95a5c70668e0b530b439033091424c:app/config.js:jwt:3
+b228ac9d0de1ae7797507e12a3ba38aabd18f72b:app/config.js:jwt:3

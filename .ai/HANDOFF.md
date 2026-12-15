@@ -221,3 +221,11 @@ ode --test passed (40 pass / 0 fail / 40 skipped). eta.html and public/beta.htm
 - Applied `neon/schema.sql` at 6b9ac2c to the production DB in one implicit transaction. Row counts unchanged (users 5, listings 2, loads 0). New columns/tables present.
 - Verified live: /api/listings, /api/equipment, /api/loads, /api/users/[id], /api/health all 200. Sign-up not exercised.
 - `main` fast-forwarded d2473f1 → 6b9ac2c (same commit production was already serving from the branch). No code changed.
+
+## Session 2026-12-15 (cloud, branch claude/project-thread-5zed9e) — clear non-Frank items
+
+- Weekly scheduled gitleaks run (full history) was red on main: six findings, all Supabase anon keys (role=anon, verified by decoding) or placeholders in the old `app/config.js` / `public/app/config.js`. Added their fingerprints to `.gitleaksignore`. Local `gitleaks git` on full history: no leaks.
+- Removed dead code: root `app/` and `app.js` (stale copies; `public/app/` is canonical), the abandoned Flutter prototype (`lib/*.dart`, `lib/core|data|domain|ui`, `pubspec.yaml`), `test.txt`. Dropped `"main": "app.js"` from package.json. AGENTS.md architecture notes updated from Supabase to Neon.
+- TODO.md now opens with a "Current open items" section split into Frank / Jason / later scope.
+- Production check via Vercel share link: `/api/health?deep=1` database ok, AI Gateway `credits_required` (AI draft buttons hidden by design), `/api/loads` 200.
+- Build passes (3 pages); 195/195 tests pass.
