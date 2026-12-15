@@ -2,6 +2,10 @@ const { query } = require('../../lib/db');
 const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
+// Same file the browser loads, so the site and the contract use one rate.
+const { RATES, platformSplit } = require('../../public/app/fees.js');
+
+const PLATFORM_PCT = RATES.platformPercent;
 
 function safeServerError(res, error) {
   console.error('[Contracts API]', error);
@@ -64,11 +68,11 @@ PRICING TERMS
 ================================================================================
 
 Agreed Total Price: $${parseFloat(contractData.agreedPrice).toFixed(2)}
-Platform Fee (2%):  $${(parseFloat(contractData.agreedPrice) * 0.02).toFixed(2)}
-Driver Earns:       $${(parseFloat(contractData.agreedPrice) * 0.98).toFixed(2)}
+Platform Fee (${PLATFORM_PCT}%): $${platformSplit(contractData.agreedPrice).platformFee.toFixed(2)}
+Driver Earns:       $${platformSplit(contractData.agreedPrice).payee.toFixed(2)}
 
-NOTE: A 2% platform fee applies to completed transactions. The driver keeps
-delivery earnings minus the 2% platform fee.
+NOTE: A ${PLATFORM_PCT}% platform fee applies to completed transactions. The driver
+keeps delivery earnings minus the ${PLATFORM_PCT}% platform fee.
 
 ================================================================================
 TERMS & CONDITIONS
@@ -275,6 +279,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const contractText = generateContractText(contractData);
+    const split = platformSplit(agreedPrice);
     const contractId = contractText.match(/Contract ID:\s+(\S+)/)?.[1] || 'UNKNOWN';
 
     // Store contract in database
@@ -284,8 +289,8 @@ module.exports = async function handler(req, res) {
         agreed_price, platform_fee, driver_earnings, status, contract_text
       ) VALUES (
         ${contractId}, ${references.buyerId}, ${references.driverId}, ${references.loadId},
-        ${JSON.stringify(contractData)}::jsonb, ${agreedPrice}, ${agreedPrice * 0.02},
-        ${agreedPrice * 0.98}, 'pending', ${contractText}
+        ${JSON.stringify(contractData)}::jsonb, ${agreedPrice}, ${split.platformFee},
+        ${split.payee}, 'pending', ${contractText}
       )
       RETURNING id, contract_id, status, created_at
     `;
@@ -297,8 +302,8 @@ module.exports = async function handler(req, res) {
       contract: data,
       contractText: contractText,
       agreedPrice: agreedPrice,
-      platformFee: (agreedPrice * 0.02).toFixed(2),
-      driverEarnings: (agreedPrice * 0.98).toFixed(2)
+      platformFee: split.platformFee.toFixed(2),
+      driverEarnings: split.payee.toFixed(2)
     });
   } catch (error) {
     // A reference to a user or load that does not exist.

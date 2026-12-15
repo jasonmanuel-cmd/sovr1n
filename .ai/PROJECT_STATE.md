@@ -1,5 +1,9 @@
 # PROJECT STATE
 
+## Status 2026-12-15
+
+Fee calculator and 2.6% fee on branch `claude/project-thread-sr8jjy` (draft PR, not merged or deployed). The Market and Services posting forms show a live breakdown under the price: SOVR1N fee 2.6%, Stripe card processing 2.9% + 30 cents, and what the seller receives ($20 -> $0.52, $0.88, $18.60). Rates live in `public/app/fees.js`, loaded by the page as `window.Fees` and required by `api/contracts/generate.js`, so the delivery contract also uses 2.6% (driver keeps 97.4%). All site copy, Terms and a new FAQ entry say 2.6%. `npm test` 202/202 with embedded Postgres; `npm run build` passes. Checkout still does not exist, so no card is charged yet.
+
 ## Status 2026-12-07
 
 Owner-confirmed UI/copy fixes applied on `cipher/sovr1n-frank-launch` (no commit/push). Login/register UX updated in `src/pages/index.astro`: SOVR1N caps in auth copy, login Sign Up is now a same-size button as Sign In, register keeps existing fields but only first/last name + email + password required, business/phone optional, added name-privacy note under name fields, and added show/hide password toggles. `public/app/auth.js` + `app/auth.js` and `api/auth/register.js` were aligned to the same required-field rule. Pricing updated to **2% on completed transactions across the board; no monthly fees** (index/legacy index/app contract copy). Added a Rentals "coming soon" placeholder module (rental page edit file was not available). Replaced `image-sitemap.xml` to remove prohibited legacy brand/domain content. Build passes (`npm run build`, 3 pages). `npm run test` had 2 local env import failures (`@neondatabase/serverless` missing) and 21 passing tests.
