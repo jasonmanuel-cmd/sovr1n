@@ -710,7 +710,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 </div>
                 <div style="grid-column:1/-1;padding:8px;background:var(--surface-2);border-radius:var(--rad-sm);border-left:2px solid var(--teal);">
                     <p style="color:var(--muted);">Platform Fee</p>
-                    <p style="color:var(--teal);font-weight:600;">2% on completed transactions</p>
+                    <p style="color:var(--teal);font-weight:600;">2.6% on completed transactions</p>
                 </div>
             </div>
         </div>
@@ -1020,7 +1020,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
         <div style="text-align:center;padding:28px;border-radius:var(--rad-lg);background:linear-gradient(135deg,rgba(74,158,255,0.07),rgba(26,92,176,0.04));border:1px solid rgba(74,158,255,0.15);margin-bottom:20px;">
             <p class="font-display" style="font-weight:600;font-size:16px;color:var(--warm);margin-bottom:6px;">List your service on SOVR1N</p>
-            <p style="font-size:13px;color:var(--dim);margin-bottom:14px;">Reach local buyers in <span class="module-city">Bakersfield</span>. No upfront fees &mdash; 2% platform fee on completed transactions.</p>
+            <p style="font-size:13px;color:var(--dim);margin-bottom:14px;">Reach local buyers in <span class="module-city">Bakersfield</span>. No upfront fees &mdash; 2.6% platform fee on completed transactions.</p>
             <button class="btn-primary btn-sm" onclick="App.openModule('create-service')">Offer a service</button>
         </div>
         <div class="input-icon" style="margin-bottom:16px;">
@@ -1154,7 +1154,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 <p>3. Once you agree, a contract is generated automatically</p>
                 <p>4. Driver takes photos before pickup (protects everyone)</p>
                 <p>5. Upon delivery, buyer confirms condition</p>
-                <p style="margin-top:8px;"><strong style="color:var(--teal);">Pricing:</strong> A 2% platform fee applies to completed transactions. Driver keeps delivery earnings minus the platform fee.</p>
+                <p style="margin-top:8px;"><strong style="color:var(--teal);">Pricing:</strong> A 2.6% platform fee applies to completed transactions. Driver keeps delivery earnings minus the platform fee.</p>
             </div>
 
             <button type="submit" class="btn-primary" id="post-load-submit" style="width:100%;padding:14px;">Post load</button>
@@ -1204,6 +1204,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 <div><label class="field-label" for="market-price">PRICE</label><input id="market-price" name="price" type="number" step="0.01" min="0" class="input-base" placeholder="$0.00"></div>
                 <div><label class="field-label" for="market-quantity">QUANTITY</label><input id="market-quantity" name="quantity" type="number" min="1" step="1" value="1" class="input-base"></div>
             </div>
+            <div class="fee-calc" data-fee-calc data-price-input="market-price" aria-live="polite"></div>
             <div class="form-row">
                 <div><label class="field-label" for="market-category">CATEGORY</label>
                     <select id="market-category" name="category" class="input-base"><option value="">Select...</option><option>Furniture</option><option>Electronics</option><option>Appliances</option><option>Vehicles</option><option>Produce</option><option>Food</option><option>Livestock</option><option>Tools</option><option>Building Materials</option><option>Household</option><option>Other</option></select>
@@ -1224,7 +1225,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </fieldset>
             <div><label class="field-label" for="market-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="market-tags" name="tags" class="input-base" placeholder="e.g. furniture, oak, table"></div>
             <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Market</button>
-            <p style="font-size:11px;text-align:center;color:var(--dim);">Platform fee: 2% on completed transactions.</p>
+            <p style="font-size:11px;text-align:center;color:var(--dim);">SOVR1N fee: 2.6% on completed sales. Card processing is extra; see the FAQ.</p>
         </form>
             <aside class="form-help" aria-label="Listing tips">
                 <p class="form-help-title">Tips for a good listing</p>
@@ -1263,6 +1264,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                     <select id="service-unit" name="priceUnit" class="input-base"><option value="per job">Job</option><option value="per hour">Hour</option><option value="per day">Day</option><option value="per dozen">Dozen</option><option value="per item">Item</option><option value="">Ask me</option></select>
                 </div>
             </div>
+            <div class="fee-calc" data-fee-calc data-price-input="service-price" data-unit-input="service-unit" aria-live="polite"></div>
             <div><label class="field-label" for="service-category">CATEGORY</label>
                 <select id="service-category" name="category" class="input-base"><option value="">Select...</option><option>Home &amp; Yard</option><option>Cleaning</option><option>Repair &amp; Handyman</option><option>Food &amp; Catering</option><option>Beauty</option><option>Auto</option><option>Moving help</option><option>Lessons</option><option>Pets</option><option>Other</option></select>
             </div>
@@ -1271,7 +1273,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <div><label class="field-label" for="service-area">SERVICE AREA <span class="field-hint">(optional)</span></label><input id="service-area" name="serviceArea" class="input-base" maxlength="120" placeholder="e.g. Bakersfield and Oildale"></div>
             <div><label class="field-label" for="service-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="service-tags" name="tags" class="input-base" placeholder="e.g. yard, weekly"></div>
             <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Services</button>
-            <p style="font-size:11px;text-align:center;color:var(--dim);">Platform fee: 2% on completed transactions.</p>
+            <p style="font-size:11px;text-align:center;color:var(--dim);">SOVR1N fee: 2.6% on completed sales. Card processing is extra; see the FAQ.</p>
         </form>
             <aside class="form-help" aria-label="Listing tips">
                 <p class="form-help-title">Tips for a good listing</p>
@@ -1327,11 +1329,11 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;color:var(--dim);">
                     <div style="display:flex;gap:12px;align-items:flex-start;">
                         <div style="color:var(--warm);font-weight:600;flex-shrink:0;">✓</div>
-                        <div><strong style="color:var(--cream);">Fair Pricing</strong> — Transparent 2% platform fee on completed transactions</div>
+                        <div><strong style="color:var(--cream);">Fair Pricing</strong> — Transparent 2.6% platform fee on completed transactions</div>
                     </div>
                     <div style="display:flex;gap:12px;align-items:flex-start;">
                         <div style="color:var(--warm);font-weight:600;flex-shrink:0;">✓</div>
-                        <div><strong style="color:var(--cream);">Driver Income</strong> — Drivers keep 98% of completed transaction earnings (2% platform fee)</div>
+                        <div><strong style="color:var(--cream);">Driver Income</strong> — Drivers keep 97.4% of completed transaction earnings (2.6% platform fee)</div>
                     </div>
                     <div style="display:flex;gap:12px;align-items:flex-start;">
                         <div style="color:var(--warm);font-weight:600;flex-shrink:0;">✓</div>
@@ -1392,7 +1394,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <div>
                 <h3 style="color:var(--cream);font-weight:600;margin-bottom:6px;">Platform Fee</h3>
-                <p>SOVR1N charges a 2% platform fee on completed transactions. This fee funds platform operation and support.</p>
+                <p>SOVR1N charges a 2.6% platform fee on completed transactions. This fee funds platform operation and support.</p>
+                <p style="margin-top:6px;">Card payments also carry a processing fee from our payment processor, Stripe: 2.9% plus 30&cent; per charge. Both fees come out of the seller&rsquo;s price, and the posting forms show the seller what they will receive before they post. Sellers set their own prices and may raise them to cover these fees.</p>
             </div>
             <div style="padding:12px;background:rgba(74,158,255,0.07);border-radius:var(--rad-md);border-left:2px solid var(--warm);">
                 <p style="font-size:12px;color:var(--muted);">By using SOVR1N, you agree to these terms. For complete legal terms, contact support.</p>
@@ -1433,6 +1436,12 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">Pictures required?</h3>
                 <p style="color:var(--dim);"><strong style="color:var(--cream);">Before pickup:</strong> Driver takes photos of load to document condition (protects both parties from damage claims).</p>
                 <p style="color:var(--dim);"><strong style="color:var(--cream);">At delivery:</strong> Buyer signs off confirming no damage received. This completes the contract.</p>
+            </div>
+            <div>
+                <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">What fees do sellers pay?</h3>
+                <p style="color:var(--dim);">Joining and posting are free. When a sale is paid by card, two fees come out of the price: the SOVR1N fee of 2.6%, and card processing from Stripe of 2.9% plus 30&cent; per charge.</p>
+                <p style="color:var(--dim);"><strong style="color:var(--cream);">Example:</strong> on a $20 sale, SOVR1N gets $0.52, Stripe gets $0.88, and you receive $18.60.</p>
+                <p style="color:var(--dim);">The Market and Services posting forms show this breakdown as you type your price, so you can set a price that covers the fees.</p>
             </div>
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">What area does SOVR1N serve?</h3>
@@ -1492,6 +1501,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <script is:inline src="app/auth.js"></script>
 <script is:inline src="app/listings.js"></script>
 <script is:inline src="app/search.js"></script>
+<script is:inline src="app/fees.js"></script>
 <script is:inline src="app.js"></script>
 <script is:inline src="app/home.js"></script>
 <script is:inline src="app/marketplace.js"></script>

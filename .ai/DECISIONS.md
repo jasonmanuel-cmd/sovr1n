@@ -101,3 +101,13 @@ Preserve existing modules. Only Bakersfield is open. Count one normalized email 
 - Sign-up needs **at least one identifier** (full name, business name, or username) and **one contact method** (email, which is also the sign-in). Phone stays optional.
 - Profile pictures are stored in Postgres (`users.avatar_data`, data URL ≤300KB) and served by `/api/users/avatar`, so no blob store is needed for beta.
 - Market lists items only; Services lists services only. Field lists on both forms, the equipment classes/types, the load-post layout and the homepage icons are **placeholders until Frank sends his specs**.
+
+---
+
+## Decision 009
+
+Date: 2026-12-15
+Decision: Platform fee is 2.6% of completed transactions; card processing (Stripe standard, 2.9% + 30 cents) comes out of the seller's price and is shown to the seller before posting.
+Reason: Owner moved the fee from 2% to 2.6% in his checklist FAQ update (Dec 13); on Dec 14 he asked for transparency instead of absorbing processing, and a calculator on posts showing price, SOVR1N fee, Stripe fee and what the seller receives. Developer confirmed both by email Dec 14.
+Files affected: public/app/fees.js (single source for the rates, used by the browser and api/contracts/generate.js), src/pages/index.astro, public/app.js, public/marketplace.css
+Status: Active. Open: cash option (fee and disputes on cash deals), sales tax (CPA), who pays processing on load-board deliveries once card payments exist.

@@ -142,6 +142,19 @@ body .form-help strong { color:var(--cream); }
 body .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 @media (max-width:420px) { body .form-row, body .post-choice { grid-template-columns:1fr; } }
 body .field-hint { font-size:11px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--dim); }
+/* Fee calculator on the Market and Services posting forms (public/app/fees.js) */
+body .fee-calc { border:1px solid var(--border); border-left:3px solid var(--teal); border-radius:var(--rad-md); padding:12px 14px; background:var(--surface-2); font-size:.85rem; color:var(--muted); }
+body .fee-calc-title { font:600 .8rem/1.3 var(--font-display); text-transform:uppercase; letter-spacing:.04em; color:var(--cream); margin:0 0 8px; }
+body .fee-calc-unit { text-transform:none; letter-spacing:0; font-weight:400; color:var(--dim); }
+body .fee-calc-empty, body .fee-calc-note { margin:8px 0 0; font-size:.78rem; color:var(--dim); line-height:1.5; }
+body .fee-calc-empty { margin:0; }
+body .fee-calc-rows { margin:0; display:grid; gap:4px; }
+body .fee-calc-row { display:flex; justify-content:space-between; gap:12px; }
+body .fee-calc-row dt { color:var(--muted); }
+body .fee-calc-row dd { margin:0; font-variant-numeric:tabular-nums; color:var(--cream); white-space:nowrap; }
+body .fee-calc-total { margin-top:4px; padding-top:6px; border-top:1px solid var(--border); font-weight:600; }
+body .fee-calc-total dt, body .fee-calc-total dd { color:var(--teal); }
+body .fee-calc-warn { margin:8px 0 0; font-size:.8rem; color:#ffb4a8; }
 body .delivery-options { border:1px solid var(--border); border-radius:var(--rad-md); padding:12px 14px; display:grid; gap:8px; margin:0; }
 body .delivery-options label { display:flex; align-items:center; gap:8px; font-size:.9rem; color:var(--cream); cursor:pointer; }
 body .is-disabled, body .delivery-options label.is-disabled { opacity:.45; cursor:not-allowed; filter:grayscale(1); }

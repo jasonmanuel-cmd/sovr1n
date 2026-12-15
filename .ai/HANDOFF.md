@@ -1,6 +1,23 @@
 # AI HANDOFF
 
 
+## Session 2026-12-15 (Claude, branch claude/project-thread-sr8jjy)
+
+**Why:** Frank's final installment waits on beta readiness. On Dec 14 Jay told Frank by email the fee goes 2% -> 2.6% and that sellers get a calculator on the Market and Services forms showing Stripe 2.9% + 30c, SOVR1N 2.6% and take-home, with fees spelled out in the FAQ and terms.
+
+**What changed:**
+- New `public/app/fees.js` (UMD: `window.Fees` in the browser, `module.exports` in Node). `RATES`, `breakdown(price)` (each fee rounded to the cent, seller gets the remainder so parts always sum to the price), `platformSplit(amount)` for the delivery contract, and auto-wiring of every `[data-fee-calc]` box to its `data-price-input` (and optional `data-unit-input`).
+- `src/pages/index.astro`: calculator box under the price on both posting forms; loads `app/fees.js` before `app.js`; all "2%" copy -> 2.6%, drivers keep 97.4%; Terms "Platform Fee" adds the Stripe processing line; FAQ gets "What fees do sellers pay?" with the $20 example.
+- `public/marketplace.css`: `.fee-calc*` styles.
+- `api/contracts/generate.js`: uses `platformSplit` from fees.js (2.6%); `test/api.test.js` expectations updated to 2.60 / 97.40; new `test/fees.test.js`.
+- `public/app.js` contract math -> 2.6%; dead `getPricing()` no longer claims 10% and monthly fees. Legacy root `app.js` and `index.html` got the same text edits only (not deployed).
+- Root `app/` was NOT given fees.js: it has drifted from `public/app/` and is not served.
+
+**Verification:** `npm test` 202/202 (run as a non-root user; embedded Postgres refuses root). `npm run build` passes. Browser check could not run here (no Chromium download); check the Vercel preview.
+
+**Open:** cash option and its fee/dispute handling (Frank to decide), sales tax (CPA), Stripe Connect checkout not built.
+
+
 ## Session 2026-12-07 (Codex/agent, branch cipher/sovr1n-frank-launch)
 
 **What changed (this session):**

@@ -1,5 +1,12 @@
 # TODO
 
+## Added 2026-12-15 (fees)
+
+- [ ] Review and merge the fee calculator / 2.6% draft PR after Frank walks the test checklist.
+- [ ] Owner decision: cash option for local deals (does SOVR1N charge a fee on cash, how disputes work).
+- [ ] CPA: California marketplace facilitator sales tax before card payments for goods.
+- [ ] Build Stripe Connect checkout; when it exists, charge using `public/app/fees.js` rates so the calculator and the charge cannot drift.
+
 ## Profile and transportation wireframes
 
 - [ ] Confirm the Class A–D mapping for existing loads before deploying. The preview maps the four classes to small, medium, large, and heavy in that order.

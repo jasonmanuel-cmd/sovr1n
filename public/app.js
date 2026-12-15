@@ -607,9 +607,9 @@ const App = {
       },
       pricing: {
         agreedPrice: agreedfPrice,
-        platformFee: (agreedfPrice * 0.02).toFixed(2),
-        driverEarnings: (agreedfPrice * 0.98).toFixed(2),
-        note: 'Driver receives 98% of the agreed price. Platform fee is 2% of the transaction.'
+        platformFee: (agreedfPrice * 0.026).toFixed(2),
+        driverEarnings: (agreedfPrice - Number((agreedfPrice * 0.026).toFixed(2))).toFixed(2),
+        note: 'Driver receives 97.4% of the agreed price. Platform fee is 2.6% of the transaction.'
       },
       terms: [
         '1. Driver will inspect load and take photographic documentation before pickup.',
@@ -653,7 +653,7 @@ Weight:                 ${contract.load.weight} kg
 
 PRICING & FEES:
 Total Agreed Price:     $${contract.pricing.agreedPrice}
-Platform Fee (2%):     $${contract.pricing.platformFee}
+Platform Fee (2.6%):   $${contract.pricing.platformFee}
 Driver Earnings:        $${contract.pricing.driverEarnings}
 
 Note: ${contract.pricing.note}
@@ -779,13 +779,9 @@ Date:                   _________________________
     return {
       profileFree: true,
       customerFree: true,
-      shopOwnerMonthly: 2,
-      shopOwnerAnnual: 20,
-      driverMonthly: 2,
-      driverAnnual: 20,
-      platformFeePercent: 10,
-      hotShotFeePercent: 2,
-      classAFeePercent: 2
+      // No monthly fees (owner decision Dec 7); 2.6% on completed
+      // transactions (owner decision Dec 14). Rates live in app/fees.js.
+      platformFeePercent: 2.6
     };
   },
 
