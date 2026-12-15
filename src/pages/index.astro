@@ -1129,15 +1129,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <div><label class="field-label">DELIVERY TIMEFRAME <span style="font-size:11px;color:var(--dim);">(when do you need this delivered?)</span></label><input name="timeframe" class="input-base" placeholder="e.g. Today before 3pm, Within 2 hours, This weekend" required></div>
 
             <h3 class="module-subhead">What the transporter needs</h3>
-            <div><label class="field-label">VEHICLE TYPE NEEDED <span style="font-size:11px;color:var(--dim);">(what size vehicle for this load?)</span></label><select name="vehicleType" class="input-base" required>
-                <option value="">Select vehicle class...</option>
-                <option value="car-pickup">Car/Pickup (sedan, SUV, truck)</option>
-                <option value="hotshot" disabled>Hot Shot (F250/350 + flatbed) &mdash; coming later</option>
-                <option value="class-a" disabled>Class A (semi truck + trailer) &mdash; coming later</option>
-            </select></div>
-
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-                <div><label class="field-label">CLASS</label><select name="cargoTier" class="input-base" required><option value="small">Class A Economy</option><option value="medium">Class B Pickup</option><option value="large" disabled>Class C Hotshot (coming later)</option><option value="heavy" disabled>Class D Commercial (coming later)</option></select></div>
+                <div><label class="field-label">VEHICLE CLASS NEEDED</label><select name="cargoTier" class="input-base" required><option value="small">Class A Economy</option><option value="medium">Class B Pickup</option><option value="large" disabled>Class C Hotshot (coming later)</option><option value="heavy" disabled>Class D Commercial (coming later)</option></select></div>
                 <div><label class="field-label">EQUIPMENT TYPE</label><select name="equipmentType" id="post-load-equipment" class="input-base"><option value="">Any</option></select></div>
             </div>
             <div><label class="field-label">WEIGHT (KG) <span style="font-size:11px;color:var(--dim);">(approximate is fine)</span></label><input name="weightKg" type="number" min="0" step="0.1" class="input-base" placeholder="Best guess, e.g. 40"></div>
@@ -1417,9 +1410,11 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">What are the vehicle classes?</h3>
-                <p style="color:var(--dim);"><strong style="color:var(--cream);">Cars/Pickups:</strong> Sedans, SUVs, pickup trucks for small loads</p>
-                <p style="color:var(--dim);"><strong style="color:var(--cream);">Hot Shot:</strong> F250/350 with flatbed trailer, max ~15,000-20,000 lbs</p>
-                <p style="color:var(--dim);"><strong style="color:var(--cream);">Class A:</strong> Full-size semi trucks with trailers</p>
+                <p style="color:var(--dim);"><strong style="color:var(--cream);">Class A Economy:</strong> Cars and SUVs for small loads</p>
+                <p style="color:var(--dim);"><strong style="color:var(--cream);">Class B Pickup:</strong> Pickup trucks for medium loads</p>
+                <p style="color:var(--dim);"><strong style="color:var(--cream);">Class C Hotshot:</strong> Heavy-duty pickups with flatbed trailers (coming later)</p>
+                <p style="color:var(--dim);"><strong style="color:var(--cream);">Class D Commercial:</strong> Commercial trucks and semis (coming later)</p>
+                <p style="color:var(--dim);">Economy and Pickup are open during beta.</p>
             </div>
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">Weight limits by vehicle?</h3>
