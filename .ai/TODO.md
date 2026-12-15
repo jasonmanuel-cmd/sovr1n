@@ -1,5 +1,50 @@
 # TODO
 
+## Current open items (2026-12-15) — read this section first
+
+Everything below "History" is the older log. Items there that are not repeated
+here are done, obsolete (Supabase era, replaced by Neon in PR #41), or folded in.
+
+Production check 2026-12-15: /api/health?deep=1 database ok; /api/loads 200.
+AI Gateway reports `credits_required`, so the "AI draft" buttons stay hidden
+(the frontend already handles that).
+
+### Frank (content / business sign-off)
+- [ ] Final Market and Service form fields (current fields are placeholders).
+- [ ] Equipment classes, equipment types, transporter sign-up requirements
+      (`lib/transport.js` + `Marketplace.classes`/`equipmentTypes` in `public/app/marketplace.js`).
+- [ ] Load-post layout for the shipper and transporter sections.
+- [ ] Final homepage icons (generic SVGs for now).
+- [ ] Beta scope sign-off.
+- [ ] Review FAQ, Terms, About and pricing copy (2% platform fee, 98% to driver).
+- [ ] Legal entity for the privacy policy, and a lawyer's look at it and at the
+      "legally binding" contract wording.
+- [ ] Stripe: sandbox account and the checkout scenario he wants.
+- [ ] Domain access so sovr1n.com can be verified in Resend (DNS at Namecheap).
+- [ ] Class A–D mapping for existing loads (small/medium/large/heavy).
+
+### Jason (owner decisions, keys, accounts)
+- [ ] LICENSE copyright holder (currently Jason Manuel).
+- [ ] Scrub old personal details from git history? (force-push; needs a yes).
+- [ ] Which Neon account owns production branch `br-odd-voice-be3ylqm1`; record the login.
+- [ ] Empty Neon project `floral-glade-26253389` and old Supabase `pebqmuumwygrpjofdwfy`: keep or retire.
+- [ ] Add sovr1n.com in Resend once Frank grants DNS, then paste SPF/DKIM at Namecheap.
+- [ ] Neon AI Gateway credits, only if the "AI draft" feature is wanted.
+- [ ] One real sign-up on production (avoid fake accounts on Frank's site).
+- [ ] Dependabot PRs #46 (minimatch patch) and #47 (includes @vercel/functions 4.0 major).
+
+### Later scope (not beta)
+- [ ] "Add to load board" on market listings after 50 members + legal review.
+- [ ] Open Hotshot and Commercial classes (flip `open` in `lib/transport.js` and `public/app/marketplace.js`).
+- [ ] Messaging notifications / real-time updates.
+- [ ] Payments checkout, Rentals, Community Calendar.
+- [ ] Root `index.html` / `beta.html` are legacy copies Astro does not build from;
+      `beta.html` must stay identical to `public/beta.html` per DECISIONS 003.
+
+---
+
+## History
+
 ## Profile and transportation wireframes
 
 - [ ] Confirm the Class A–D mapping for existing loads before deploying. The preview maps the four classes to small, medium, large, and heavy in that order.
@@ -45,7 +90,7 @@
 
 ## Medium Priority
 
-- [ ] **Remove or archive Flutter/Dart files** — `lib/main.dart`, `lib/app_test.dart`, `lib/core/`, `lib/data/`, `lib/domain/`, `lib/ui/`, `pubspec.yaml` are leftover from an abandoned mobile prototype. They clutter the repo and are not used.
+- [x] (removed 2026-12-15) **Remove or archive Flutter/Dart files** — `lib/main.dart`, `lib/app_test.dart`, `lib/core/`, `lib/data/`, `lib/domain/`, `lib/ui/`, `pubspec.yaml` are leftover from an abandoned mobile prototype. They clutter the repo and are not used.
 
 - [x] **Fix email/send.js absolute URL** — `api/beta/signup.js` now uses `req.headers.host` to construct the base URL dynamically (works in both production and preview).
 
@@ -61,7 +106,7 @@
 
 - [ ] **Admin beta tester dashboard** — `public/beta/admin.html` and `api/beta/testers.js` exist. Needs auth gating and testing.
 
-- [ ] **Consolidate app/ duplication** — `app/` at root and `public/app/` are now duplicates. When editing JS scripts, update both. Long-term: delete root `app/` and use only `public/app/` as canonical. Update `.astro` page script src paths if needed.
+- [x] (root app/ removed 2026-12-15) **Consolidate app/ duplication** — `app/` at root and `public/app/` are now duplicates. When editing JS scripts, update both. Long-term: delete root `app/` and use only `public/app/` as canonical. Update `.astro` page script src paths if needed.
 - [x] **Merge feature branch** — PR #10 merged 2026-10-06. Astro migration, beta-signup page, marketplace schema, .ai/ memory, launch countdown all on main.
 
 ## Done

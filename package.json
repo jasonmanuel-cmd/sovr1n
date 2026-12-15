@@ -25,7 +25,6 @@
     "pg": "^8.23.1",
     "stripe": "^23.2.0"
   },
-  "main": "app.js",
   "directories": {
     "lib": "lib",
     "test": "test"

@@ -51,9 +51,11 @@ Do not assume unfinished work should be replaced.
 
 - `beta.html` (project root) and `public/beta.html` MUST always be identical.
   Vercel merges public/ into the web root — both copies are required for routing.
-- `app/config.js` is loaded client-side. Never put service role keys or secrets there.
-- Supabase project ID: pebqmuumwygrpjofdwfy
-- Schema must be applied in order: supabase/schema.sql → supabase/migrations/001_marketplace_v2.sql → migrations/001_create_beta_signups.sql
+- Frontend JS lives only in `public/app/` (the old root `app/` copy was removed
+  2026-12-15). `public/app/config.js` is loaded client-side. Never put secrets there.
+- Backend data is Neon Postgres (PR #41). Schema is `neon/schema.sql`, applied with
+  `node scripts/db-push.js` BEFORE deploying code that needs new columns.
+  The old Supabase project (pebqmuumwygrpjofdwfy) is no longer used by the app.
 
 ## AFTER COMPLETING WORK
 
