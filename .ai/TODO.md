@@ -1,5 +1,17 @@
 # TODO
 
+## Added 2026-12-18 (Dec 17 call fixes)
+
+- [ ] **Before merging the Dec 18 PR:** run `npm run db:push` against production Neon (adds `users.contact`). Public profiles load without it, but saving contact links fails until it exists.
+- [ ] Frank walks the preview by Sunday Dec 20: go or no-go for the no-charge beta.
+- [ ] Cash disclaimer: the call notes list it for Jay, but Jay's Dec 17 packet parks cash for the paid launch. Owner decision; a lawyer should read the final wording.
+- [ ] Frank's mission statement FAQ is in Proton Drive (not reachable from here). Paste it in to update the FAQ.
+- [ ] Distance filter for buyers (needs ZIP coordinates for Kern County).
+- [ ] Loads still show full pickup and drop-off street addresses on the public load detail. Decide when drivers should see them.
+- [ ] `/api/providers/:id` still returns the provider's full legal name.
+- [ ] Seller pass ($2 / 3 months, $6 / year): off during beta, not built.
+
+
 ## Added 2026-12-15 (fees)
 
 - [ ] Review and merge the fee calculator / 2.6% draft PR after Frank walks the test checklist.
