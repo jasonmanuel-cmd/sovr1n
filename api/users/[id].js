@@ -1,10 +1,12 @@
 // GET /api/users/:id — a person's public page: the name they chose to
 // show, picture, city, bio, member-since, active listings and fleet.
-// Never returns email, phone, or anything used to sign in.
+// Never returns the sign-in email, phone, or anything used to sign in. A
+// member's own contact links appear only if they chose to show them.
 const { query } = require('../../lib/db');
 const { notFound, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, isUuid } = require('../../lib/security');
 const { displayName, avatarUrl } = require('../../lib/people');
+const { publicContact } = require('../../lib/contact');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
@@ -15,7 +17,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const people = await query`
-      SELECT id, full_name, business_name, username, display_as, avatar_url, bio, city,
+      SELECT id, full_name, business_name, username, display_as, avatar_url, bio, city, contact,
         (avatar_data IS NOT NULL) AS has_avatar, created_at, updated_at
       FROM users WHERE id = ${id}
     `;
@@ -46,6 +48,8 @@ module.exports = async function handler(req, res) {
         businessName: person.display_as === 'business' ? null : person.business_name || null,
         avatarUrl: avatarUrl(person),
         bio: person.bio || '',
+        // Only when the member ticked "Show on my public profile".
+        contact: publicContact(person.contact),
         city: person.city,
         memberSince: person.created_at,
         rating: provider[0]?.rating_count

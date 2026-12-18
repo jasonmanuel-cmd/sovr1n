@@ -63,6 +63,53 @@ const People = {
     }
   },
 
+  // Website, social pages, email and phone a member chose to show
+  // (Dec 17 call). The API only sends them when the member ticked "show".
+  contactList(contact) {
+    if (!contact) return null;
+    const links = [];
+    const web = url => {
+      if (!/^https?:\/\//i.test(url || '')) return null;
+      const a = this.el('a', 'contact-link');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer nofollow ugc';
+      let label = url;
+      try { const u = new URL(url); label = (u.hostname.replace(/^www\./, '') + u.pathname).replace(/\/$/, ''); } catch (_) { /* keep url */ }
+      a.textContent = label;
+      return a;
+    };
+    if (contact.website) { const a = web(contact.website); if (a) links.push(['Website', a, 'website']); }
+    (contact.social || []).forEach(url => { const a = web(url); if (a) links.push(['Social', a, 'social']); });
+    if (contact.email && /^[^\s@]+@[^\s@]+$/.test(contact.email)) {
+      const a = this.el('a', 'contact-link', contact.email);
+      a.href = 'mailto:' + contact.email;
+      links.push(['Email', a, 'email']);
+    }
+    if (contact.phone) {
+      const a = this.el('a', 'contact-link', contact.phone);
+      a.href = 'tel:' + contact.phone.replace(/[^\d+]/g, '');
+      links.push(['Phone', a, 'phone']);
+    }
+    const labels = { message: 'SOVR1N messages', email: 'email', phone: 'phone', website: 'their website', social: 'their social page' };
+    if (!links.length && contact.preferred === 'message') return null;
+    const box = this.el('div', 'public-profile-contact');
+    if (contact.preferred) box.append(this.el('p', 'public-profile-prefers', 'Prefers ' + (labels[contact.preferred] || 'SOVR1N messages')));
+    if (links.length) {
+      const list = this.el('dl', 'contact-list');
+      links.forEach(([label, link]) => {
+        const row = this.el('div');
+        row.append(this.el('dt', null, label));
+        const dd = this.el('dd');
+        dd.append(link);
+        row.append(dd);
+        list.append(row);
+      });
+      box.append(list);
+    }
+    return box;
+  },
+
   renderProfile(data, body) {
     const { profile, listings = [], equipment = [] } = data;
     const isMe = Auth.currentUser?.id === profile.id;
@@ -78,6 +125,8 @@ const People = {
     ].filter(Boolean).join(' · ');
     card.append(this.el('p', 'public-profile-meta', meta));
     if (profile.bio) card.append(this.el('p', 'public-profile-bio', profile.bio));
+    const contact = this.contactList(profile.contact);
+    if (contact) card.append(contact);
     const actions = this.el('div', 'public-profile-actions');
     if (isMe) {
       actions.append(Marketplace.action('Edit my profile', () => Marketplace.openProfile({ edit: true })));

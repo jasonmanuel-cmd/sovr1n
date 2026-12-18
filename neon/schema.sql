@@ -487,6 +487,11 @@ ALTER TABLE public.users ADD COLUMN IF NOT EXISTS avatar_data TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_key
   ON public.users (lower(username)) WHERE username IS NOT NULL;
 
+-- Dec 17 call: optional contact links on a member's profile (website,
+-- social pages, business email or phone) and how they prefer to be reached.
+-- Shown publicly only when contact.public is true (lib/contact.js).
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS contact JSONB NOT NULL DEFAULT '{}'::jsonb;
+
 -- Form-specific listing fields (quantity, condition, availability,
 -- lead time, delivery options, ...). Kept as JSON until Frank's final
 -- field list for the Market and Service forms is in.

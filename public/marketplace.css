@@ -237,3 +237,15 @@ body .fee-calc-net .field-label { display:block; margin-bottom:4px; }
 body .fee-calc-price dd { font-weight:600; }
 body .fee-calc-use { margin-top:10px; width:100%; }
 body .listing-meta { flex-wrap:wrap; row-gap:4px; }
+/* Profile contact links (Dec 17 call) */
+body .profile-contact { border:1px solid var(--border); border-radius:var(--rad-md); padding:12px 14px; display:grid; gap:10px; margin:0; }
+body .profile-contact legend { padding:0 6px; font:600 .8rem/1.3 var(--font-display); color:var(--cream); }
+body .profile-editor .profile-contact-public { display:flex; align-items:flex-start; gap:8px; color:var(--cream); }
+body .profile-editor .profile-contact-public input { margin-top:3px; width:18px; height:18px; flex:none; }
+body .public-profile-contact { margin:12px auto 0; max-width:420px; text-align:left; }
+body .public-profile-prefers { font-size:.82rem; color:var(--dim); margin:0 0 6px; text-align:center; }
+body .contact-list { margin:0; display:grid; gap:6px; }
+body .contact-list > div { display:flex; gap:10px; align-items:baseline; }
+body .contact-list dt { flex:0 0 64px; font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--dim); }
+body .contact-list dd { margin:0; min-width:0; overflow-wrap:anywhere; }
+body .contact-link { color:var(--warm); text-decoration:underline; text-underline-offset:2px; }

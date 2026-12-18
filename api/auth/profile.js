@@ -4,6 +4,7 @@ const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isValidPhone } = require('../../lib/security');
 const { isProfane } = require('../../lib/profanity');
 const { DISPLAY_AS, USERNAME_PATTERN, displayName, avatarUrl } = require('../../lib/people');
+const { cleanContact } = require('../../lib/contact');
 
 const VALID_ROLES = ['customer', 'service_provider', 'driver', 'load_board'];
 const VALID_VEHICLE_CLASSES = new Set(['car-pickup', 'hotshot', 'class-b', 'class-a']);
@@ -22,6 +23,7 @@ function profilePayload(data) {
     displayAs: data.display_as || 'name',
     displayName: displayName(data),
     bio: data.bio || '',
+    contact: data.contact || {},
     avatarUrl: avatarUrl(data),
     roles: data.roles || [],
     isVerified: data.is_verified || false,
@@ -76,7 +78,13 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'PUT') {
-      const { fullName, businessName, phone, city, avatarUrl, addRole, vehicleClass, username, displayAs, bio } = req.body || {};
+      const { fullName, businessName, phone, city, avatarUrl, addRole, vehicleClass, username, displayAs, bio, contact } = req.body || {};
+      let cleanedContact;
+      if (contact !== undefined) {
+        const result = cleanContact(contact);
+        if (result.error) return badRequest(res, result.error);
+        cleanedContact = result.contact;
+      }
       const cleanUsername = username === undefined ? undefined : sanitizeText(username, 24);
       const cleanBusiness = businessName === undefined ? undefined : sanitizeText(businessName, 120);
 
@@ -106,6 +114,7 @@ module.exports = async function handler(req, res) {
       if (cleanUsername !== undefined) updates.push(sql`username = ${cleanUsername || null}`);
       if (displayAs !== undefined) updates.push(sql`display_as = ${displayAs}`);
       if (bio !== undefined) updates.push(sql`bio = ${sanitizeText(bio, 600) || null}`);
+      if (cleanedContact !== undefined) updates.push(sql`contact = ${JSON.stringify(cleanedContact)}::jsonb`);
       if (phone !== undefined) updates.push(sql`phone = ${sanitizeText(phone, 40) || null}`);
       // city is required on the row; an empty value leaves it as it is.
       if (city !== undefined && sanitizeText(city, 100)) updates.push(sql`city = ${sanitizeText(city, 100)}`);

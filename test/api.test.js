@@ -1093,7 +1093,7 @@ dbTest('PUT /auth/profile changes what was sent and adds a role once', async () 
   assert.deepEqual(r.body, {
     id: f.cy.id, email: 'cy@example.com', fullName: 'Cy Updated', businessName: 'Cy Co', phone: '(661) 555-0177',
     city: 'Delano', avatarUrl: 'https://example.com/cy.png', roles: ['customer', 'driver', 'load_board'],
-    isVerified: false, vehicleClass: 'class-b', username: '', displayAs: 'name', displayName: 'Cy Updated', bio: '',
+    isVerified: false, vehicleClass: 'class-b', username: '', displayAs: 'name', displayName: 'Cy Updated', bio: '', contact: {},
   });
 
   r = await put({});
@@ -1703,4 +1703,38 @@ dbTest('loads record the equipment they need and the board filters by it', async
   assert.deepEqual(r.body.loads.map(l => l.title), ['Frozen food']);
   r = await api('api/loads/[id].js', { method: 'PUT', as: f.ada, query: { id: f.sofaLoad.id }, body: { equipmentType: 'pickup-bed' } });
   assert.equal(r.body.load.equipment_type, 'pickup-bed');
+});
+
+dbTest('profile contact links stay private until the member chooses to show them (Dec 17 call)', async () => {
+  const contact = { website: 'adaspecans.com', social: ['instagram.com/adaspecans', 'javascript-is-fine.com'], email: 'shop@adaspecans.com', phone: '661-555-0142', preferred: 'email' };
+  let r = await api('api/auth/profile.js', { method: 'PUT', as: f.ada, body: { contact } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.contact, {
+    website: 'https://adaspecans.com/', social: ['https://instagram.com/adaspecans', 'https://javascript-is-fine.com/'],
+    email: 'shop@adaspecans.com', phone: '661-555-0142', preferred: 'email', public: false,
+  });
+  r = await api('api/users/[id].js', { query: { id: f.ada.id } });
+  assert.equal(r.body.profile.contact, null, 'hidden until the member ticks show');
+
+  r = await api('api/auth/profile.js', { method: 'PUT', as: f.ada, body: { contact: { ...contact, public: true } } });
+  assert.equal(r.status, 200);
+  r = await api('api/users/[id].js', { query: { id: f.ada.id } });
+  assert.deepEqual(r.body.profile.contact, {
+    website: 'https://adaspecans.com/', social: ['https://instagram.com/adaspecans', 'https://javascript-is-fine.com/'],
+    email: 'shop@adaspecans.com', phone: '661-555-0142', preferred: 'email',
+  });
+  assert.equal(JSON.stringify(r.body).includes('ada@example.com'), false, 'sign-in email never shown');
+
+  for (const [bad, message] of [
+    [{ website: 'javascript:alert(1)' }, /website/],
+    [{ social: ['data:text/html,hi'] }, /social/],
+    [{ email: 'not-an-email' }, /email/],
+    [{ phone: 'call me' }, /phone/],
+    [{ preferred: 'phone' }, /prefer/],
+    ['links', /format/],
+  ]) {
+    r = await api('api/auth/profile.js', { method: 'PUT', as: f.ada, body: { contact: bad } });
+    assert.equal(r.status, 400, JSON.stringify(bad));
+    assert.match(r.body.error, message);
+  }
 });
