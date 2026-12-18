@@ -30,3 +30,6 @@
     transform: translateY(1.4%);
 }
 .sov-brand:focus-visible { outline: 2px solid var(--sov-blue); outline-offset: 3px; }
+/* Dec 17: Frank's logo is cropped tight (1200 x 194), so show it whole. */
+.sov-brand { aspect-ratio: auto; overflow: visible; }
+.sov-brand img { transform: none; }

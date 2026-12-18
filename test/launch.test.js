@@ -12,7 +12,7 @@ test('homepage follows the supplied sketch and does not load a map or trending f
   const page = read('src/pages/index.astro');
   assert.doesNotMatch(page, /id="(?:city-map|trending-grid)"|leaflet@/);
   const home = read('src/components/LaunchHome.astro');
-  assert.match(home, /sovr1n-launch-wordmark\.png[\s\S]+mission[\s\S]+Public beta/);
+  assert.match(home, /sovr1n-logo\.png[\s\S]+mission[\s\S]+Public beta/);
   for (const label of ['Market', 'Transportation', 'Services', 'Rentals', 'Community Calendar', 'Request Your City']) assert.ok(home.includes(label), label);
   assert.match(home, /id="launch-state"[\s\S]+id="launch-city"/);
 });
