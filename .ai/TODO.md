@@ -5,7 +5,7 @@
 - [ ] **Before merging the Dec 18 PR:** run `npm run db:push` against production Neon (adds `users.contact`). Public profiles load without it, but saving contact links fails until it exists.
 - [ ] Frank walks the preview by Sunday Dec 20: go or no-go for the no-charge beta.
 - [ ] Cash disclaimer: the call notes list it for Jay, but Jay's Dec 17 packet parks cash for the paid launch. Owner decision; a lawyer should read the final wording.
-- [ ] Frank's mission statement FAQ is in Proton Drive (not reachable from here). Paste it in to update the FAQ.
+- [x] Frank's Why SOVR1N / Who We Serve copy is on About (Dec 18). Open: confirm $2 quarterly unlock, the cash line, and lawyer review of "never sell your information", "documented and protected", "guaranteed delivery contracts".
 - [ ] Distance filter for buyers (needs ZIP coordinates for Kern County).
 - [ ] Loads still show full pickup and drop-off street addresses on the public load detail. Decide when drivers should see them.
 - [ ] `/api/providers/:id` still returns the provider's full legal name.
