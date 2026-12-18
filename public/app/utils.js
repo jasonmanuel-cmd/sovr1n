@@ -88,6 +88,13 @@ const Utils = {
     return name.split(/\s+/).map(w => w[0] || '').slice(0, 2).join('').toUpperCase();
   },
 
+  // "ZIP 93308 · within 20 miles" from a listing's details, or '' (Dec 17
+  // call: listings show a ZIP and radius, never a street address).
+  listingArea(details) {
+    if (!details || !/^\d{5}$/.test(details.zip || '')) return '';
+    return 'ZIP ' + details.zip + (details.radiusMiles ? ' \u00b7 within ' + details.radiusMiles + ' miles' : '');
+  },
+
   renderListingCard(listing) {
     const user = listing.users;
     const photo = listing.photos?.[0] || '';
@@ -106,7 +113,8 @@ const Utils = {
           <p class="listing-desc">${this.escapeHtml(this.truncate(listing.description, 50))}</p>
           ${priceHtml}
           <div class="listing-meta">
-            ${listing.poster && window.People ? People.linkHtml(listing.poster, listing.user_id) : (user ? `<span class="listing-seller"><span class="seller-avatar">${this.escapeHtml(this.initials(user.full_name || user.fullName))}</span>${this.escapeHtml(user.full_name || user.fullName)}</span>` : '')}
+            ${listing.poster && typeof People !== 'undefined' ? People.linkHtml(listing.poster, listing.user_id) : ''}
+            ${this.listingArea(listing.details) ? `<span class="listing-area">${this.escapeHtml(this.listingArea(listing.details))}</span>` : ''}
             <span>${this.timeAgo(listing.created_at)}</span>
           </div>
         </div>

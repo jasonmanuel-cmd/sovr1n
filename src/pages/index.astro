@@ -1215,6 +1215,13 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <div><label class="field-label" for="market-availability">AVAILABILITY <span class="field-hint">(when can buyers pick up?)</span></label><input id="market-availability" name="availability" class="input-base" maxlength="300" placeholder="e.g. Weekdays after 5pm, Saturdays 9-12"></div>
             <div><label class="field-label" for="market-lead">ADVANCE NOTICE / PREP TIME <span class="field-hint">(optional)</span></label><input id="market-lead" name="leadTime" class="input-base" maxlength="120" placeholder="e.g. Order 2 days ahead, 45 min cook time"></div>
+            <div class="form-row">
+                <div><label class="field-label" for="market-zip">ZIP CODE <span class="field-hint">(shown instead of your address)</span></label><input id="market-zip" name="zip" class="input-base" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="e.g. 93308" required aria-describedby="market-zip-note"></div>
+                <div><label class="field-label" for="market-radius">BUYERS WITHIN</label>
+                    <select id="market-radius" name="radiusMiles" class="input-base"><option value="20">20 miles</option><option value="30">30 miles</option></select>
+                </div>
+            </div>
+            <p id="market-zip-note" class="field-hint" style="margin-top:-6px;">Buyers see your ZIP code and distance, never your street address.</p>
             <fieldset class="delivery-options">
                 <legend class="field-label">DELIVERY OPTIONS</legend>
                 <label><input type="checkbox" name="delivery" value="pickup" checked> Buyer picks up</label>
@@ -1270,6 +1277,13 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <div><label class="field-label" for="service-availability">AVAILABILITY <span class="field-hint">(days and hours)</span></label><input id="service-availability" name="availability" class="input-base" maxlength="300" placeholder="e.g. Mon-Fri 8am-5pm"></div>
             <div><label class="field-label" for="service-lead">BOOK HOW FAR AHEAD? <span class="field-hint">(advance notice / prep time)</span></label><input id="service-lead" name="leadTime" class="input-base" maxlength="120" placeholder="e.g. 2 days notice, 3 hours cook time"></div>
+            <div class="form-row">
+                <div><label class="field-label" for="service-zip">ZIP CODE <span class="field-hint">(shown instead of your address)</span></label><input id="service-zip" name="zip" class="input-base" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="e.g. 93308" required aria-describedby="service-zip-note"></div>
+                <div><label class="field-label" for="service-radius">I SERVE WITHIN</label>
+                    <select id="service-radius" name="radiusMiles" class="input-base"><option value="20">20 miles</option><option value="30">30 miles</option></select>
+                </div>
+            </div>
+            <p id="service-zip-note" class="field-hint" style="margin-top:-6px;">Buyers see your ZIP code and distance, never your street address.</p>
             <div><label class="field-label" for="service-area">SERVICE AREA <span class="field-hint">(optional)</span></label><input id="service-area" name="serviceArea" class="input-base" maxlength="120" placeholder="e.g. Bakersfield and Oildale"></div>
             <div><label class="field-label" for="service-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="service-tags" name="tags" class="input-base" placeholder="e.g. yard, weekly"></div>
             <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Services</button>

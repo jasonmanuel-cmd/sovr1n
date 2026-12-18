@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
 
       await query`UPDATE listings SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`;
 
-      const [listing] = await attachPosters(await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']), 'user_id');
+      const [listing] = await attachPosters(await attachUsers(rows, 'user_id', ['avatar_url']), 'user_id');
       return res.status(200).json({ listing });
     } catch (err) {
       return serverError(res, err.message);

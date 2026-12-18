@@ -285,7 +285,7 @@ dbTest('GET /listings filters, pages, counts, and embeds the owner', async () =>
   assert.equal(r.body.total, 1);
   assert.equal(r.body.page, 1);
   assert.equal(r.body.limit, 50);
-  assert.deepEqual(r.body.listings[0].users, { full_name: 'Ada Poster', avatar_url: null });
+  assert.deepEqual(r.body.listings[0].users, { avatar_url: null });
   assert.deepEqual(r.body.listings[0].tags, ['furniture', 'desk']);
   assert.equal(Number(r.body.listings[0].price), 120);
 
@@ -356,7 +356,7 @@ dbTest('GET /listings/:id returns the listing, counts the view, and 404s for unk
   let r = await api('api/listings/[id].js', { query: { id: f.desk.id } });
   assert.equal(r.status, 200);
   assert.equal(r.body.listing.title, 'Oak desk');
-  assert.deepEqual(r.body.listing.users, { full_name: 'Ada Poster', avatar_url: null });
+  assert.deepEqual(r.body.listing.users, { avatar_url: null });
   await api('api/listings/[id].js', { query: { id: f.desk.id } });
   const [row] = await db.sql('SELECT views FROM listings WHERE id = $1', [f.desk.id]);
   assert.equal(row.views, 2);
@@ -410,7 +410,7 @@ dbTest('GET /listings/search matches title, description, and tags, and logs sear
   r = await api('api/listings/search.js', { query: { q: 'desk', city: 'Bakersfield', limit: '50' } });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.listings.map(l => l.title), ['Oak desk']);
-  assert.deepEqual(r.body.listings[0].users, { full_name: 'Ada Poster', avatar_url: null });
+  assert.deepEqual(r.body.listings[0].users, { avatar_url: null });
   assert.equal(r.body.total, 1);
   assert.equal(r.body.query, 'desk');
   assert.equal(r.body.page, 1);
@@ -467,7 +467,7 @@ dbTest('GET /loads filters by city, status, and cargo tier, and pages by page nu
   assert.equal(r.body.total, 3);
   assert.equal(r.body.page, 1);
   assert.equal(r.body.limit, 20);
-  assert.deepEqual(r.body.loads[0].users, { full_name: 'Ada Poster', city: 'Bakersfield', avatar_url: null });
+  assert.deepEqual(r.body.loads[0].users, { city: 'Bakersfield', avatar_url: null });
 
   r = await api('api/loads/index.js', { query: { city: 'Bakersfield', cargoTier: 'large' } });
   assert.deepEqual(r.body.loads.map(l => l.title), ['Pallet 3', 'Pallet 2', 'Pallet 1']);
@@ -519,7 +519,7 @@ dbTest('POST /loads stores the form fields, including the details the board pars
   assert.equal(load.weight_kg, '90.00');
   assert.equal(load.offered_price, '120.00');
   assert.equal(load.dimensions, '70x30x30 in');
-  assert.deepEqual(load.users, { full_name: 'Ben Driver', city: 'Bakersfield', avatar_url: null });
+  assert.deepEqual(load.users, { city: 'Bakersfield', avatar_url: null });
   assert.equal(load.description, [
     'Ground floor both ends', '—',
     'Delivery timeframe: Saturday morning',
@@ -566,7 +566,7 @@ dbTest('GET /loads/:id returns the load with its poster and 404s for unknown ids
   let r = await api('api/loads/[id].js', { query: { id: f.sofaLoad.id } });
   assert.equal(r.status, 200);
   assert.equal(r.body.load.title, 'Move a sofa');
-  assert.deepEqual(r.body.load.users, { full_name: 'Ada Poster', city: 'Bakersfield', avatar_url: null });
+  assert.deepEqual(r.body.load.users, { city: 'Bakersfield', avatar_url: null });
 
   for (const id of [UNKNOWN_ID, 'load-1']) {
     r = await api('api/loads/[id].js', { query: { id } });
@@ -599,7 +599,7 @@ dbTest('PUT /loads/:id accepts everything the edit form sends and changes only e
   assert.equal(r.body.load.offered_price, '95.00');
   assert.equal(r.body.load.weight_kg, null);
   assert.equal(r.body.load.status, 'open');
-  assert.deepEqual(r.body.load.users, { full_name: 'Ada Poster', city: 'Bakersfield', avatar_url: null });
+  assert.deepEqual(r.body.load.users, { city: 'Bakersfield', avatar_url: null });
 
   r = await api('api/loads/[id].js', { method: 'PUT', query: { id: f.sofaLoad.id }, as: f.ada, body: { offeredPrice: '100' } });
   assert.equal(r.status, 200);
@@ -720,7 +720,7 @@ dbTest('GET /providers lists active providers, best rated first', async () => {
   assert.equal(r.body.total, 2);
   assert.equal(r.body.page, 1);
   assert.equal(r.body.limit, 20);
-  assert.deepEqual(r.body.providers[1].users, { full_name: 'Ada Poster', avatar_url: null });
+  assert.deepEqual(r.body.providers[1].users, { avatar_url: null });
 
   r = await api('api/providers/index.js', { query: { category: 'moving' } });
   assert.equal(r.body.total, 3);
@@ -1676,6 +1676,20 @@ dbTest('listing details keep only the known form fields, and listings carry the 
   await db.sql(`UPDATE users SET username = 'adam', display_as = 'username' WHERE id = $1`, [f.ada.id]);
   r = await api('api/listings/index.js', { query: { city: 'Bakersfield', type: 'market' } });
   assert.deepEqual(r.body.listings[0].poster, { id: f.ada.id, name: 'adam', avatarUrl: null });
+});
+
+dbTest('listings show a ZIP and a 20 or 30 mile radius, never more (Dec 17 call)', async () => {
+  let r = await api('api/listings/index.js', { method: 'POST', as: f.ada, body: {
+    title: 'Pecans', type: 'market', details: { zip: '93308', radiusMiles: '30', streetAddress: '123 Main St' },
+  } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual(r.body.listing.details, { zip: '93308', radiusMiles: 30 });
+  for (const [zip, radiusMiles, expected] of [
+    ['9330', 20, {}], ['93308-1234', 20, {}], ['93308', 25, { zip: '93308' }], ['', 20, {}], [' 93301 ', 20, { zip: '93301', radiusMiles: 20 }],
+  ]) {
+    r = await api('api/listings/[id].js', { method: 'PUT', as: f.ada, query: { id: r.body.listing.id }, body: { details: { zip, radiusMiles } } });
+    assert.deepEqual(r.body.listing.details, expected, `${zip} / ${radiusMiles}`);
+  }
 });
 
 dbTest('loads record the equipment they need and the board filters by it', async () => {

@@ -236,3 +236,4 @@ body .fee-calc-net { margin:0 0 10px; }
 body .fee-calc-net .field-label { display:block; margin-bottom:4px; }
 body .fee-calc-price dd { font-weight:600; }
 body .fee-calc-use { margin-top:10px; width:100%; }
+body .listing-meta { flex-wrap:wrap; row-gap:4px; }

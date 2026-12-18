@@ -479,11 +479,13 @@ const Marketplace = {
   editListing(item) {
     const disclosure = document.createElement('details');
     disclosure.className = 'profile-edit';
-    disclosure.innerHTML = '<summary>Edit listing</summary><form><label>Title<input class="input-base" name="title" required></label><label>Description<textarea class="input-base" name="description"></textarea></label><label>Price<input class="input-base" name="price" type="number" min="0" step="0.01"></label><button class="btn-primary btn-sm" type="submit">Save changes</button></form>';
+    disclosure.innerHTML = '<summary>Edit listing</summary><form><label>Title<input class="input-base" name="title" required></label><label>Description<textarea class="input-base" name="description"></textarea></label><label>Price<input class="input-base" name="price" type="number" min="0" step="0.01"></label><div class="form-row"><label>ZIP code<input class="input-base" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code"></label><label>Within<select class="input-base" name="radiusMiles"><option value="20">20 miles</option><option value="30">30 miles</option></select></label></div><p class="field-hint">Buyers see your ZIP code and distance, never your street address.</p><button class="btn-primary btn-sm" type="submit">Save changes</button></form>';
     const form = disclosure.querySelector('form');
     form.elements.title.value = item.title;
     form.elements.description.value = item.description || '';
     form.elements.price.value = item.price ?? '';
+    form.elements.zip.value = item.details?.zip || '';
+    form.elements.radiusMiles.value = String(item.details?.radiusMiles || 20);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const button = form.querySelector('button');
@@ -491,6 +493,11 @@ const Marketplace = {
       const changes = Object.fromEntries(new FormData(form));
       changes.title = changes.title.trim();
       changes.price = changes.price === '' ? null : Number(changes.price);
+      // details is saved whole, so keep the listing's other details.
+      changes.details = { ...(item.details || {}), zip: changes.zip.trim(), radiusMiles: changes.radiusMiles };
+      if (!changes.details.zip) { delete changes.details.zip; delete changes.details.radiusMiles; }
+      delete changes.zip;
+      delete changes.radiusMiles;
       try {
         if (!changes.title) throw new Error('Enter a listing title.');
         await Listings.update(item.id, changes);

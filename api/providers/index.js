@@ -29,7 +29,7 @@ module.exports = async function handler(req, res) {
         LIMIT ${limit} OFFSET ${offset}
       `;
       const counted = await query`SELECT count(*)::int AS count FROM service_providers WHERE ${filter}`;
-      const providers = await attachPosters(await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']), 'user_id');
+      const providers = await attachPosters(await attachUsers(rows, 'user_id', ['avatar_url']), 'user_id');
 
       return res.status(200).json({ providers, total: counted[0].count, page, limit });
     } catch (err) {

@@ -198,10 +198,11 @@ const App = {
       ['Condition', conditionLabels[details.condition]],
       ['Availability', details.availability],
       ['Advance notice / prep time', details.leadTime],
+      ['Area', Utils.listingArea(details)],
       ['Service area', details.serviceArea],
       ['Delivery', (details.delivery || []).map(d => deliveryLabels[d]).filter(Boolean).join(', ')],
     ].filter(([, value]) => value);
-    const posterName = listing.poster?.name || user?.full_name || user?.fullName || 'the seller';
+    const posterName = listing.poster?.name || 'the seller';
 
     panel.innerHTML = `
       <div class="handle" aria-hidden="true"></div>
@@ -215,7 +216,7 @@ const App = {
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;">
-        ${listing.poster ? People.linkHtml(listing.poster, listing.user_id) : (user ? `<span class="badge badge-dim">${svgIcon('user', 12)} ${Utils.escapeHtml(user.full_name || user.fullName || 'Unknown')}</span>` : '')}
+        ${listing.poster ? People.linkHtml(listing.poster, listing.user_id) : ''}
         <span class="badge badge-dim">${svgIcon('clock', 12)} ${Utils.timeAgo(listing.created_at)}</span>
         ${listing.city ? `<span class="badge badge-dim">${svgIcon('mapPin', 12)} ${Utils.escapeHtml(listing.city)}</span>` : ''}
       </div>
@@ -385,7 +386,7 @@ const App = {
       const overlay = document.getElementById('detail-overlay');
       if (!panel || !overlay) return;
       const isOwner = Auth.currentUser?.id === load.poster_id;
-      const poster = load.poster?.name || load.users?.full_name || 'Load poster';
+      const poster = load.poster?.name || 'Load poster';
       const equipmentLabel = Marketplace.equipmentTypes[load.equipment_type];
       const tier = CONFIG.CARGO_TIERS[load.cargo_tier] || { label: load.cargo_tier, icon: 'box' };
       const status = load.status === 'cancelled' ? 'cancelled' : (load.status === 'in_transit' ? 'in transit' : 'open');
@@ -559,6 +560,8 @@ const App = {
         leadTime: formData.get('leadTime') || undefined,
         priceUnit: formData.get('priceUnit') || undefined,
         serviceArea: formData.get('serviceArea') || undefined,
+        zip: (formData.get('zip') || '').trim() || undefined,
+        radiusMiles: formData.get('radiusMiles') || undefined,
         delivery: formData.getAll('delivery'),
       };
       const submit = form.querySelector('button[type="submit"]');

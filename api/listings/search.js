@@ -44,7 +44,7 @@ module.exports = async function handler(req, res) {
       ORDER BY created_at DESC
       LIMIT ${limit} OFFSET ${offset}
     `;
-    const listings = await attachPosters(await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']), 'user_id');
+    const listings = await attachPosters(await attachUsers(rows, 'user_id', ['avatar_url']), 'user_id');
     const resultsCount = listings.length;
 
     if (resultsCount === 0) {
