@@ -43,10 +43,10 @@ const mission = missionText.trim();
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2m-4 4l3 3m-6 0l2 2"/></svg>
       <span>Rentals <small>Coming soon</small></span>
     </button>
-    <span class="launch-tile launch-pending launch-calendar" aria-disabled="true">
+    <button type="button" class="launch-tile launch-calendar" data-launch-market onclick="App.openModule('calendar')">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-      <span>Community Calendar <small>Not open yet</small></span>
-    </span>
+      <span>Community Calendar</span>
+    </button>
   </nav>
   <details class="launch-request" id="launch-request">
     <summary>Request Your City</summary>

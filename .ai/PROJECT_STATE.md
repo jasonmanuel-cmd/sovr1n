@@ -4,6 +4,8 @@
 
 Beta fixes from the Dec 17 call with Frank on branch `claude/project-thread-hzczkh` (draft PR, not merged or deployed). Frank reviews by Sunday Dec 20 and gives go or no-go for a small, no-charge Bakersfield beta.
 
+Community Calendar (Dec 18): members post events (title, date, start and optional end time, public place, optional ZIP, details, link) at `/api/events`; lib/events.js validates and lists upcoming events (until they end, or 6 hours after start with no end time). Home's Community Calendar tile now opens it. Reads tolerate a missing `events` table so profiles keep loading before `npm run db:push`.
+
 - **Back navigation:** `public/app/nav.js`. Every screen is a history entry with a `#/module[/id]` address; listing detail, sign-in box, messages panel and menu are entries too. Browser Back steps one screen, refresh and links reopen the screen, in-site back arrows call `App.back()` (on a direct link they go to the parent list in place). Home links call `App.goHome()`. `App.closeAllModules()` / `closeDetailView()` are now visual-only helpers.
 - **Reverse calculator:** `Fees.priceForNet(net)` in `public/app/fees.js` (lowest list price whose take-home, with the same rounding, is at least the target). The calculator box has two modes and a "Use $X as my price" button.
 - **ZIP + radius:** Market and Services posts ask for a ZIP and 20 or 30 miles, saved in `listings.details` (`zip`, `radiusMiles`; `lib/values.js`). Shown as "ZIP 93308 · within 20 miles". Display only: there is no distance filter yet.

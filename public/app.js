@@ -120,6 +120,9 @@ const App = {
         case 'rentals':
           // Rentals page is static "coming soon" for now.
           break;
+        case 'calendar':
+          await Calendar.load();
+          break;
         case 'services-buyer': {
           // Market shows items for sale only; services live under Services.
           const listings = await Listings.load(city, 'market');

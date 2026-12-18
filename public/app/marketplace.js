@@ -319,7 +319,24 @@ const Marketplace = {
     const addLoad = this.action('Add load', () => { this.tier = null; this.addLoad(); });
     dashboard.append(this.profileGroup('Transportation', profile.loads || [], addLoad, item => this.action('View details', () => App.openLoadDetail(item.id))));
     dashboard.append(this.fleetGroup(profile.equipment || []));
-    dashboard.append(this.profileGroup('Community calendar'));
+    dashboard.append(this.calendarGroup(profile.events || []));
+  },
+
+  calendarGroup(events) {
+    const add = this.action('Post an event', () => { App.openModule('calendar'); Calendar.openForm(); });
+    const group = this.profileGroup('Community calendar', null, add);
+    group.querySelector('p')?.remove();
+    if (!events.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No upcoming events.';
+      group.append(empty);
+      return group;
+    }
+    const list = document.createElement('ul');
+    list.className = 'calendar-list';
+    Calendar.render(list, events, { onRemove: () => this.openProfile() });
+    group.append(list);
+    return group;
   },
 
   viewLiveProfile() {

@@ -111,7 +111,7 @@ const People = {
   },
 
   renderProfile(data, body) {
-    const { profile, listings = [], equipment = [] } = data;
+    const { profile, listings = [], equipment = [], events = [] } = data;
     const isMe = Auth.currentUser?.id === profile.id;
     const card = this.el('section', 'public-profile-card');
     card.append(this.avatar(profile, 88));
@@ -156,7 +156,14 @@ const People = {
       body.append(list);
     }
 
-    if (!listings.length && !equipment.length) {
+    if (events.length) {
+      body.append(this.el('h2', 'module-subhead', 'Upcoming events'));
+      const list = this.el('ul', 'calendar-list');
+      Calendar.render(list, events.map(event => ({ ...event, poster: null })));
+      body.append(list);
+    }
+
+    if (!listings.length && !equipment.length && !events.length) {
       body.append(this.el('p', 'marketplace-note', 'No active listings yet.'));
     }
   },

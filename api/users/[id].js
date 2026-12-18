@@ -7,6 +7,7 @@ const { notFound, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, isUuid } = require('../../lib/security');
 const { displayName, avatarUrl } = require('../../lib/people');
 const { publicContact } = require('../../lib/contact');
+const { upcomingEvents } = require('../../lib/events');
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
@@ -27,7 +28,7 @@ module.exports = async function handler(req, res) {
     const person = people[0];
     if (!person) return notFound(res, 'Profile not found');
 
-    const [listings, equipment, provider] = await Promise.all([
+    const [listings, equipment, provider, events] = await Promise.all([
       query`
         SELECT id, type, title, description, price, category, photos, details, city, created_at
         FROM listings WHERE user_id = ${id} AND is_active = TRUE
@@ -42,6 +43,7 @@ module.exports = async function handler(req, res) {
         SELECT rating_avg, rating_count FROM service_providers
         WHERE user_id = ${id} ORDER BY created_at DESC LIMIT 1
       `,
+      upcomingEvents({ userId: id, limit: 20 }),
     ]);
 
     return res.status(200).json({
@@ -61,6 +63,7 @@ module.exports = async function handler(req, res) {
       },
       listings,
       equipment,
+      events,
     });
   } catch (error) {
     console.error('[Users API]', error);

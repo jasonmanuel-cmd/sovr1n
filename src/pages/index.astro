@@ -950,6 +950,41 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     </main>
 </div>
 
+<div class="module-view" id="mod-calendar">
+    <main class="marketplace-screen">
+        <header class="marketplace-screen-header">
+            <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / CA / <span class="module-city">Bakersfield</span> / Community Calendar</nav>
+            <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
+        </header>
+        <img class="marketplace-wordmark" src="/sovr1n-logo.png" alt="SOVR1N">
+        <h1>Community Calendar</h1>
+        <p class="calendar-intro">Markets, pop-ups, workshops and other local events posted by SOVR1N members.</p>
+        <button class="btn-primary btn-sm" type="button" id="calendar-signin" onclick="Auth.openModal('login-modal')">Sign in to post an event</button>
+        <details class="calendar-add panel-glass" id="calendar-add" hidden>
+            <summary>Post an event</summary>
+            <form id="calendar-form" novalidate>
+                <label>Event title<input class="input-base" name="title" minlength="3" maxlength="120" required placeholder="Saturday farmers market booth"></label>
+                <div class="form-row">
+                    <label>Date<input class="input-base" type="date" name="date" required></label>
+                    <label>Starts<input class="input-base" type="time" name="start" required></label>
+                    <label>Ends <small>(optional)</small><input class="input-base" type="time" name="end"></label>
+                </div>
+                <div class="form-row">
+                    <label>Place<input class="input-base" name="place" maxlength="120" placeholder="Venue or area, like Mill Creek Park"></label>
+                    <label>ZIP code <small>(optional)</small><input class="input-base" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code"></label>
+                </div>
+                <p class="field-hint">Use a public place. Don't post your home address.</p>
+                <label>Details <small>(optional)</small><textarea class="input-base" name="description" rows="3" maxlength="1000"></textarea></label>
+                <label>Link <small>(optional)</small><input class="input-base" name="link" inputmode="url" maxlength="200" placeholder="example.com/event"></label>
+                <button class="btn-primary btn-sm" type="submit">Post event</button>
+                <p id="calendar-form-status" role="status"></p>
+            </form>
+        </details>
+        <p id="calendar-status" role="status"></p>
+        <ul class="calendar-list" id="calendar-list"></ul>
+    </main>
+</div>
+
 <div class="module-view" id="mod-my-profile">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
@@ -1555,6 +1590,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <script is:inline src="app/home.js"></script>
 <script is:inline src="app/marketplace.js"></script>
 <script is:inline src="app/people.js"></script>
+<script is:inline src="app/calendar.js"></script>
 <script is:inline src="app/nav.js"></script>
 <script is:inline>
 (function(){

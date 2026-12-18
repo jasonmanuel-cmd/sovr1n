@@ -259,3 +259,20 @@ body .cash-option { display:flex; align-items:center; gap:8px; color:var(--cream
 body .cash-option input { width:18px; height:18px; }
 body .cash-note { margin:12px 0 0; padding:10px 12px; border-left:3px solid var(--warm); background:var(--surface-2); border-radius:var(--rad-sm); font-size:.82rem; color:var(--muted); line-height:1.5; }
 body .listing-toggle { margin-top:8px; }
+
+/* Community Calendar (Dec 18) */
+.calendar-intro { color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 560px; margin: 10px 0 16px; }
+#calendar-signin { margin-bottom: 16px; }
+.calendar-add { padding: 14px 16px; max-width: 640px; margin-bottom: 18px; }
+.calendar-add summary { cursor: pointer; font-weight: 600; color: var(--cream); }
+.calendar-add form { display: grid; gap: 12px; margin-top: 12px; }
+.calendar-add label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.calendar-add .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.calendar-list { list-style: none; margin: 0; padding: 0; max-width: 640px; display: grid; gap: 10px; }
+.calendar-day { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); margin-top: 8px; }
+.calendar-event { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.calendar-event strong { color: var(--cream); font-size: 15px; }
+.calendar-event p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.calendar-when { color: var(--teal) !important; font-weight: 600; }
+.calendar-event a { font-size: 13px; width: fit-content; }
+.calendar-event .btn-sm { width: fit-content; }

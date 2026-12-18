@@ -4,7 +4,7 @@
 
 **Why:** Dec 17 call with Frank (Gemini notes) and Jay's two-page beta approval packet the same night. Frank reviews by Sunday Dec 20.
 
-**What changed:** see PROJECT_STATE "Status 2026-12-18". Commits: nav (back button), fees (reverse mode), listings (ZIP/radius + no legal names in public responses), profile (contact links, private by default), brand (Frank's logo).
+**What changed:** see PROJECT_STATE "Status 2026-12-18". Commits: nav (back button), fees (reverse mode), listings (ZIP/radius + no legal names in public responses), profile (contact links, private by default), brand (Frank's logo), then About copy, cash option, take-down, and the Community Calendar (calendar.js, api/events, lib/events.js, events table).
 
 **How navigation works now:** `Nav.commit(module, id)` is called by `App.openModule` (push, or replace when the screen is the same, `Nav.replaceNext` is set, or an overlay entry is on top). Overlays call `Nav.overlayOpened(kind)` and user closes go through `Nav.dismiss(kind, close)`, which steps back if the overlay owns the top entry. `Nav.restoring` stops commits while redrawing for Back/Forward. Internal code that closes an overlay before opening a screen must use the visual helpers (closeDetailView, Auth.closeAllModals), never history.back(), or the async back races the next push.
 

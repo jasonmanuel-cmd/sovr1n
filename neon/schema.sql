@@ -529,3 +529,24 @@ CREATE TABLE IF NOT EXISTS public.suggestions (
   user_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Community calendar (Dec 18): members post upcoming events, such as
+-- "I'll be at the farmers market Saturday 8-12". A place is a venue or
+-- area the member types in, never taken from their profile.
+CREATE TABLE IF NOT EXISTS public.events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  city TEXT NOT NULL DEFAULT 'Bakersfield',
+  title TEXT NOT NULL CHECK (char_length(title) BETWEEN 3 AND 120),
+  starts_at TIMESTAMPTZ NOT NULL,
+  ends_at TIMESTAMPTZ,
+  place TEXT,
+  zip TEXT,
+  description TEXT,
+  link TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  CHECK (ends_at IS NULL OR ends_at > starts_at)
+);
+CREATE INDEX IF NOT EXISTS events_city_start_idx ON public.events (city, is_active, starts_at);
+CREATE INDEX IF NOT EXISTS events_user_idx ON public.events (user_id, starts_at);

@@ -239,6 +239,9 @@ dbTest('every route answers every request shape without a server error', async t
     ['api/messages/index.js', 'POST', { body: { to: 'ben', text: 'Is the desk still available?' } }],
     ['api/equipment/index.js', 'GET', { query: { city: 'Bakersfield' } }],
     ['api/equipment/index.js', 'POST', { body: { vehicleClass: 'medium', equipmentType: 'flatbed' } }],
+    ['api/events/index.js', 'GET', { query: { city: 'Bakersfield' } }],
+    ['api/events/index.js', 'POST', { body: { title: 'Market day', startsAt: new Date(Date.now() + 86400000).toISOString() } }],
+    ['api/events/index.js', 'DELETE', { query: { id: UNKNOWN_ID } }],
     ['api/suggestions.js', 'POST', { body: { message: 'Add a dark mode please' } }],
     ['api/suggestions.js', 'GET', {}],
   ];
@@ -1765,4 +1768,90 @@ dbTest('a signed-in member gets their saved contact links back', async () => {
   const r = await api('api/auth/profile.js', { as: f.ada });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.contact, { website: 'https://ada.com/', preferred: 'website', public: false });
+});
+
+
+// ---- Community calendar (Dec 18) ----
+const { cleanEvent } = require(path.join(ROOT, 'lib', 'events.js'));
+
+test('cleanEvent checks titles, times, ZIP codes and links', () => {
+  const now = new Date('2026-12-18T16:00:00Z');
+  const start = '2026-12-19T16:00:00Z';
+  const ok = cleanEvent({ title: ' Farmers market booth ', startsAt: start, endsAt: '2026-12-19T20:00:00Z', zip: '93308', link: 'example.com/market', place: 'Mill Creek Park' }, now);
+  assert.equal(ok.error, undefined);
+  assert.equal(ok.event.title, 'Farmers market booth');
+  assert.equal(ok.event.link, 'https://example.com/market');
+  assert.equal(ok.event.endsAt, '2026-12-19T20:00:00.000Z');
+  const bad = [
+    { title: 'ab', startsAt: start },
+    { title: 'Market', startsAt: 'not a date' },
+    { title: 'Market', startsAt: '2026-12-17T10:00:00Z' },
+    { title: 'Market', startsAt: '2028-01-01T10:00:00Z' },
+    { title: 'Market', startsAt: start, endsAt: '2026-12-19T15:00:00Z' },
+    { title: 'Market', startsAt: start, endsAt: '2027-01-19T15:00:00Z' },
+    { title: 'Market', startsAt: start, zip: '9330' },
+    { title: 'Market', startsAt: start, link: 'javascript:alert(1)' },
+    { title: 'shit sale', startsAt: start },
+  ];
+  for (const body of bad) assert.ok(cleanEvent(body, now).error, JSON.stringify(body));
+  assert.equal(cleanEvent(null, now).error, 'Give the event a title (at least 3 characters)');
+});
+
+dbTest('members post calendar events; everyone sees upcoming ones; only the poster removes them', async () => {
+  const hour = 60 * 60 * 1000;
+  const later = h => new Date(Date.now() + h * hour).toISOString();
+  let r = await api('api/events/index.js', { method: 'POST', body: { title: 'Market day', startsAt: later(24) } });
+  assert.equal(r.status, 401);
+  r = await api('api/events/index.js', { method: 'POST', as: f.ada, body: { title: 'Saturday market booth', startsAt: later(48), endsAt: later(52), place: 'Mill Creek Park', zip: '93301', link: 'example.com' } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.equal(r.body.event.poster.name, 'Ada Poster');
+  assert.equal(r.body.event.link, 'https://example.com/');
+  const market = r.body.event.id;
+  r = await api('api/events/index.js', { method: 'POST', as: f.ben, body: { title: 'Pop-up tool sale', startsAt: later(24) } });
+  assert.equal(r.status, 201);
+  const sale = r.body.event.id;
+  r = await api('api/events/index.js', { method: 'POST', as: f.ben, body: { title: 'Bad times', startsAt: later(24), endsAt: later(23) } });
+  assert.equal(r.status, 400);
+
+  // Started 8 hours ago with no end time: no longer listed.
+  await appDb.query`INSERT INTO events (user_id, title, starts_at) VALUES (${f.ben.id}, 'Old swap meet', ${new Date(Date.now() - 8 * hour).toISOString()})`;
+  // On right now: listed until it ends.
+  await appDb.query`INSERT INTO events (user_id, title, starts_at, ends_at) VALUES (${f.ben.id}, 'All-day fair', ${new Date(Date.now() - 2 * hour).toISOString()}, ${later(3)})`;
+  await appDb.query`INSERT INTO events (user_id, city, title, starts_at) VALUES (${f.ben.id}, 'Fresno', 'Fresno meetup', ${later(5)})`;
+
+  r = await api('api/events/index.js', { query: { city: 'Bakersfield' } });
+  assert.deepEqual(r.body.events.map(e => e.title), ['All-day fair', 'Pop-up tool sale', 'Saturday market booth']);
+  r = await api('api/events/index.js', { query: { userId: f.ada.id } });
+  assert.deepEqual(r.body.events.map(e => e.id), [market]);
+  r = await api('api/events/index.js', { query: { userId: 'nope' } });
+  assert.deepEqual(r.body.events, []);
+
+  r = await api('api/auth/profile.js', { as: f.ada, query: { view: 'dashboard' } });
+  assert.deepEqual(r.body.events.map(e => e.id), [market]);
+  r = await api('api/users/[id].js', { query: { id: f.ada.id } });
+  assert.deepEqual(r.body.events.map(e => e.title), ['Saturday market booth']);
+
+  assert.equal((await api('api/events/index.js', { method: 'DELETE', as: f.ada, query: { id: sale } })).status, 403);
+  assert.equal((await api('api/events/index.js', { method: 'DELETE', as: f.ben, query: { id: sale } })).status, 200);
+  r = await api('api/events/index.js', { query: { city: 'Bakersfield' } });
+  assert.deepEqual(r.body.events.map(e => e.title), ['All-day fair', 'Saturday market booth']);
+});
+
+dbTest('profiles and the calendar still load before the events table exists', async () => {
+  await appDb.query`ALTER TABLE events RENAME TO events_not_yet`;
+  try {
+    let r = await api('api/events/index.js', { query: { city: 'Bakersfield' } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.events, []);
+    r = await api('api/events/index.js', { method: 'POST', as: f.ada, body: { title: 'Market day', startsAt: new Date(Date.now() + 86400000).toISOString() } });
+    assert.equal(r.status, 503);
+    r = await api('api/auth/profile.js', { as: f.ada, query: { view: 'dashboard' } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.events, []);
+    r = await api('api/users/[id].js', { query: { id: f.ada.id } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.events, []);
+  } finally {
+    await appDb.query`ALTER TABLE events_not_yet RENAME TO events`;
+  }
 });

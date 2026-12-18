@@ -3,6 +3,7 @@ const { requireAuth } = require('../../lib/auth');
 const { badRequest, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isValidPhone } = require('../../lib/security');
 const { isProfane } = require('../../lib/profanity');
+const { upcomingEvents } = require('../../lib/events');
 const { DISPLAY_AS, USERNAME_PATTERN, displayName, avatarUrl } = require('../../lib/people');
 const { cleanContact } = require('../../lib/contact');
 
@@ -42,7 +43,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       // requireAuth already loaded the current users row.
       if (req.query?.view === 'dashboard') {
-        const [listings, loads, provider, equipment] = await Promise.all([
+        const [listings, loads, provider, equipment, events] = await Promise.all([
           query`
             SELECT id, type, title, description, price, is_active, details
             FROM listings WHERE user_id = ${user.id}
@@ -63,6 +64,7 @@ module.exports = async function handler(req, res) {
             FROM equipment WHERE owner_id = ${user.id} AND is_active = TRUE
             ORDER BY created_at DESC
           `,
+          upcomingEvents({ userId: user.id, limit: 50 }),
         ]);
         return res.status(200).json({
           ...profilePayload(user),
@@ -71,6 +73,7 @@ module.exports = async function handler(req, res) {
           loads,
           business: provider[0] || null,
           equipment,
+          events,
         });
       }
 
