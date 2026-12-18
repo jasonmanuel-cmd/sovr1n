@@ -141,6 +141,7 @@ const Marketplace = {
     try {
       await Utils.api('POST', '/equipment', data);
       Utils.showToast('Added to your fleet', 'success');
+      Nav.replaceNext = true; // Back skips the finished form
       this.openTransportation();
     } catch (error) {
       Utils.showToast(error.message, 'error');
@@ -156,7 +157,7 @@ const Marketplace = {
     const filter = document.getElementById('transport-equipment-filter');
     this.fillEquipmentOptions(filter);
     filter.value = this.equipmentFilter;
-    App.openModule('transportation-class');
+    App.openModule('transportation-class', { id: tier });
     document.getElementById('transport-board-rows').closest('div').focus();
     this.loadBoard();
   },
@@ -515,6 +516,6 @@ Auth.updateUI = function () {
   if (!this.isLoggedIn() && App.activeModule === 'my-profile') {
     Marketplace.profileRequest++;
     document.getElementById('profile-dashboard').replaceChildren();
-    App.closeAllModules();
+    App.goHome({ replace: true });
   }
 };

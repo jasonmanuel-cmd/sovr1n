@@ -48,7 +48,7 @@ const People = {
     if (!userId) return;
     App.closeDetailView();
     const request = ++this.request;
-    App.openModule('public-profile');
+    App.openModule('public-profile', { id: userId });
     const body = document.getElementById('public-profile-body');
     const status = document.getElementById('public-profile-status');
     body.replaceChildren();
@@ -122,13 +122,20 @@ const Messages = {
   open() {
     const panel = this.panel();
     if (!panel.classList.contains('open')) panel.classList.add('open');
+    if (typeof Nav !== 'undefined') Nav.overlayOpened('chat');
   },
 
   close() { this.panel().classList.remove('open'); },
 
+  // The visitor closed the panel: Back closes it too.
+  dismiss() {
+    if (typeof Nav === 'undefined') { this.close(); return; }
+    Nav.dismiss('chat', () => this.close());
+  },
+
   toggle() {
     const panel = this.panel();
-    if (panel.classList.contains('open')) { this.close(); return; }
+    if (panel.classList.contains('open')) { this.dismiss(); return; }
     this.open();
     this.active ? this.loadThread() : this.loadList();
   },

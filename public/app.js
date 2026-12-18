@@ -1,6 +1,7 @@
 const App = {
   currentCity: CONFIG.DEFAULT_CITY,
   activeModule: null,
+  activeParam: null, // the profile id or transport class shown, if any
   _listingsCache: {},
 
   init() {
@@ -8,15 +9,10 @@ const App = {
     Auth.init();
     Search.init();
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        this.closeAllModules();
-        Auth.closeAllModals();
-      }
-    });
+    // Escape is handled in app/nav.js: it closes the top layer like Back.
 
     document.querySelectorAll('[data-close-module]').forEach(el => {
-      el.addEventListener('click', () => this.closeAllModules());
+      el.addEventListener('click', () => this.back());
     });
   },
 
@@ -73,7 +69,10 @@ const App = {
     });
   },
 
-  openModule(moduleId) {
+  // params.id: the member id for 'public-profile', the class for
+  // 'transportation-class'. It goes in the #/ address so Back and a refresh
+  // can reopen the same screen.
+  openModule(moduleId, params = {}) {
     // Posting requires an account: ask the visitor to sign in or sign up
     // first (shop owner / provider listings and load board posts).
     const POST_INTENTS = {
@@ -89,14 +88,19 @@ const App = {
     if (mod) {
       mod.classList.add('active');
       this.activeModule = moduleId;
+      this.activeParam = params.id || null;
       document.body.style.overflow = 'hidden';
+      if (typeof Nav !== 'undefined') Nav.commit(moduleId, params.id);
       this.loadModuleData(moduleId);
     }
   },
 
+  // Hides every screen. This only changes what is shown; to go Home as a
+  // step the visitor can undo with Back, use App.goHome() (app/nav.js).
   closeAllModules() {
     document.querySelectorAll('.module-view').forEach(m => m.classList.remove('active'));
     this.activeModule = null;
+    this.activeParam = null;
     document.body.style.overflow = '';
   },
 
@@ -201,7 +205,7 @@ const App = {
 
     panel.innerHTML = `
       <div class="handle" aria-hidden="true"></div>
-      <button class="modal-close detail-close" onclick="App.closeDetailView()" aria-label="Close details">&times;</button>
+      <button class="modal-close detail-close" onclick="App.dismissDetailView()" aria-label="Close details">&times;</button>
       <div class="detail-hero">
         ${photo ? `<img src="${Utils.escapeHtml(photo)}" alt="${Utils.escapeHtml(listing.title)}" class="detail-photo">` : `<div class="detail-photo-placeholder" aria-hidden="true">${svgIcon('box', 36)}</div>`}
         <div style="display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;">
@@ -238,6 +242,7 @@ const App = {
     overlay.classList.add('active');
     panel.classList.add('active');
     document.body.classList.add('scroll-lock');
+    if (typeof Nav !== 'undefined') Nav.overlayOpened('detail');
 
     requestAnimationFrame(() => {
       const closeBtn = panel.querySelector('.detail-close');
@@ -255,6 +260,13 @@ const App = {
 
   closeDetail() {
     this.closeDetailView();
+  },
+
+  // The visitor closed the listing (X, backdrop, Escape): step back so the
+  // listing's history entry goes too.
+  dismissDetailView() {
+    if (typeof Nav === 'undefined') { this.closeDetailView(); return; }
+    Nav.dismiss('detail', () => this.closeDetailView());
   },
 
   async loadListingsForCurrentCity() {
@@ -381,7 +393,7 @@ const App = {
 
       panel.innerHTML = `
         <div class="handle" aria-hidden="true"></div>
-        <button class="modal-close detail-close" onclick="App.closeDetailView()" aria-label="Close details">&times;</button>
+        <button class="modal-close detail-close" onclick="App.dismissDetailView()" aria-label="Close details">&times;</button>
         <div class="detail-hero">
           <div class="detail-photo-placeholder" aria-hidden="true">${svgIcon('truck', 38)}</div>
           <div style="display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;">
@@ -421,6 +433,7 @@ const App = {
       `;
       panel.querySelector('#detail-contact')?.addEventListener('click', () => App.openContactNotice(load.poster_id, poster));
       overlay.classList.add('active'); panel.classList.add('active'); document.body.classList.add('scroll-lock');
+      if (typeof Nav !== 'undefined') Nav.overlayOpened('detail');
     } catch (err) { Utils.showToast(err.message, 'error'); }
   },
 
@@ -428,7 +441,7 @@ const App = {
     if (!window.confirm('Cancel this load? It will no longer appear as open.')) return;
     try {
       await Utils.api('DELETE', `/loads/${encodeURIComponent(loadId)}`);
-      this.closeDetailView();
+      this.dismissDetailView();
       Utils.showToast('Load cancelled', 'success');
       this.loadModuleData('load-board');
     } catch (err) { Utils.showToast(err.message, 'error'); }
@@ -468,7 +481,9 @@ const App = {
         const endpoint = form.dataset.loadId ? `/loads/${encodeURIComponent(form.dataset.loadId)}` : '/loads';
         await Utils.api(form.dataset.loadId ? 'PUT' : 'POST', endpoint, data);
         Utils.showToast(form.dataset.loadId ? 'Load updated' : 'Load posted', 'success');
-        delete form.dataset.loadId; form.reset(); this.openModule('load-board');
+        delete form.dataset.loadId; form.reset();
+        if (typeof Nav !== 'undefined') Nav.replaceNext = true; // Back skips the finished form
+        this.openModule('load-board');
       } catch (err) { Utils.showToast(err.message, 'error'); }
       finally { submit.disabled = false; }
     };
@@ -563,6 +578,7 @@ const App = {
 
         Utils.showToast(type === 'service' ? 'Service posted!' : 'Item posted!', 'success');
         form.reset();
+        if (typeof Nav !== 'undefined') Nav.replaceNext = true; // Back skips the finished form
         this.openModule(type === 'service' ? 'service-providers' : 'services-buyer');
       } catch (err) {
         Utils.showToast(err.message, 'error');
@@ -1039,13 +1055,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const detailOverlay = document.getElementById('detail-overlay');
   if (detailOverlay) {
     detailOverlay.addEventListener('click', (e) => {
-      if (e.target === detailOverlay) App.closeDetailView();
+      if (e.target === detailOverlay) App.dismissDetailView();
     });
   }
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') App.closeDetailView();
-  });
 });
 
 window.addEventListener('unhandledrejection', (e) => {

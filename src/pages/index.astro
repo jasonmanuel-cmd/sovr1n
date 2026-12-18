@@ -633,9 +633,9 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 </header>
 
 <!-- HAMBURGER DRAWER -->
-<div class="modal-bg" id="hamburger-drawer" role="dialog" aria-modal="true" onclick="if(event.target===this)App.closeHamburgerDrawer()">
+<div class="modal-bg" id="hamburger-drawer" role="dialog" aria-modal="true" onclick="if(event.target===this)App.dismissHamburgerDrawer()">
     <div class="modal-panel" style="max-width:420px;margin:0 auto;padding:24px;">
-        <button class="modal-close" onclick="App.closeHamburgerDrawer()" aria-label="Close menu">&times;</button>
+        <button class="modal-close" onclick="App.dismissHamburgerDrawer()" aria-label="Close menu">&times;</button>
         <h2 class="font-display" style="font-size:22px;font-weight:600;margin-bottom:4px;color:var(--cream);">Choose your city</h2>
         <p style="font-size:13px;color:var(--dim);margin-bottom:20px;">Pick an open market to get started. Other areas can request their city on the homepage.</p>
         <div class="input-icon" style="margin-bottom:16px;">
@@ -718,9 +718,9 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 </div>
 
 <!-- LOGIN MODAL -->
-<div class="modal-bg auth-modal" id="login-modal" onclick="if(event.target===this)Auth.closeAllModals()">
+<div class="modal-bg auth-modal" id="login-modal" onclick="if(event.target===this)Auth.dismissModals()">
     <div class="modal-panel" style="max-width:420px;margin:0 auto;padding:24px;">
-        <button class="modal-close" onclick="Auth.closeAllModals()">&times;</button>
+        <button class="modal-close" onclick="Auth.dismissModals()" aria-label="Close">&times;</button>
         <h2 class="font-display" style="font-size:22px;font-weight:600;margin-bottom:4px;color:var(--cream);">Welcome back</h2>
         <p style="font-size:13px;color:var(--dim);margin-bottom:20px;">Sign in to your SOVR1N account.</p>
         <form id="login-form" style="display:flex;flex-direction:column;gap:14px;">
@@ -746,9 +746,9 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 </div>
 
 <!-- REGISTER MODAL -->
-<div class="modal-bg auth-modal" id="register-modal" onclick="if(event.target===this)Auth.closeAllModals()">
+<div class="modal-bg auth-modal" id="register-modal" onclick="if(event.target===this)Auth.dismissModals()">
     <div class="modal-panel" style="max-width:420px;margin:0 auto;padding:24px;">
-        <button class="modal-close" onclick="Auth.closeAllModals()">&times;</button>
+        <button class="modal-close" onclick="Auth.dismissModals()" aria-label="Close">&times;</button>
         <h2 class="font-display" style="font-size:22px;font-weight:600;margin-bottom:4px;color:var(--cream);">Join SOVR1N</h2>
         <p style="font-size:13px;color:var(--dim);margin-bottom:20px;">Create your local marketplace account.</p>
         <form id="register-form" style="display:flex;flex-direction:column;gap:14px;">
@@ -856,7 +856,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <div class="font-display" id="chat-title" style="font-weight:600;font-size:14px;color:var(--cream);">Messages</div>
             <div id="chat-subtitle" style="font-size:11px;color:var(--dim);">Local conversations</div>
         </div>
-        <button class="back-btn" onclick="App.toggleChat()" aria-label="Close messages" style="width:32px;height:32px;font-size:14px;">&times;</button>
+        <button class="back-btn" onclick="Messages.dismiss()" aria-label="Close messages" style="width:32px;height:32px;font-size:14px;">&times;</button>
     </div>
     <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
     <form class="chat-input-row" id="chat-form">
@@ -872,7 +872,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-transportation">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
-            <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / CA / <span data-transport-city></span> / Transportation</nav>
+            <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / CA / <span data-transport-city></span> / Transportation</nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
         <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
@@ -900,7 +900,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-transportation-class">
     <main class="marketplace-screen marketplace-screen-wide">
         <header class="marketplace-screen-header">
-            <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / CA / <span data-transport-city></span> / <button type="button" onclick="Marketplace.openTransportation()">Transportation</button></nav>
+            <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / CA / <span data-transport-city></span> / <button type="button" onclick="Marketplace.openTransportation()">Transportation</button></nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
         <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
@@ -932,7 +932,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-rentals">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
-            <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / CA / <span class="module-city">Bakersfield</span> / Rentals</nav>
+            <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / CA / <span class="module-city">Bakersfield</span> / Rentals</nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
         <img class="marketplace-wordmark" src="/sovr1n-wordmark.png" alt="SOVR1N">
@@ -953,7 +953,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-my-profile">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
-            <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / My profile</nav>
+            <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / My profile</nav>
             <div class="profile-header-actions">
                 <details class="profile-menu" id="profile-menu">
                     <summary class="btn-secondary btn-sm">Profile options</summary>
@@ -976,8 +976,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-services-buyer">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
-            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Market near <span class="module-city">Bakersfield</span></span></h2>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.goHome();return false">Home</a> / Market near <span class="module-city">Bakersfield</span></span></h2>
         </div>
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
@@ -995,8 +995,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-drivers">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
-            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Driver Gigs near <span class="module-city">Bakersfield</span></span></h2>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.goHome();return false">Home</a> / Driver Gigs near <span class="module-city">Bakersfield</span></span></h2>
         </div>
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
@@ -1013,8 +1013,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-service-providers">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
-            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Service Providers</span></h2>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.goHome();return false">Home</a> / Service Providers</span></h2>
         </div>
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
@@ -1039,8 +1039,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-load-board">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
-            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.closeAllModules();return false">Home</a> / Load Board</span></h2>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
+            <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);"><span class="breadcrumb"><a href="#" onclick="App.goHome();return false">Home</a> / Load Board</span></h2>
         </div>
     </div>
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
@@ -1061,7 +1061,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-public-profile">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
-            <nav aria-label="Breadcrumb"><button type="button" onclick="App.closeAllModules()">Home</button> / Member profile</nav>
+            <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / Member profile</nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
         <p id="public-profile-status" role="status"></p>
@@ -1074,7 +1074,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-add-equipment">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="Marketplace.openTransportation()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Add equipment to my fleet</h2>
         </div>
     </div>
@@ -1102,7 +1102,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-post-load">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Post a Load</h2>
         </div>
     </div>
@@ -1166,7 +1166,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-create">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Post something</h2>
         </div>
     </div>
@@ -1186,7 +1186,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-create-market">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">List an item for sale</h2>
         </div>
     </div>
@@ -1244,7 +1244,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-create-service">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Offer a service</h2>
         </div>
     </div>
@@ -1291,7 +1291,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-share">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Share SOVR1N</h2>
         </div>
     </div>
@@ -1314,7 +1314,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-about">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">About SOVR1N</h2>
         </div>
     </div>
@@ -1366,7 +1366,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-terms">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">Terms of Service</h2>
         </div>
     </div>
@@ -1408,7 +1408,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-faq">
     <div class="module-header">
         <div style="max-width:600px;margin:0 auto;padding:0 16px;height:56px;display:flex;align-items:center;gap:12px;">
-            <button class="back-btn" onclick="App.closeAllModules()" aria-label="Go back">&larr;</button>
+            <button class="back-btn" onclick="App.back()" aria-label="Go back">&larr;</button>
             <h2 class="font-display" style="font-weight:600;font-size:14px;color:var(--cream);">FAQ & Guidelines</h2>
         </div>
     </div>
@@ -1471,7 +1471,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 
 <!-- BOTTOM NAV -->
 <nav class="bottom-nav">
-    <a href="#" onclick="App.closeAllModules();return false;" class="active">
+    <a href="#" onclick="App.goHome();return false;" class="active">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg>
         Home
     </a>
@@ -1506,6 +1506,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <script is:inline src="app/home.js"></script>
 <script is:inline src="app/marketplace.js"></script>
 <script is:inline src="app/people.js"></script>
+<script is:inline src="app/nav.js"></script>
 <script is:inline>
 (function(){
     App.toggleChat = function() { Messages.toggle(); };
@@ -1523,12 +1524,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
         if (navigator.share) navigator.share({ title: 'SOVR1N', text: 'Check out SOVR1N — local markets & commerce.', url: window.location.href });
         else window.shareCopy();
     };
-    document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                if (document.querySelector('.module-view.active')) App.closeAllModules();
-                if (document.getElementById('chat-panel')?.classList.contains('open')) App.toggleChat();
-            }
-        });
+    // Escape closes the top layer like Back: see app/nav.js.
 
     // Gentle scroll-in for below-the-fold sections.
     var revealables = document.querySelectorAll('.scroll-reveal');
