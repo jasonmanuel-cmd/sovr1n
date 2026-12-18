@@ -17,9 +17,12 @@ module.exports = async function handler(req, res) {
 
   try {
     const people = await query`
-      SELECT id, full_name, business_name, username, display_as, avatar_url, bio, city, contact,
+      SELECT id, full_name, business_name, username, display_as, avatar_url, bio, city,
+        -- Read through to_jsonb so profiles still load before the contact
+        -- column is added (npm run db:push).
+        to_jsonb(u) -> 'contact' AS contact,
         (avatar_data IS NOT NULL) AS has_avatar, created_at, updated_at
-      FROM users WHERE id = ${id}
+      FROM users u WHERE id = ${id}
     `;
     const person = people[0];
     if (!person) return notFound(res, 'Profile not found');
