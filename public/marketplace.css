@@ -249,3 +249,8 @@ body .contact-list > div { display:flex; gap:10px; align-items:baseline; }
 body .contact-list dt { flex:0 0 64px; font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--dim); }
 body .contact-list dd { margin:0; min-width:0; overflow-wrap:anywhere; }
 body .contact-link { color:var(--warm); text-decoration:underline; text-underline-offset:2px; }
+/* About page: Frank's Why SOVR1N list (Dec 18) */
+body .about-points { display:flex; flex-direction:column; gap:12px; font-size:14px; color:var(--dim); line-height:1.55; }
+body .about-point { display:flex; gap:12px; align-items:flex-start; }
+body .about-check { color:var(--warm); font-weight:600; flex-shrink:0; }
+body .about-sub { margin:6px 0 0; padding-left:18px; list-style:disc; display:grid; gap:4px; }
