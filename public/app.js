@@ -200,6 +200,7 @@ const App = {
       ['Advance notice / prep time', details.leadTime],
       ['Area', Utils.listingArea(details)],
       ['Service area', details.serviceArea],
+      ['Payment', details.cash ? 'Cash accepted' : null],
       ['Delivery', (details.delivery || []).map(d => deliveryLabels[d]).filter(Boolean).join(', ')],
     ].filter(([, value]) => value);
     const posterName = listing.poster?.name || 'the seller';
@@ -236,6 +237,7 @@ const App = {
           ${listing.tags.map(t => `<span class="badge badge-dim">${Utils.escapeHtml(t)}</span>`).join('')}
         </div>
       </div>` : ''}
+      ${details.cash ? `<p class="cash-note">${Utils.escapeHtml(Utils.CASH_NOTE)}</p>` : ''}
       ${isOwner ? '' : `<button class="btn-primary" style="width:100%;margin-top:16px;" id="detail-contact">${svgIcon('messaging', 16)} Message ${Utils.escapeHtml(posterName)}</button>`}
     `;
     panel.querySelector('#detail-contact')?.addEventListener('click', () => App.openContactNotice(listing.user_id, posterName));
@@ -562,6 +564,7 @@ const App = {
         serviceArea: formData.get('serviceArea') || undefined,
         zip: (formData.get('zip') || '').trim() || undefined,
         radiusMiles: formData.get('radiusMiles') || undefined,
+        cash: form.elements.cash?.checked === true,
         delivery: formData.getAll('delivery'),
       };
       const submit = form.querySelector('button[type="submit"]');

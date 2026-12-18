@@ -1230,6 +1230,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 <label class="is-disabled" title="Opens once SOVR1N reaches 50 members and the legal review is done"><input type="checkbox" name="delivery" value="loadboard" disabled aria-describedby="loadboard-note"> Add to load board</label>
                 <p id="loadboard-note" class="field-hint">Load board delivery opens once SOVR1N reaches 50 members and the legal and insurance review is done.</p>
             </fieldset>
+            <label class="cash-option"><input type="checkbox" name="cash" id="market-cash" aria-describedby="market-cash-note"> I accept cash</label>
+            <p id="market-cash-note" class="field-hint" style="margin-top:-6px;">Buyers see: &ldquo;If you pay cash, you pay the seller directly. SOVR1N doesn&rsquo;t process cash payments, so there is no SOVR1N fee and no SOVR1N payment protection on that sale.&rdquo;</p>
             <div><label class="field-label" for="market-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="market-tags" name="tags" class="input-base" placeholder="e.g. furniture, oak, table"></div>
             <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Market</button>
             <p style="font-size:11px;text-align:center;color:var(--dim);">SOVR1N fee: 2.6% on completed sales. Card processing is extra; see the FAQ.</p>
@@ -1285,6 +1287,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <p id="service-zip-note" class="field-hint" style="margin-top:-6px;">Buyers see your ZIP code and distance, never your street address.</p>
             <div><label class="field-label" for="service-area">SERVICE AREA <span class="field-hint">(optional)</span></label><input id="service-area" name="serviceArea" class="input-base" maxlength="120" placeholder="e.g. Bakersfield and Oildale"></div>
+            <label class="cash-option"><input type="checkbox" name="cash" id="service-cash" aria-describedby="service-cash-note"> I accept cash</label>
+            <p id="service-cash-note" class="field-hint" style="margin-top:-6px;">Buyers see: &ldquo;If you pay cash, you pay the seller directly. SOVR1N doesn&rsquo;t process cash payments, so there is no SOVR1N fee and no SOVR1N payment protection on that sale.&rdquo;</p>
             <div><label class="field-label" for="service-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="service-tags" name="tags" class="input-base" placeholder="e.g. yard, weekly"></div>
             <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Services</button>
             <p style="font-size:11px;text-align:center;color:var(--dim);">SOVR1N fee: 2.6% on completed sales. Card processing is extra; see the FAQ.</p>
@@ -1393,7 +1397,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <div>
                 <h3 class="font-display" style="font-weight:600;font-size:16px;color:var(--cream);margin-bottom:8px;">Local resources confidently delivered.</h3>
-                <p style="font-size:14px;color:var(--dim);line-height:1.6;">SOVR1N is opening one market at a time.</p>
+                <p style="font-size:14px;color:var(--dim);line-height:1.6;">SOVR1N is opening one market at a time. Check the homepage for availability, or request your city.</p>
             </div>
         </div>
     </div>
@@ -1428,6 +1432,10 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <div>
                 <h3 style="color:var(--cream);font-weight:600;margin-bottom:6px;">Prohibited Activities</h3>
                 <p>Users must not engage in illegal activities, fraud, harassment, or misrepresentation. Violating users may be suspended or banned.</p>
+            </div>
+            <div>
+                <h3 style="color:var(--cream);font-weight:600;margin-bottom:6px;">Cash Payments</h3>
+                <p>Some sellers accept cash. When you pay cash, you pay the seller directly. SOVR1N does not process cash payments, does not charge its fee on them, and does not provide payment protection for them. Any refund or problem with a cash sale is between the buyer and the seller.</p>
             </div>
             <div>
                 <h3 style="color:var(--cream);font-weight:600;margin-bottom:6px;">Platform Fee</h3>
@@ -1479,6 +1487,10 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 <p style="color:var(--dim);">Joining and posting are free. When a sale is paid by card, two fees come out of the price: the SOVR1N fee of 2.6%, and card processing from Stripe of 2.9% plus 30&cent; per charge.</p>
                 <p style="color:var(--dim);"><strong style="color:var(--cream);">Example:</strong> on a $20 sale, SOVR1N gets $0.52, Stripe gets $0.88, and you receive $18.60.</p>
                 <p style="color:var(--dim);">The Market and Services posting forms show this breakdown as you type your price, so you can set a price that covers the fees.</p>
+            </div>
+            <div>
+                <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">Can I pay cash?</h3>
+                <p style="color:var(--dim);">If the listing says the seller accepts cash, yes. You pay the seller directly. SOVR1N doesn&rsquo;t process cash payments, so there is no SOVR1N fee and no SOVR1N payment protection on that sale.</p>
             </div>
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">What area does SOVR1N serve?</h3>

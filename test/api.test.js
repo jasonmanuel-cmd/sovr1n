@@ -1738,3 +1738,31 @@ dbTest('profile contact links stay private until the member chooses to show them
     assert.match(r.body.error, message);
   }
 });
+
+dbTest('cash option and taking a listing down (Dec 17 call)', async () => {
+  let r = await api('api/listings/index.js', { method: 'POST', as: f.ada, body: {
+    title: 'Tamales', type: 'service', details: { cash: true, zip: '93301', radiusMiles: 20 },
+  } });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const id = r.body.listing.id;
+  assert.equal(r.body.listing.details.cash, true);
+  r = await api('api/listings/[id].js', { method: 'PUT', as: f.ada, query: { id }, body: { details: { cash: 'nope' } } });
+  assert.equal(r.body.listing.details.cash, undefined);
+
+  r = await api('api/listings/[id].js', { method: 'PUT', as: f.ada, query: { id }, body: { is_active: false } });
+  assert.equal(r.status, 200);
+  assert.equal((await api('api/listings/[id].js', { query: { id } })).status, 404, 'gone for visitors');
+  assert.equal((await api('api/listings/[id].js', { as: f.ben, query: { id } })).status, 404, 'gone for other members');
+  assert.equal((await api('api/listings/[id].js', { as: f.ada, query: { id } })).status, 200, 'the seller still sees it');
+  r = await api('api/listings/index.js', { query: { city: 'Bakersfield', type: 'service' } });
+  assert.equal(r.body.listings.some(l => l.id === id), false, 'not on the board');
+  r = await api('api/users/[id].js', { query: { id: f.ada.id } });
+  assert.equal(r.body.listings.some(l => l.id === id), false, 'not on the public profile');
+});
+
+dbTest('a signed-in member gets their saved contact links back', async () => {
+  await api('api/auth/profile.js', { method: 'PUT', as: f.ada, body: { contact: { website: 'ada.com', preferred: 'website' } } });
+  const r = await api('api/auth/profile.js', { as: f.ada });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body.contact, { website: 'https://ada.com/', preferred: 'website', public: false });
+});

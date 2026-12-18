@@ -90,6 +90,10 @@ const Utils = {
 
   // "ZIP 93308 · within 20 miles" from a listing's details, or '' (Dec 17
   // call: listings show a ZIP and radius, never a street address).
+  // Dec 17 call: shown on every listing whose seller accepts cash.
+  // Same words in the Terms and FAQ (src/pages/index.astro).
+  CASH_NOTE: 'If you pay cash, you pay the seller directly. SOVR1N doesn\u2019t process cash payments, so there is no SOVR1N fee and no SOVR1N payment protection on that sale.',
+
   listingArea(details) {
     if (!details || !/^\d{5}$/.test(details.zip || '')) return '';
     return 'ZIP ' + details.zip + (details.radiusMiles ? ' \u00b7 within ' + details.radiusMiles + ' miles' : '');

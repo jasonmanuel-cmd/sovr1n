@@ -254,3 +254,8 @@ body .about-points { display:flex; flex-direction:column; gap:12px; font-size:14
 body .about-point { display:flex; gap:12px; align-items:flex-start; }
 body .about-check { color:var(--warm); font-weight:600; flex-shrink:0; }
 body .about-sub { margin:6px 0 0; padding-left:18px; list-style:disc; display:grid; gap:4px; }
+/* Cash option (Dec 17 call) */
+body .cash-option { display:flex; align-items:center; gap:8px; color:var(--cream); font-size:.9rem; }
+body .cash-option input { width:18px; height:18px; }
+body .cash-note { margin:12px 0 0; padding:10px 12px; border-left:3px solid var(--warm); background:var(--surface-2); border-radius:var(--rad-sm); font-size:.82rem; color:var(--muted); line-height:1.5; }
+body .listing-toggle { margin-top:8px; }

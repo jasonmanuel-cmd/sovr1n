@@ -522,9 +522,26 @@ const Marketplace = {
     form.elements.price.value = item.price ?? '';
     form.elements.zip.value = item.details?.zip || '';
     form.elements.radiusMiles.value = String(item.details?.radiusMiles || 20);
+    // Packet item: sellers can mark a listing sold or take it down; it then
+    // disappears from Market, Services, search and the listing link.
+    const live = item.is_active !== false;
+    const toggle = this.action(live ? 'Mark sold / take down' : 'Put back up', async () => {
+      if (live && !window.confirm('Take this listing down? Buyers will no longer see it. You can put it back up later.')) return;
+      toggle.disabled = true;
+      try {
+        await Listings.update(item.id, { is_active: !live });
+        Utils.showToast(live ? 'Listing taken down' : 'Listing is back up', 'success');
+        if (App.activeModule === 'my-profile') this.openProfile();
+      } catch (error) {
+        Utils.showToast(error.message, 'error');
+        toggle.disabled = false;
+      }
+    });
+    toggle.classList.add('listing-toggle');
+    form.append(toggle);
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const button = form.querySelector('button');
+      const button = form.querySelector('button[type="submit"]');
       button.disabled = true;
       const changes = Object.fromEntries(new FormData(form));
       changes.title = changes.title.trim();
