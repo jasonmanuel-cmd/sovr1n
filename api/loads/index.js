@@ -13,7 +13,9 @@ const VEHICLE_TYPE_LABELS = {
   'class-a': 'Class A (semi truck + trailer)',
 };
 
-const POSTER_FIELDS = ['full_name', 'city', 'avatar_url'];
+// Public responses: no full_name. The name shown is the one the poster chose
+// (attachPosters adds it), so a member's legal name is never published.
+const POSTER_FIELDS = ['city', 'avatar_url'];
 
 // The loads table has no columns yet for scheduling/notes data the form
 // collects. Persist those details inside the description so nothing the

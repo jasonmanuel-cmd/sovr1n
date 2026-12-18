@@ -141,6 +141,7 @@ const Marketplace = {
     try {
       await Utils.api('POST', '/equipment', data);
       Utils.showToast('Added to your fleet', 'success');
+      Nav.replaceNext = true; // Back skips the finished form
       this.openTransportation();
     } catch (error) {
       Utils.showToast(error.message, 'error');
@@ -156,7 +157,7 @@ const Marketplace = {
     const filter = document.getElementById('transport-equipment-filter');
     this.fillEquipmentOptions(filter);
     filter.value = this.equipmentFilter;
-    App.openModule('transportation-class');
+    App.openModule('transportation-class', { id: tier });
     document.getElementById('transport-board-rows').closest('div').focus();
     this.loadBoard();
   },
@@ -280,6 +281,9 @@ const Marketplace = {
       Rating: profile.business?.rating_count ? Number(profile.business.rating_avg).toFixed(1) + ' / 5' : 'No ratings yet',
       'Profile age': Number.isNaN(createdAt.getTime()) ? '—' : 'Member since ' + createdAt.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
       'City / area': profile.city,
+      'Contact links': !Object.keys(profile.contact || {}).some(k => ['website', 'social', 'email', 'phone'].includes(k))
+        ? 'None added'
+        : (profile.contact.public ? 'Shown on your public profile' : 'Hidden (only you can see them)'),
     };
     if (profile.vehicleClass) {
       fields["Driver's class"] = DRIVER_CLASS_LABELS[profile.vehicleClass] || profile.vehicleClass;
@@ -315,7 +319,24 @@ const Marketplace = {
     const addLoad = this.action('Add load', () => { this.tier = null; this.addLoad(); });
     dashboard.append(this.profileGroup('Transportation', profile.loads || [], addLoad, item => this.action('View details', () => App.openLoadDetail(item.id))));
     dashboard.append(this.fleetGroup(profile.equipment || []));
-    dashboard.append(this.profileGroup('Community calendar'));
+    dashboard.append(this.calendarGroup(profile.events || []));
+  },
+
+  calendarGroup(events) {
+    const add = this.action('Post an event', () => { App.openModule('calendar'); Calendar.openForm(); });
+    const group = this.profileGroup('Community calendar', null, add);
+    group.querySelector('p')?.remove();
+    if (!events.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No upcoming events.';
+      group.append(empty);
+      return group;
+    }
+    const list = document.createElement('ul');
+    list.className = 'calendar-list';
+    Calendar.render(list, events, { onRemove: () => this.openProfile() });
+    group.append(list);
+    return group;
   },
 
   viewLiveProfile() {
@@ -369,7 +390,24 @@ const Marketplace = {
         <label>Business name<input class="input-base" name="businessName" maxlength="120"></label>
         <label>Show my posts as<select class="input-base" name="displayAs"><option value="name">My name</option><option value="business">My business name</option><option value="username">My username</option></select></label>
         <label>Phone (optional)<input class="input-base" name="phone" type="tel"></label>
-        <label>About you<textarea class="input-base" name="bio" rows="3" maxlength="600" placeholder="What you sell, your hours, the areas you cover"></textarea></label>
+        <label>About you<textarea class="input-base" name="bio" rows="4" maxlength="600" placeholder="What you sell, your hours, the areas you cover, and any events or news"></textarea></label>
+        <fieldset class="profile-contact">
+          <legend>Contact links <span class="field-hint">(optional)</span></legend>
+          <label>Website<input class="input-base" name="website" inputmode="url" maxlength="200" placeholder="mysite.com"></label>
+          <label>Social page<input class="input-base" name="social" inputmode="url" maxlength="200" placeholder="instagram.com/yourshop"></label>
+          <label>Another social page<input class="input-base" name="social" inputmode="url" maxlength="200" placeholder="facebook.com/yourshop"></label>
+          <label>Business email<input class="input-base" name="contactEmail" type="email" maxlength="120" placeholder="shop@email.com"></label>
+          <label>Business phone<input class="input-base" name="contactPhone" type="tel" maxlength="40" placeholder="(661) 555-0123"></label>
+          <label>Best way to reach me<select class="input-base" name="preferred">
+            <option value="message">SOVR1N messages</option>
+            <option value="email">Business email</option>
+            <option value="phone">Business phone</option>
+            <option value="website">My website</option>
+            <option value="social">My social page</option>
+          </select></label>
+          <label class="profile-contact-public"><input type="checkbox" name="contactPublic"> Show these contact links on my public profile</label>
+          <p class="field-hint">Off until you tick it. When it is on, anyone who opens your profile can see and use these links. Your sign-in email and the phone above are never shown.</p>
+        </fieldset>
         <div style="display:flex;gap:8px;"><button class="btn-primary btn-sm" type="submit">Save profile</button><button class="btn-secondary btn-sm" type="button" id="profile-edit-cancel">Close</button></div>
       </form>`;
     const form = editor.querySelector('form');
@@ -378,6 +416,13 @@ const Marketplace = {
     form.elements.displayAs.value = profile.displayAs || 'name';
     form.elements.phone.value = profile.phone || '';
     form.elements.bio.value = profile.bio || '';
+    const contact = profile.contact || {};
+    form.elements.website.value = contact.website || '';
+    form.querySelectorAll('[name="social"]').forEach((input, i) => { input.value = (contact.social || [])[i] || ''; });
+    form.elements.contactEmail.value = contact.email || '';
+    form.elements.contactPhone.value = contact.phone || '';
+    form.elements.preferred.value = contact.preferred || 'message';
+    form.elements.contactPublic.checked = contact.public === true;
     const preview = editor.querySelector('#profile-photo-preview');
     preview.replaceWith(People.avatar({ name: profile.displayName, avatarUrl: profile.avatarUrl }, 72));
     editor.querySelector('#profile-edit-cancel').addEventListener('click', () => { editor.hidden = true; });
@@ -387,8 +432,17 @@ const Marketplace = {
       event.preventDefault();
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
-      const changes = Object.fromEntries(new FormData(form));
-      Object.keys(changes).forEach(key => { changes[key] = changes[key].trim(); });
+      const data = new FormData(form);
+      const changes = {};
+      ['username', 'businessName', 'displayAs', 'phone', 'bio'].forEach(key => { changes[key] = String(data.get(key) || '').trim(); });
+      changes.contact = {
+        website: String(data.get('website') || '').trim(),
+        social: data.getAll('social').map(v => String(v).trim()).filter(Boolean),
+        email: String(data.get('contactEmail') || '').trim(),
+        phone: String(data.get('contactPhone') || '').trim(),
+        preferred: data.get('preferred') || 'message',
+        public: form.elements.contactPublic.checked,
+      };
       try {
         await Utils.api('PUT', '/auth/profile', changes);
         Utils.showToast('Profile saved', 'success');
@@ -478,18 +532,42 @@ const Marketplace = {
   editListing(item) {
     const disclosure = document.createElement('details');
     disclosure.className = 'profile-edit';
-    disclosure.innerHTML = '<summary>Edit listing</summary><form><label>Title<input class="input-base" name="title" required></label><label>Description<textarea class="input-base" name="description"></textarea></label><label>Price<input class="input-base" name="price" type="number" min="0" step="0.01"></label><button class="btn-primary btn-sm" type="submit">Save changes</button></form>';
+    disclosure.innerHTML = '<summary>Edit listing</summary><form><label>Title<input class="input-base" name="title" required></label><label>Description<textarea class="input-base" name="description"></textarea></label><label>Price<input class="input-base" name="price" type="number" min="0" step="0.01"></label><div class="form-row"><label>ZIP code<input class="input-base" name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code"></label><label>Within<select class="input-base" name="radiusMiles"><option value="20">20 miles</option><option value="30">30 miles</option></select></label></div><p class="field-hint">Buyers see your ZIP code and distance, never your street address.</p><button class="btn-primary btn-sm" type="submit">Save changes</button></form>';
     const form = disclosure.querySelector('form');
     form.elements.title.value = item.title;
     form.elements.description.value = item.description || '';
     form.elements.price.value = item.price ?? '';
+    form.elements.zip.value = item.details?.zip || '';
+    form.elements.radiusMiles.value = String(item.details?.radiusMiles || 20);
+    // Packet item: sellers can mark a listing sold or take it down; it then
+    // disappears from Market, Services, search and the listing link.
+    const live = item.is_active !== false;
+    const toggle = this.action(live ? 'Mark sold / take down' : 'Put back up', async () => {
+      if (live && !window.confirm('Take this listing down? Buyers will no longer see it. You can put it back up later.')) return;
+      toggle.disabled = true;
+      try {
+        await Listings.update(item.id, { is_active: !live });
+        Utils.showToast(live ? 'Listing taken down' : 'Listing is back up', 'success');
+        if (App.activeModule === 'my-profile') this.openProfile();
+      } catch (error) {
+        Utils.showToast(error.message, 'error');
+        toggle.disabled = false;
+      }
+    });
+    toggle.classList.add('listing-toggle');
+    form.append(toggle);
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const button = form.querySelector('button');
+      const button = form.querySelector('button[type="submit"]');
       button.disabled = true;
       const changes = Object.fromEntries(new FormData(form));
       changes.title = changes.title.trim();
       changes.price = changes.price === '' ? null : Number(changes.price);
+      // details is saved whole, so keep the listing's other details.
+      changes.details = { ...(item.details || {}), zip: changes.zip.trim(), radiusMiles: changes.radiusMiles };
+      if (!changes.details.zip) { delete changes.details.zip; delete changes.details.radiusMiles; }
+      delete changes.zip;
+      delete changes.radiusMiles;
       try {
         if (!changes.title) throw new Error('Enter a listing title.');
         await Listings.update(item.id, changes);
@@ -515,6 +593,6 @@ Auth.updateUI = function () {
   if (!this.isLoggedIn() && App.activeModule === 'my-profile') {
     Marketplace.profileRequest++;
     document.getElementById('profile-dashboard').replaceChildren();
-    App.closeAllModules();
+    App.goHome({ replace: true });
   }
 };

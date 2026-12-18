@@ -1,5 +1,19 @@
 # PROJECT STATE
 
+## Status 2026-12-18
+
+Beta fixes from the Dec 17 call with Frank on branch `claude/project-thread-hzczkh` (draft PR, not merged or deployed). Frank reviews by Sunday Dec 20 and gives go or no-go for a small, no-charge Bakersfield beta.
+
+Community Calendar (Dec 18): members post events (title, date, start and optional end time, public place, optional ZIP, details, link) at `/api/events`; lib/events.js validates and lists upcoming events (until they end, or 6 hours after start with no end time). Home's Community Calendar tile now opens it. Reads tolerate a missing `events` table so profiles keep loading before `npm run db:push`.
+
+- **Back navigation:** `public/app/nav.js`. Every screen is a history entry with a `#/module[/id]` address; listing detail, sign-in box, messages panel and menu are entries too. Browser Back steps one screen, refresh and links reopen the screen, in-site back arrows call `App.back()` (on a direct link they go to the parent list in place). Home links call `App.goHome()`. `App.closeAllModules()` / `closeDetailView()` are now visual-only helpers.
+- **Reverse calculator:** `Fees.priceForNet(net)` in `public/app/fees.js` (lowest list price whose take-home, with the same rounding, is at least the target). The calculator box has two modes and a "Use $X as my price" button.
+- **ZIP + radius:** Market and Services posts ask for a ZIP and 20 or 30 miles, saved in `listings.details` (`zip`, `radiusMiles`; `lib/values.js`). Shown as "ZIP 93308 · within 20 miles". Display only: there is no distance filter yet.
+- **Profile contact:** `users.contact` JSONB (new column, `neon/schema.sql`) with website, up to 3 social links, business email/phone, preferred channel and `public`. Validated in `lib/contact.js`; `/api/users/:id` returns it only when `public` is true.
+- **Privacy:** public listing, load and provider-list responses no longer include the member's full legal name (`users.full_name`); pages show `poster.name`.
+- **Logo:** Frank's Dec 17 transparent logo is `public/sovr1n-logo.png` (1200x194) on every page.
+
+
 ## Status 2026-12-15
 
 Fee calculator and 2.6% fee on branch `claude/project-thread-sr8jjy` (draft PR, not merged or deployed). The Market and Services posting forms show a live breakdown under the price: SOVR1N fee 2.6%, Stripe card processing 2.9% + 30 cents, and what the seller receives ($20 -> $0.52, $0.88, $18.60). Rates live in `public/app/fees.js`, loaded by the page as `window.Fees` and required by `api/contracts/generate.js`, so the delivery contract also uses 2.6% (driver keeps 97.4%). All site copy, Terms and a new FAQ entry say 2.6%. `npm test` 202/202 with embedded Postgres; `npm run build` passes. Checkout still does not exist, so no card is charged yet.

@@ -48,7 +48,7 @@ const People = {
     if (!userId) return;
     App.closeDetailView();
     const request = ++this.request;
-    App.openModule('public-profile');
+    App.openModule('public-profile', { id: userId });
     const body = document.getElementById('public-profile-body');
     const status = document.getElementById('public-profile-status');
     body.replaceChildren();
@@ -63,8 +63,55 @@ const People = {
     }
   },
 
+  // Website, social pages, email and phone a member chose to show
+  // (Dec 17 call). The API only sends them when the member ticked "show".
+  contactList(contact) {
+    if (!contact) return null;
+    const links = [];
+    const web = url => {
+      if (!/^https?:\/\//i.test(url || '')) return null;
+      const a = this.el('a', 'contact-link');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer nofollow ugc';
+      let label = url;
+      try { const u = new URL(url); label = (u.hostname.replace(/^www\./, '') + u.pathname).replace(/\/$/, ''); } catch (_) { /* keep url */ }
+      a.textContent = label;
+      return a;
+    };
+    if (contact.website) { const a = web(contact.website); if (a) links.push(['Website', a, 'website']); }
+    (contact.social || []).forEach(url => { const a = web(url); if (a) links.push(['Social', a, 'social']); });
+    if (contact.email && /^[^\s@]+@[^\s@]+$/.test(contact.email)) {
+      const a = this.el('a', 'contact-link', contact.email);
+      a.href = 'mailto:' + contact.email;
+      links.push(['Email', a, 'email']);
+    }
+    if (contact.phone) {
+      const a = this.el('a', 'contact-link', contact.phone);
+      a.href = 'tel:' + contact.phone.replace(/[^\d+]/g, '');
+      links.push(['Phone', a, 'phone']);
+    }
+    const labels = { message: 'SOVR1N messages', email: 'email', phone: 'phone', website: 'their website', social: 'their social page' };
+    if (!links.length && contact.preferred === 'message') return null;
+    const box = this.el('div', 'public-profile-contact');
+    if (contact.preferred) box.append(this.el('p', 'public-profile-prefers', 'Prefers ' + (labels[contact.preferred] || 'SOVR1N messages')));
+    if (links.length) {
+      const list = this.el('dl', 'contact-list');
+      links.forEach(([label, link]) => {
+        const row = this.el('div');
+        row.append(this.el('dt', null, label));
+        const dd = this.el('dd');
+        dd.append(link);
+        row.append(dd);
+        list.append(row);
+      });
+      box.append(list);
+    }
+    return box;
+  },
+
   renderProfile(data, body) {
-    const { profile, listings = [], equipment = [] } = data;
+    const { profile, listings = [], equipment = [], events = [] } = data;
     const isMe = Auth.currentUser?.id === profile.id;
     const card = this.el('section', 'public-profile-card');
     card.append(this.avatar(profile, 88));
@@ -78,6 +125,8 @@ const People = {
     ].filter(Boolean).join(' · ');
     card.append(this.el('p', 'public-profile-meta', meta));
     if (profile.bio) card.append(this.el('p', 'public-profile-bio', profile.bio));
+    const contact = this.contactList(profile.contact);
+    if (contact) card.append(contact);
     const actions = this.el('div', 'public-profile-actions');
     if (isMe) {
       actions.append(Marketplace.action('Edit my profile', () => Marketplace.openProfile({ edit: true })));
@@ -107,7 +156,14 @@ const People = {
       body.append(list);
     }
 
-    if (!listings.length && !equipment.length) {
+    if (events.length) {
+      body.append(this.el('h2', 'module-subhead', 'Upcoming events'));
+      const list = this.el('ul', 'calendar-list');
+      Calendar.render(list, events.map(event => ({ ...event, poster: null })));
+      body.append(list);
+    }
+
+    if (!listings.length && !equipment.length && !events.length) {
       body.append(this.el('p', 'marketplace-note', 'No active listings yet.'));
     }
   },
@@ -122,13 +178,20 @@ const Messages = {
   open() {
     const panel = this.panel();
     if (!panel.classList.contains('open')) panel.classList.add('open');
+    if (typeof Nav !== 'undefined') Nav.overlayOpened('chat');
   },
 
   close() { this.panel().classList.remove('open'); },
 
+  // The visitor closed the panel: Back closes it too.
+  dismiss() {
+    if (typeof Nav === 'undefined') { this.close(); return; }
+    Nav.dismiss('chat', () => this.close());
+  },
+
   toggle() {
     const panel = this.panel();
-    if (panel.classList.contains('open')) { this.close(); return; }
+    if (panel.classList.contains('open')) { this.dismiss(); return; }
     this.open();
     this.active ? this.loadThread() : this.loadList();
   },

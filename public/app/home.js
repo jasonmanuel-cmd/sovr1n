@@ -86,6 +86,12 @@
     document.getElementById('hamburger-btn')?.setAttribute('aria-expanded', 'true');
     App.renderCityList(window.CRAIGSLIST_CITIES || [], 'drawer-city-list');
     App.updateDrawerAuthUI();
+    if (typeof Nav !== 'undefined') Nav.overlayOpened('drawer');
+  };
+
+  App.dismissHamburgerDrawer = function () {
+    if (typeof Nav === 'undefined') { App.closeHamburgerDrawer(); return; }
+    Nav.dismiss('drawer', App.closeHamburgerDrawer);
   };
 
   App.closeHamburgerDrawer = function () {
@@ -169,10 +175,5 @@
     });
   });
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      App.closeHamburgerDrawer();
-      App.closeRoleModal();
-    }
-  });
+  // Escape for the menu and role picker is handled in app/nav.js.
 })();

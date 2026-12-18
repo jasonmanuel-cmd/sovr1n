@@ -14,7 +14,8 @@ const EDITABLE_FIELDS = {
   dimensions: ['dimensions', 200],
 };
 const CARGO_TIERS = new Set(['small', 'medium', 'large', 'heavy']);
-const POSTER_FIELDS = ['full_name', 'city', 'avatar_url'];
+// Public responses: no full_name; attachPosters adds the name the poster chose.
+const POSTER_FIELDS = ['city', 'avatar_url'];
 
 // Columns the form can set, as fixed SQL: a name from the request never
 // reaches the statement text.

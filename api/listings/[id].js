@@ -1,5 +1,5 @@
 const { query, sql, attachUsers } = require('../../lib/db');
-const { requireAuth } = require('../../lib/auth');
+const { requireAuth, getUserFromRequest } = require('../../lib/auth');
 const { notFound, serverError } = require('../../lib/errors');
 const { applySecurityHeaders, rateLimit, sanitizeText, isUuid } = require('../../lib/security');
 const { stringList, priceOrNull, listingDetails } = require('../../lib/values');
@@ -15,10 +15,15 @@ module.exports = async function handler(req, res) {
     try {
       const rows = await query`SELECT * FROM listings WHERE id = ${id}`;
       if (!rows[0]) return notFound(res, 'Listing not found');
+      // A sold or taken-down listing is gone for everyone but its seller.
+      if (rows[0].is_active === false) {
+        const viewer = await getUserFromRequest(req);
+        if (!viewer || viewer.id !== rows[0].user_id) return notFound(res, 'Listing not found');
+      }
 
       await query`UPDATE listings SET views = COALESCE(views, 0) + 1 WHERE id = ${id}`;
 
-      const [listing] = await attachPosters(await attachUsers(rows, 'user_id', ['full_name', 'avatar_url']), 'user_id');
+      const [listing] = await attachPosters(await attachUsers(rows, 'user_id', ['avatar_url']), 'user_id');
       return res.status(200).json({ listing });
     } catch (err) {
       return serverError(res, err.message);

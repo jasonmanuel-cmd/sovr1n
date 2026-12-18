@@ -1,5 +1,20 @@
 # TODO
 
+## Added 2026-12-18 (Dec 17 call fixes)
+
+- [ ] **Before merging the Dec 18 PR:** run `npm run db:push` against production Neon (adds `users.contact` and the `events` table). Public profiles load without it, but saving contact links fails until it exists.
+- [ ] Frank walks the preview by Sunday Dec 20: go or no-go for the no-charge beta.
+- [x] Cash option built Dec 18 (Frank asked on the Dec 17 call): details.cash, note on listing, Terms 'Cash Payments', FAQ 'Can I pay cash?'. Lawyer to review the wording before launch.
+- [x] 'Mark sold / take down' on My profile; inactive listings 404 on /api/listings/:id except for the seller.
+- [x] Frank's Why SOVR1N / Who We Serve copy is on About (Dec 18). Open: confirm $2 quarterly unlock, the cash line, and lawyer review of "never sell your information", "documented and protected", "guaranteed delivery contracts".
+- [x] Community Calendar built Dec 18 (Jay's go-ahead): `events` table, `/api/events`, Home tile, calendar page, My profile and public profile lists. Until db:push the calendar shows empty and posting answers 503.
+- [ ] Alerts (named in Frank's mission statement): not built. Decide what an alert is (new listing in a category? event reminder?) before building.
+- [ ] Distance filter for buyers (needs ZIP coordinates for Kern County).
+- [ ] Loads still show full pickup and drop-off street addresses on the public load detail. Decide when drivers should see them.
+- [ ] `/api/providers/:id` still returns the provider's full legal name.
+- [ ] Seller pass ($2 / 3 months, $6 / year): off during beta, not built.
+
+
 ## Added 2026-12-15 (fees)
 
 - [ ] Review and merge the fee calculator / 2.6% draft PR after Frank walks the test checklist.

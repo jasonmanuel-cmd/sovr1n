@@ -11,9 +11,9 @@ const Auth = {
 
   init() {
     const session = JSON.parse(localStorage.getItem('sourcn_session') || 'null');
-    if (session?.accessToken) {
-      this.loadProfile();
-    }
+    // Auth.ready settles once a saved sign-in has loaded (or failed), so a
+    // link to a members-only screen can wait for it (app/nav.js).
+    this.ready = session?.accessToken ? this.loadProfile() : Promise.resolve();
     this.bindEvents();
   },
 
@@ -123,6 +123,13 @@ const Auth = {
     this.updateAuthNotes();
     document.getElementById(id)?.classList.add('open');
     document.body.style.overflow = 'hidden';
+    if (typeof Nav !== 'undefined') Nav.overlayOpened('auth');
+  },
+
+  // The visitor closed the sign-in box (X or backdrop): Back closes it too.
+  dismissModals() {
+    if (typeof Nav === 'undefined') { this.closeAllModals(); return; }
+    Nav.dismiss('auth', () => this.closeAllModals());
   },
 
   updateAuthNotes() {

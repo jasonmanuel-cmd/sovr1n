@@ -88,6 +88,17 @@ const Utils = {
     return name.split(/\s+/).map(w => w[0] || '').slice(0, 2).join('').toUpperCase();
   },
 
+  // "ZIP 93308 · within 20 miles" from a listing's details, or '' (Dec 17
+  // call: listings show a ZIP and radius, never a street address).
+  // Dec 17 call: shown on every listing whose seller accepts cash.
+  // Same words in the Terms and FAQ (src/pages/index.astro).
+  CASH_NOTE: 'If you pay cash, you pay the seller directly. SOVR1N doesn\u2019t process cash payments, so there is no SOVR1N fee and no SOVR1N payment protection on that sale.',
+
+  listingArea(details) {
+    if (!details || !/^\d{5}$/.test(details.zip || '')) return '';
+    return 'ZIP ' + details.zip + (details.radiusMiles ? ' \u00b7 within ' + details.radiusMiles + ' miles' : '');
+  },
+
   renderListingCard(listing) {
     const user = listing.users;
     const photo = listing.photos?.[0] || '';
@@ -106,7 +117,8 @@ const Utils = {
           <p class="listing-desc">${this.escapeHtml(this.truncate(listing.description, 50))}</p>
           ${priceHtml}
           <div class="listing-meta">
-            ${listing.poster && window.People ? People.linkHtml(listing.poster, listing.user_id) : (user ? `<span class="listing-seller"><span class="seller-avatar">${this.escapeHtml(this.initials(user.full_name || user.fullName))}</span>${this.escapeHtml(user.full_name || user.fullName)}</span>` : '')}
+            ${listing.poster && typeof People !== 'undefined' ? People.linkHtml(listing.poster, listing.user_id) : ''}
+            ${this.listingArea(listing.details) ? `<span class="listing-area">${this.escapeHtml(this.listingArea(listing.details))}</span>` : ''}
             <span>${this.timeAgo(listing.created_at)}</span>
           </div>
         </div>

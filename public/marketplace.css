@@ -227,3 +227,52 @@ body .chat-badge { position:absolute; top:-2px; right:-2px; }
 body .chat-badge[hidden] { display:none; }
 body .chat-notice-title { font-weight:600; color:var(--cream); margin-bottom:4px; }
 body .chat-send:disabled { opacity:.45; cursor:not-allowed; }
+/* Fee calculator modes (Dec 17 call: reverse calculator) */
+body .fee-calc-modes { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+body .fee-calc-mode { flex:1 1 140px; min-height:36px; padding:6px 10px; border:1px solid var(--border); border-radius:var(--rad-sm); background:var(--surface-1, transparent); color:var(--muted); font:500 .78rem/1.25 var(--font-body, inherit); cursor:pointer; }
+body .fee-calc-mode[aria-pressed="true"] { border-color:var(--teal); color:var(--cream); background:rgba(45,175,163,.12); }
+body .fee-calc-mode:focus-visible { outline:2px solid var(--warm); outline-offset:2px; }
+body .fee-calc-net { margin:0 0 10px; }
+body .fee-calc-net .field-label { display:block; margin-bottom:4px; }
+body .fee-calc-price dd { font-weight:600; }
+body .fee-calc-use { margin-top:10px; width:100%; }
+body .listing-meta { flex-wrap:wrap; row-gap:4px; }
+/* Profile contact links (Dec 17 call) */
+body .profile-contact { border:1px solid var(--border); border-radius:var(--rad-md); padding:12px 14px; display:grid; gap:10px; margin:0; }
+body .profile-contact legend { padding:0 6px; font:600 .8rem/1.3 var(--font-display); color:var(--cream); }
+body .profile-editor .profile-contact-public { display:flex; align-items:flex-start; gap:8px; color:var(--cream); }
+body .profile-editor .profile-contact-public input { margin-top:3px; width:18px; height:18px; flex:none; }
+body .public-profile-contact { margin:12px auto 0; max-width:420px; text-align:left; }
+body .public-profile-prefers { font-size:.82rem; color:var(--dim); margin:0 0 6px; text-align:center; }
+body .contact-list { margin:0; display:grid; gap:6px; }
+body .contact-list > div { display:flex; gap:10px; align-items:baseline; }
+body .contact-list dt { flex:0 0 64px; font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--dim); }
+body .contact-list dd { margin:0; min-width:0; overflow-wrap:anywhere; }
+body .contact-link { color:var(--warm); text-decoration:underline; text-underline-offset:2px; }
+/* About page: Frank's Why SOVR1N list (Dec 18) */
+body .about-points { display:flex; flex-direction:column; gap:12px; font-size:14px; color:var(--dim); line-height:1.55; }
+body .about-point { display:flex; gap:12px; align-items:flex-start; }
+body .about-check { color:var(--warm); font-weight:600; flex-shrink:0; }
+body .about-sub { margin:6px 0 0; padding-left:18px; list-style:disc; display:grid; gap:4px; }
+/* Cash option (Dec 17 call) */
+body .cash-option { display:flex; align-items:center; gap:8px; color:var(--cream); font-size:.9rem; }
+body .cash-option input { width:18px; height:18px; }
+body .cash-note { margin:12px 0 0; padding:10px 12px; border-left:3px solid var(--warm); background:var(--surface-2); border-radius:var(--rad-sm); font-size:.82rem; color:var(--muted); line-height:1.5; }
+body .listing-toggle { margin-top:8px; }
+
+/* Community Calendar (Dec 18) */
+.calendar-intro { color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 560px; margin: 10px 0 16px; }
+#calendar-signin { margin-bottom: 16px; }
+.calendar-add { padding: 14px 16px; max-width: 640px; margin-bottom: 18px; }
+.calendar-add summary { cursor: pointer; font-weight: 600; color: var(--cream); }
+.calendar-add form { display: grid; gap: 12px; margin-top: 12px; }
+.calendar-add label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.calendar-add .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.calendar-list { list-style: none; margin: 0; padding: 0; max-width: 640px; display: grid; gap: 10px; }
+.calendar-day { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); margin-top: 8px; }
+.calendar-event { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.calendar-event strong { color: var(--cream); font-size: 15px; }
+.calendar-event p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.calendar-when { color: var(--teal) !important; font-weight: 600; }
+.calendar-event a { font-size: 13px; width: fit-content; }
+.calendar-event .btn-sm { width: fit-content; }

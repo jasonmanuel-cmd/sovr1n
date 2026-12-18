@@ -41,3 +41,7 @@
 
 .launch-request [hidden] { display:none !important; }
 .launch-home select.input-base { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
+/* Dec 17: Frank's logo is cropped tight, so the heading no longer needs a
+   fixed-height window to hide padding around the old wordmark. */
+.launch-brand h1 { height:auto; overflow:visible; }
+.launch-brand img { transform:none; }
