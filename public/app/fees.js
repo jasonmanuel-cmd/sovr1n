@@ -41,6 +41,32 @@
     };
   }
 
+  // Reverse mode (Dec 17 call): the lowest list price whose take-home,
+  // worked out by breakdown() with the same rounding, is at least `net`.
+  // Returns that price's breakdown, or null for an empty or junk amount.
+  function priceForNet(net) {
+    const netCents = toCents(net);
+    if (!Number.isFinite(netCents) || netCents <= 0) return null;
+    if (netCents > 100000000) return null; // over $1,000,000: not a listing
+    const keep = 1 - (RATES.platformPercent + RATES.cardPercent) / 100;
+    // Start just under the exact answer and step up a cent at a time; the
+    // rounding means at most a few steps.
+    let priceCents = Math.max(1, Math.floor((netCents + RATES.cardFixedCents) / keep) - 3);
+    let b = breakdown(fromCents(priceCents));
+    while (!b || Math.round(b.sellerReceives * 100) < netCents) {
+      priceCents += 1;
+      b = breakdown(fromCents(priceCents));
+    }
+    // Step back down while a lower price still pays the target.
+    for (;;) {
+      const lower = breakdown(fromCents(priceCents - 1));
+      if (!lower || Math.round(lower.sellerReceives * 100) < netCents) break;
+      priceCents -= 1;
+      b = lower;
+    }
+    return b;
+  }
+
   // Platform fee only (no card processing), for deals that are not paid by
   // card through SOVR1N, such as the load-board delivery contract.
   function platformSplit(amount) {
@@ -64,13 +90,80 @@
       if (!input) return;
       box.dataset.feeCalcReady = '1';
       const unitSelect = box.dataset.unitInput ? doc.getElementById(box.dataset.unitInput) : null;
-      const update = () => render(box, input.value, unitSelect ? unitSelect.value : '');
-      input.addEventListener('input', update);
+      const unit = () => (unitSelect ? unitSelect.value : '');
+
+      // Two modes: start from a price (what you receive), or start from what
+      // you want to take home (the price to list). The controls are built
+      // once; only the results area is redrawn, so typing keeps focus.
+      const uid = box.dataset.priceInput;
+      box.innerHTML =
+        '<div class="fee-calc-modes" role="group" aria-label="Fee calculator mode">' +
+          '<button type="button" class="fee-calc-mode" data-mode="price" aria-pressed="true">I know my price</button>' +
+          '<button type="button" class="fee-calc-mode" data-mode="net" aria-pressed="false">I know what I want to take home</button>' +
+        '</div>' +
+        '<div class="fee-calc-net" hidden>' +
+          '<label class="field-label" for="' + uid + '-net">I WANT TO TAKE HOME</label>' +
+          '<input id="' + uid + '-net" class="input-base" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$0.00">' +
+        '</div>' +
+        '<div class="fee-calc-out"></div>';
+      const out = box.querySelector('.fee-calc-out');
+      const netWrap = box.querySelector('.fee-calc-net');
+      const netInput = netWrap.querySelector('input');
+      let mode = 'price';
+
+      const update = () => {
+        if (mode === 'net') {
+          renderNet(out, netInput.value, unit(), (price) => {
+            input.value = price.toFixed(2);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            setMode('price');
+            input.focus();
+          });
+        } else {
+          render(out, input.value, unit());
+        }
+      };
+      const setMode = (next) => {
+        mode = next;
+        box.querySelectorAll('.fee-calc-mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+        netWrap.hidden = mode !== 'net';
+        update();
+      };
+      box.querySelectorAll('.fee-calc-mode').forEach((b) => b.addEventListener('click', () => {
+        setMode(b.dataset.mode);
+        if (mode === 'net') netInput.focus();
+      }));
+      netInput.addEventListener('input', update);
+      input.addEventListener('input', () => { if (mode === 'price') update(); });
       if (unitSelect) unitSelect.addEventListener('change', update);
       const form = input.form;
-      if (form) form.addEventListener('reset', () => setTimeout(update, 0));
+      if (form) form.addEventListener('reset', () => setTimeout(() => { netInput.value = ''; setMode('price'); }, 0));
       update();
     });
+  }
+
+  function renderNet(box, rawNet, unit, usePrice) {
+    const b = priceForNet(rawNet);
+    const suffix = unit ? ' ' + unit : '';
+    if (!b) {
+      box.innerHTML =
+        '<p class="fee-calc-title">Price to list</p>' +
+        '<p class="fee-calc-empty">Enter what you want to take home and we\'ll show the lowest price to list, ' +
+        'with the SOVR1N fee (' + percentLabel(RATES.platformPercent) + ') and card processing (' +
+        percentLabel(RATES.cardPercent) + ' plus ' + RATES.cardFixedCents + '&cent;) added on.</p>';
+      return;
+    }
+    box.innerHTML =
+      '<p class="fee-calc-title">Price to list' + (suffix ? ' <span class="fee-calc-unit">' + escapeHtml(suffix.trim()) + '</span>' : '') + '</p>' +
+      '<dl class="fee-calc-rows">' +
+        row('List it at', money(b.price), 'fee-calc-price') +
+        row('SOVR1N fee (' + percentLabel(RATES.platformPercent) + ')', '&minus;' + money(b.platformFee)) +
+        row('Card processing (Stripe, ' + percentLabel(RATES.cardPercent) + ' + ' + RATES.cardFixedCents + '&cent;)', '&minus;' + money(b.cardFee)) +
+        row('You receive', money(b.sellerReceives), 'fee-calc-total') +
+      '</dl>' +
+      '<button type="button" class="btn-secondary btn-sm fee-calc-use">Use ' + money(b.price) + ' as my price</button>' +
+      '<p class="fee-calc-note">Rounded to the cent, so you may receive a cent more than you asked for.</p>';
+    box.querySelector('.fee-calc-use').addEventListener('click', () => usePrice(b.price));
   }
 
   function render(box, rawPrice, unit) {
@@ -115,5 +208,5 @@
     }
   }
 
-  return { RATES, breakdown, platformSplit, attachAll, render };
+  return { RATES, breakdown, priceForNet, platformSplit, attachAll, render, renderNet };
 });

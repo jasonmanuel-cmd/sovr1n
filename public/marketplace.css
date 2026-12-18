@@ -227,3 +227,12 @@ body .chat-badge { position:absolute; top:-2px; right:-2px; }
 body .chat-badge[hidden] { display:none; }
 body .chat-notice-title { font-weight:600; color:var(--cream); margin-bottom:4px; }
 body .chat-send:disabled { opacity:.45; cursor:not-allowed; }
+/* Fee calculator modes (Dec 17 call: reverse calculator) */
+body .fee-calc-modes { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+body .fee-calc-mode { flex:1 1 140px; min-height:36px; padding:6px 10px; border:1px solid var(--border); border-radius:var(--rad-sm); background:var(--surface-1, transparent); color:var(--muted); font:500 .78rem/1.25 var(--font-body, inherit); cursor:pointer; }
+body .fee-calc-mode[aria-pressed="true"] { border-color:var(--teal); color:var(--cream); background:rgba(45,175,163,.12); }
+body .fee-calc-mode:focus-visible { outline:2px solid var(--warm); outline-offset:2px; }
+body .fee-calc-net { margin:0 0 10px; }
+body .fee-calc-net .field-label { display:block; margin-bottom:4px; }
+body .fee-calc-price dd { font-weight:600; }
+body .fee-calc-use { margin-top:10px; width:100%; }
