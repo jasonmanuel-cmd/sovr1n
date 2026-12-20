@@ -1,13 +1,23 @@
 # PROJECT STATE
 
+> **Reading guide (audit 2026-12-20):** `main` = 9a867bb. Sections are newest-first down to "Status 2026-12-13"; everything under "Last Updated: 2026-10-10" is Supabase-era and HISTORICAL. The app runs on Neon + first-party JWT auth, not Supabase.
+
+## Audit snapshot 2026-12-20
+
+- **Merged to main in the last 48h:** PR #50 (Dec 18, Dec 17 call fixes + Community Calendar), PR #51 (Dependabot, 6 updates), PR #52 (Dec 20, Services directory-only). Earlier: #49 (fee calculator, 2.6%) merged Dec 15, #45 (Dec 12 meeting build) Dec 14. Dependabot #39/#44/#46/#47 are closed unmerged. Open: draft #48 (weekly secret scan fix, dead legacy code removal, since Dec 15).
+- **Production probe (GET only, Dec 20):** `/api/health?deep=1` database OK; `/api/listings` 200 with live data; `/api/events` 200 `[]`. AI Gateway: `model_not_in_catalog` for `gpt-5-mini` (the "AI draft" buttons stay hidden).
+- **NOT confirmed:** whether `npm run db:push` was run on production after PR #50 (adds `users.contact`, `events`). `/api/events` returns `[]` even when the table is missing, so the 200 proves nothing. Test by saving a profile contact link or posting an event.
+- **NOT confirmed:** `npm ci` on main (HANDOFF Dec 20 says the lockfile is out of sync after #51; not re-checked).
+- **Repo hygiene seen:** orphaned Flutter/Dart files still in `lib/` and `pubspec.yaml`; root `app/` has drifted from `public/app/` (the root copy lacks fees.js, nav.js, calendar.js, people.js and is not served); stray `34.jpg`, `35.jpg`, `test.txt` in the root.
+
 ## Status 2026-12-20
 
-Services is a directory only (Frank's Dec 20 email). On branch `claude/project-thread-gullau` (draft PR): the Service Providers page banner now reads "Browse local providers, compare example prices, and contact them directly. Services aren't booked or paid for through SOVR1N." (Frank's wording). The Offer a service form no longer shows the fee calculator or the 2.6% fee line, and the FAQ says only the Market form shows the fee breakdown. Market, Drivers, Terms and the About fee list still say 2.6%.
+Services is a directory only (Frank's Dec 20 email). Merged to main as PR #52 (Dec 20): the Service Providers page banner now reads "Browse local providers, compare example prices, and contact them directly. Services aren't booked or paid for through SOVR1N." (Frank's wording). The Offer a service form no longer shows the fee calculator or the 2.6% fee line, and the FAQ says only the Market form shows the fee breakdown. Market, Drivers, Terms and the About fee list still say 2.6%.
 
 
 ## Status 2026-12-18
 
-Beta fixes from the Dec 17 call with Frank on branch `claude/project-thread-hzczkh` (draft PR, not merged or deployed). Frank reviews by Sunday Dec 20 and gives go or no-go for a small, no-charge Bakersfield beta.
+Beta fixes from the Dec 17 call with Frank, merged to main as PR #50 on Dec 18 (branch `claude/project-thread-hzczkh`). Frank reviews by Sunday Dec 20 and gives go or no-go for a small, no-charge Bakersfield beta (answer not recorded here yet).
 
 Community Calendar (Dec 18): members post events (title, date, start and optional end time, public place, optional ZIP, details, link) at `/api/events`; lib/events.js validates and lists upcoming events (until they end, or 6 hours after start with no end time). Home's Community Calendar tile now opens it. Reads tolerate a missing `events` table so profiles keep loading before `npm run db:push`.
 
@@ -21,7 +31,7 @@ Community Calendar (Dec 18): members post events (title, date, start and optiona
 
 ## Status 2026-12-15
 
-Fee calculator and 2.6% fee on branch `claude/project-thread-sr8jjy` (draft PR, not merged or deployed). The Market and Services posting forms show a live breakdown under the price: SOVR1N fee 2.6%, Stripe card processing 2.9% + 30 cents, and what the seller receives ($20 -> $0.52, $0.88, $18.60). Rates live in `public/app/fees.js`, loaded by the page as `window.Fees` and required by `api/contracts/generate.js`, so the delivery contract also uses 2.6% (driver keeps 97.4%). All site copy, Terms and a new FAQ entry say 2.6%. `npm test` 202/202 with embedded Postgres; `npm run build` passes. Checkout still does not exist, so no card is charged yet.
+Fee calculator and 2.6% fee on branch `claude/project-thread-sr8jjy` (merged to main as PR #49 on Dec 15). The Market and Services posting forms show a live breakdown under the price: SOVR1N fee 2.6%, Stripe card processing 2.9% + 30 cents, and what the seller receives ($20 -> $0.52, $0.88, $18.60). Rates live in `public/app/fees.js`, loaded by the page as `window.Fees` and required by `api/contracts/generate.js`, so the delivery contract also uses 2.6% (driver keeps 97.4%). All site copy, Terms and a new FAQ entry say 2.6%. `npm test` 202/202 with embedded Postgres; `npm run build` passes. Checkout still does not exist, so no card is charged yet.
 
 ## Status 2026-12-07
 
@@ -54,6 +64,9 @@ A static-audit pass flagged `Access-Control-Allow-Origin: *` on `/api/orders`, `
 - No checkout exists yet; pricing is displayed only. Rentals, Community Calendar and profile pages from Frank's Oct 25 wireframes are not built.
 - Notes below this section date from Oct 10 and are partly stale (the Astro migration happened despite Decision 004).
 
+
+---
+**HISTORICAL (Oct 2026, Supabase era). Kept for context; do not act on it.** Supabase keys, the anon-key placeholder, Supabase RLS and the Supabase "Current Objective" below are all superseded by the Neon migration (see "Status 2026-11-30 (2)" and "2026-12-14" further down). Open items from this era that still matter are tracked in `.ai/TODO.md`.
 
 Last Updated: 2026-10-10
 Current Branch: claude/marketplace-schema-layout-0emf5a
