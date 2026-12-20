@@ -1055,7 +1055,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
     <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
         <div style="text-align:center;padding:28px;border-radius:var(--rad-lg);background:linear-gradient(135deg,rgba(74,158,255,0.07),rgba(26,92,176,0.04));border:1px solid rgba(74,158,255,0.15);margin-bottom:20px;">
             <p class="font-display" style="font-weight:600;font-size:16px;color:var(--warm);margin-bottom:6px;">List your service on SOVR1N</p>
-            <p style="font-size:13px;color:var(--dim);margin-bottom:14px;">Reach local buyers in <span class="module-city">Bakersfield</span>. No upfront fees &mdash; 2.6% platform fee on completed transactions.</p>
+            <p style="font-size:13px;color:var(--dim);margin-bottom:14px;">Browse local providers, compare example prices, and contact them directly. Services aren&rsquo;t booked or paid for through SOVR1N.</p>
             <button class="btn-primary btn-sm" onclick="App.openModule('create-service')">Offer a service</button>
         </div>
         <div class="input-icon" style="margin-bottom:16px;">
@@ -1308,7 +1308,6 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                     <select id="service-unit" name="priceUnit" class="input-base"><option value="per job">Job</option><option value="per hour">Hour</option><option value="per day">Day</option><option value="per dozen">Dozen</option><option value="per item">Item</option><option value="">Ask me</option></select>
                 </div>
             </div>
-            <div class="fee-calc" data-fee-calc data-price-input="service-price" data-unit-input="service-unit" aria-live="polite"></div>
             <div><label class="field-label" for="service-category">CATEGORY</label>
                 <select id="service-category" name="category" class="input-base"><option value="">Select...</option><option>Home &amp; Yard</option><option>Cleaning</option><option>Repair &amp; Handyman</option><option>Food &amp; Catering</option><option>Beauty</option><option>Auto</option><option>Moving help</option><option>Lessons</option><option>Pets</option><option>Other</option></select>
             </div>
@@ -1326,7 +1325,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             <p id="service-cash-note" class="field-hint" style="margin-top:-6px;">Buyers see: &ldquo;If you pay cash, you pay the seller directly. SOVR1N doesn&rsquo;t process cash payments, so there is no SOVR1N fee and no SOVR1N payment protection on that sale.&rdquo;</p>
             <div><label class="field-label" for="service-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="service-tags" name="tags" class="input-base" placeholder="e.g. yard, weekly"></div>
             <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Services</button>
-            <p style="font-size:11px;text-align:center;color:var(--dim);">SOVR1N fee: 2.6% on completed sales. Card processing is extra; see the FAQ.</p>
+            <p style="font-size:11px;text-align:center;color:var(--dim);">Services is a directory: customers see your example price and contact you directly. Services aren&rsquo;t booked or paid for through SOVR1N.</p>
         </form>
             <aside class="form-help" aria-label="Listing tips">
                 <p class="form-help-title">Tips for a good listing</p>
@@ -1521,7 +1520,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">What fees do sellers pay?</h3>
                 <p style="color:var(--dim);">Joining and posting are free. When a sale is paid by card, two fees come out of the price: the SOVR1N fee of 2.6%, and card processing from Stripe of 2.9% plus 30&cent; per charge.</p>
                 <p style="color:var(--dim);"><strong style="color:var(--cream);">Example:</strong> on a $20 sale, SOVR1N gets $0.52, Stripe gets $0.88, and you receive $18.60.</p>
-                <p style="color:var(--dim);">The Market and Services posting forms show this breakdown as you type your price, so you can set a price that covers the fees.</p>
+                <p style="color:var(--dim);">The Market posting form shows this breakdown as you type your price, so you can set a price that covers the fees. Services listings are a directory and aren&rsquo;t booked or paid for through SOVR1N.</p>
             </div>
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">Can I pay cash?</h3>
