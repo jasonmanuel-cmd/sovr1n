@@ -1,5 +1,13 @@
 # TODO
 
+## Added 2026-12-20 (3) (beta go-ahead check, branch claude/project-thread-5juo1w)
+
+- [ ] **db:push on production is still NOT confirmed, and the last evidence says it had not run.** Vercel runtime errors show `column "contact" of relation "users" does not exist` on `/api/auth/profile` three times on 2026-12-19 02:16-02:21 UTC (production deployment for PR #50). No later write to that route was seen. Run `npm run db:push` from the folder whose `.env.local` points at the production branch, then check `GET /api/health?deep=1`: after this branch merges it reports `database: { ok: false, reason: "schema_outdated", missing: [...] }` until the schema is current.
+- [x] `npm ci` "broken install file" is a false alarm: the lockfile is valid for npm 11 (Node 24, which CI uses; CI is green on main b05f69f). Only npm 10 (Node 22) reports missing nested astro peer deps. No lockfile change made. Use Node 24 locally.
+- [x] `/api/providers/:id` no longer returns the owner's legal name; it returns `poster` (chosen display name) like the list route. The frontend does not call this route today.
+- [ ] One real production sign-up: still not done. The cloud session cannot reach www.sovr1n.com and did not create an account on the client's site. Owner/Jay does it by hand (label the account as a test, delete it after).
+- [ ] Frank's go/no-go: no reply from Frank after Jay's Dec 20 11:43 UTC Services email as of 19:40 UTC.
+
 ## Added 2026-12-20 (audit: state of main 9a867bb)
 
 PRs #50, #51, #52 are MERGED (see PROJECT_STATE audit snapshot). Open items, by priority:

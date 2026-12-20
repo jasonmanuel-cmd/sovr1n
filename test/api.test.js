@@ -761,7 +761,9 @@ dbTest('GET /providers/:id returns the provider with its owner', async () => {
   let r = await api('api/providers/[id].js', { query: { id: f.adaMoves.id } });
   assert.equal(r.status, 200);
   assert.equal(r.body.provider.business_name, 'Ada Moves');
-  assert.deepEqual(r.body.provider.users, { full_name: 'Ada Poster', avatar_url: null, city: 'Bakersfield' });
+  assert.deepEqual(r.body.provider.users, { avatar_url: null, city: 'Bakersfield' });
+  assert.equal(r.body.provider.poster.id, f.adaMoves.user_id);
+  assert.ok(!('full_name' in r.body.provider.users), 'the legal name stays out of a public response');
   for (const id of [UNKNOWN_ID, 'provider-1']) {
     r = await api('api/providers/[id].js', { query: { id } });
     assert.equal(r.status, 404);
@@ -1425,7 +1427,19 @@ dbTest('deep health check names what is wrong', async () => {
   r = await deep({ NEON_AI_GATEWAY_TOKEN: undefined }, async () => { throw new Error('must not be called'); });
   assert.deepEqual(r.body.checks.aiGateway, { ok: false, reason: 'not_configured' });
 
-  // Database: tables missing, then unreachable.
+  // Database: schema behind the code (db:push not run), then tables missing, then unreachable.
+  await db.sql('ALTER TABLE users RENAME COLUMN contact TO contact_moved');
+  await db.sql('ALTER TABLE events RENAME TO events_moved');
+  try {
+    r = await deep({}, catalog([{ id: 'gpt-5-mini', enabled: true }]));
+    assert.deepEqual(r.body.checks.database, { ok: false, reason: 'schema_outdated', missing: ['users.contact', 'events'] });
+  } finally {
+    await db.sql('ALTER TABLE users RENAME COLUMN contact_moved TO contact');
+    await db.sql('ALTER TABLE events_moved RENAME TO events');
+  }
+  r = await deep({}, catalog([{ id: 'gpt-5-mini', enabled: true }]));
+  assert.deepEqual(r.body.checks.database, { ok: true });
+
   await db.sql('ALTER TABLE users RENAME TO users_moved');
   try {
     r = await deep({}, catalog([{ id: 'gpt-5-mini', enabled: true }]));
