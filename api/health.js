@@ -13,11 +13,30 @@ const gateway = require('../lib/ai-gateway');
 const DEEP_TTL_MS = 30000;
 let deepCache = null;
 
+// The newest schema pieces the code relies on. `npm run db:push` adds them;
+// until it has run on a database, the deep check says which are missing, so
+// "is production up to date?" has an answer without writing anything.
+// Add a line here whenever neon/schema.sql gains something new that a route uses.
+const REQUIRED_SCHEMA = [
+  { name: 'users.contact', table: 'users', column: 'contact' }, // Dec 17: profile contact links
+  { name: 'events', table: 'events' },                          // Dec 18: community calendar
+];
+
 async function checkDatabase() {
   if (!env('DATABASE_URL')) return { ok: false, reason: 'not_configured' };
   try {
     const rows = await query`SELECT to_regclass('public.users') IS NOT NULL AS has_users`;
-    return rows[0] && rows[0].has_users ? { ok: true } : { ok: false, reason: 'schema_missing' };
+    if (!rows[0] || !rows[0].has_users) return { ok: false, reason: 'schema_missing' };
+    const tables = [...new Set(REQUIRED_SCHEMA.map(p => p.table))];
+    const found = await query`
+      SELECT table_name, column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = ANY(${tables}::text[])`;
+    const has = new Set(found.map(r => r.table_name));
+    const hasColumn = new Set(found.map(r => `${r.table_name}.${r.column_name}`));
+    const missing = REQUIRED_SCHEMA
+      .filter(p => (p.column ? !hasColumn.has(`${p.table}.${p.column}`) : !has.has(p.table)))
+      .map(p => p.name);
+    return missing.length ? { ok: false, reason: 'schema_outdated', missing } : { ok: true };
   } catch (err) {
     console.error('[health] database check failed:', err.message || err.code || err);
     return { ok: false, reason: 'unreachable' };

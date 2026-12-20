@@ -1,5 +1,17 @@
 # AI HANDOFF
 
+## Session 2026-12-20 (3) (Claude, branch claude/project-thread-5juo1w): beta go-ahead check
+
+**Why:** find what still blocks Frank's beta go-ahead.
+
+**What changed:** `api/health.js` deep check now also reports whether the newest schema pieces exist (`REQUIRED_SCHEMA`: `users.contact`, `events`), read-only via information_schema; reason `schema_outdated` with a `missing` list. Add a line to `REQUIRED_SCHEMA` whenever schema.sql gains something a route needs. `api/providers/[id].js` returns `poster` instead of the legal name. Tests updated.
+
+**Facts:** production deploy b05f69f READY; deep health `database ok`, AI Gateway `model_not_in_catalog` (fix with the `AI_MODEL` env var, owner's call). Runtime errors (Vercel) prove `users.contact` was missing on Dec 19. The production Neon branch is not visible to this session's Neon connector. `npm ci` works on npm 11; fails only on npm 10.
+
+**Verification:** `npm test` 219/219 (non-root, embedded Postgres). `npm run build` passes.
+
+**Not done:** no db:push, no env change, no live sign-up, no merge.
+
 ## Session 2026-12-20 (2) (Claude, branch claude/stoic-cerf-lws98j): audit + docs refresh
 
 **Why:** Jay asked for a full audit of what is done, what is open, and what changed in the last 48 hours.
