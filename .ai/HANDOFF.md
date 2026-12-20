@@ -1,5 +1,21 @@
 # AI HANDOFF
 
+## Session 2026-12-20 (2) (Claude, branch claude/stoic-cerf-lws98j): audit + docs refresh
+
+**Why:** Jay asked for a full audit of what is done, what is open, and what changed in the last 48 hours.
+
+**What changed:** `.ai/` docs only, no code. PROJECT_STATE gained a reading guide, an audit snapshot, and a HISTORICAL banner over the Supabase-era block; Dec 15/18/20 sections now say merged. TODO gained an audit block (blocking, decisions, stale items closed).
+
+**Facts established (git + GitHub + GET probes of production):**
+- main = 9a867bb. PR #50 (Dec 18), #51 (Dec 18), #52 (Dec 20) merged. Draft #48 still open. Dependabot #39/#44/#46/#47 closed unmerged.
+- Production: health deep check database OK; listings 200; events 200 `[]`; AI Gateway `model_not_in_catalog`.
+- Earlier docs said the Dec 18 and Dec 20 PRs were unmerged; they were wrong.
+
+**Unverified (do first next session):** `db:push` on production after #50 (use a write, not a GET); `npm ci` on main; whether Frank gave go/no-go.
+
+**Not done:** no code, schema, or deployment changes. No PR comments.
+
+
 ## Session 2026-12-20 (Claude, branch claude/project-thread-gullau)
 
 **Why:** Frank emailed Dec 20 (UTC) that the Services page still told providers there's a 2.6% fee; Services is meant to be a directory with contact info and example prices, not a place to book or pay. He supplied the replacement sentence.

@@ -1,14 +1,33 @@
 # TODO
 
+## Added 2026-12-20 (audit: state of main 9a867bb)
+
+PRs #50, #51, #52 are MERGED (see PROJECT_STATE audit snapshot). Open items, by priority:
+
+**Blocking beta**
+- [ ] Confirm `npm run db:push` ran on production Neon after #50 (adds `users.contact` and `events`). Test: save a profile contact link, post a calendar event. `/api/events` returning `[]` proves nothing.
+- [ ] Frank's go/no-go on the no-charge beta (due Dec 20); record the answer here.
+- [ ] Confirm `npm ci` works on main (lockfile reportedly out of sync after #51).
+- [ ] One real production sign-up (never exercised).
+
+**Owner decisions**
+- [ ] `/api/providers/:id` still returns the provider's full legal name (same leak #50 fixed on listings).
+- [ ] Fix the AI Gateway model: health reports `model_not_in_catalog` for `gpt-5-mini`.
+- [ ] Draft PR #48 (secret scan, dead legacy code) open since Dec 15: merge or close.
+- [ ] Delete orphaned Flutter/Dart files (`lib/*.dart`, `lib/core|data|domain|ui`, `pubspec.yaml`), root `app/` duplicate, and stray `34.jpg`, `35.jpg`, `test.txt`.
+- [ ] Sovereignty: production DB (Neon branch `br-odd-voice-be3ylqm1`) has no known owning account; `sovr1n.com` is not in Resend and DNS sits at Namecheap. Record who holds each login.
+
+**Stale items closed by this audit:** the Supabase env-var/anon-key blockers and "Supabase MCP verification" (Supabase is retired); "Merge or close PR #3" and "Merge or fold PR #22" (old; check the GitHub PR list, neither is in the recent list); Dependabot #39/#44 are closed.
+
 ## Added 2026-12-20 (Services directory-only)
 
-- [ ] Frank to confirm the directory wording on the preview, then merge.
+- [x] Services directory wording merged as PR #52 (Dec 20). Frank still to confirm the wording on production.
 - [ ] Owner decision: drop "I accept cash", "BOOK HOW FAR AHEAD?" and rename "RATE" to "Example price" on the service form? Does the $2 quarterly unlock still cover services?
 - [ ] Sync package-lock.json with package.json (`npm ci` fails on main since #51).
 
 ## Added 2026-12-18 (Dec 17 call fixes)
 
-- [ ] **Before merging the Dec 18 PR:** run `npm run db:push` against production Neon (adds `users.contact` and the `events` table). Public profiles load without it, but saving contact links fails until it exists.
+- [ ] PR #50 merged Dec 18. `npm run db:push` against production Neon (adds `users.contact` and the `events` table) is NOT confirmed; see the Dec 20 audit block. Public profiles load without it, but saving contact links fails until it exists.
 - [ ] Frank walks the preview by Sunday Dec 20: go or no-go for the no-charge beta.
 - [x] Cash option built Dec 18 (Frank asked on the Dec 17 call): details.cash, note on listing, Terms 'Cash Payments', FAQ 'Can I pay cash?'. Lawyer to review the wording before launch.
 - [x] 'Mark sold / take down' on My profile; inactive listings 404 on /api/listings/:id except for the seller.
