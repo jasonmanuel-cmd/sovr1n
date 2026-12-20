@@ -1,5 +1,11 @@
 # TODO
 
+## Added 2026-12-20 (Services directory-only)
+
+- [ ] Frank to confirm the directory wording on the preview, then merge.
+- [ ] Owner decision: drop "I accept cash", "BOOK HOW FAR AHEAD?" and rename "RATE" to "Example price" on the service form? Does the $2 quarterly unlock still cover services?
+- [ ] Sync package-lock.json with package.json (`npm ci` fails on main since #51).
+
 ## Added 2026-12-18 (Dec 17 call fixes)
 
 - [ ] **Before merging the Dec 18 PR:** run `npm run db:push` against production Neon (adds `users.contact` and the `events` table). Public profiles load without it, but saving contact links fails until it exists.

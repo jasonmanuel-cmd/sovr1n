@@ -1,5 +1,18 @@
 # AI HANDOFF
 
+## Session 2026-12-20 (Claude, branch claude/project-thread-gullau)
+
+**Why:** Frank emailed Dec 20 (UTC) that the Services page still told providers there's a 2.6% fee; Services is meant to be a directory with contact info and example prices, not a place to book or pay. He supplied the replacement sentence.
+
+**What changed (src/pages/index.astro only):** Service Providers banner copy (Frank's sentence, verbatim); removed the `[data-fee-calc]` box and the "SOVR1N fee: 2.6%" footnote from the Offer a service form, replaced by a directory note; FAQ "What fees do sellers pay?" now says only the Market form shows the breakdown. fees.js untouched (it skips pages with no box).
+
+**Left alone on purpose (owner to decide):** the "I accept cash" checkbox and its "no SOVR1N fee" note on the service form, the "BOOK HOW FAR AHEAD?" label, the "RATE" label (Frank says "example prices"), About "$2 quarterly to unlock sales and services", Terms "Platform Fee".
+
+**Found:** `npm ci` fails on main: package-lock.json is out of sync with package.json after the Dec dependabot merge (#51), e.g. missing @vercel/functions@3.13.0. `npm install` works.
+
+**Verification:** `npm run build` passes and dist/index.html carries the new copy with no service fee box. fees + launch tests 19/19. Full suite not run (needs a non-root user for embedded Postgres).
+
+
 ## Session 2026-12-18 (Claude, branch claude/project-thread-hzczkh)
 
 **Why:** Dec 17 call with Frank (Gemini notes) and Jay's two-page beta approval packet the same night. Frank reviews by Sunday Dec 20.

@@ -1,5 +1,10 @@
 # PROJECT STATE
 
+## Status 2026-12-20
+
+Services is a directory only (Frank's Dec 20 email). On branch `claude/project-thread-gullau` (draft PR): the Service Providers page banner now reads "Browse local providers, compare example prices, and contact them directly. Services aren't booked or paid for through SOVR1N." (Frank's wording). The Offer a service form no longer shows the fee calculator or the 2.6% fee line, and the FAQ says only the Market form shows the fee breakdown. Market, Drivers, Terms and the About fee list still say 2.6%.
+
+
 ## Status 2026-12-18
 
 Beta fixes from the Dec 17 call with Frank on branch `claude/project-thread-hzczkh` (draft PR, not merged or deployed). Frank reviews by Sunday Dec 20 and gives go or no-go for a small, no-charge Bakersfield beta.
