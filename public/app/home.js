@@ -82,7 +82,8 @@
   };
 
   App.openHamburgerDrawer = function () {
-    document.getElementById('hamburger-drawer')?.classList.add('open');
+    const drawer = document.getElementById('hamburger-drawer');
+    if (drawer) { drawer.inert = false; drawer.setAttribute('aria-hidden', 'false'); drawer.classList.add('open'); }
     document.getElementById('hamburger-btn')?.setAttribute('aria-expanded', 'true');
     App.renderCityList(window.CRAIGSLIST_CITIES || [], 'drawer-city-list');
     App.updateDrawerAuthUI();
@@ -95,7 +96,8 @@
   };
 
   App.closeHamburgerDrawer = function () {
-    document.getElementById('hamburger-drawer')?.classList.remove('open');
+    const drawer = document.getElementById('hamburger-drawer');
+    if (drawer) { if (drawer.contains(document.activeElement)) document.getElementById('hamburger-btn')?.focus(); drawer.classList.remove('open'); drawer.inert = true; drawer.setAttribute('aria-hidden', 'true'); }
     document.getElementById('hamburger-btn')?.setAttribute('aria-expanded', 'false');
   };
 

@@ -203,7 +203,7 @@ const App = {
       ['Advance notice / prep time', details.leadTime],
       ['Area', Utils.listingArea(details)],
       ['Service area', details.serviceArea],
-      ['Payment', details.cash ? 'Cash accepted' : null],
+      ['Payment', listing.type !== 'service' && details.cash ? 'Cash accepted' : null],
       ['Delivery', (details.delivery || []).map(d => deliveryLabels[d]).filter(Boolean).join(', ')],
     ].filter(([, value]) => value);
     const posterName = listing.poster?.name || 'the seller';
@@ -240,7 +240,7 @@ const App = {
           ${listing.tags.map(t => `<span class="badge badge-dim">${Utils.escapeHtml(t)}</span>`).join('')}
         </div>
       </div>` : ''}
-      ${details.cash ? `<p class="cash-note">${Utils.escapeHtml(Utils.CASH_NOTE)}</p>` : ''}
+      ${listing.type === 'service' ? '<p class="cash-note">Example prices only. Contact the provider directly; SOVR1N does not book or process service payments.</p>' : details.cash ? `<p class="cash-note">${Utils.escapeHtml(Utils.CASH_NOTE)}</p>` : ''}
       ${isOwner ? '' : `<button class="btn-primary" style="width:100%;margin-top:16px;" id="detail-contact">${svgIcon('messaging', 16)} Message ${Utils.escapeHtml(posterName)}</button>`}
     `;
     panel.querySelector('#detail-contact')?.addEventListener('click', () => App.openContactNotice(listing.user_id, posterName));
@@ -248,7 +248,7 @@ const App = {
     overlay.classList.add('active');
     panel.classList.add('active');
     document.body.classList.add('scroll-lock');
-    if (typeof Nav !== 'undefined') Nav.overlayOpened('detail');
+    if (typeof Nav !== 'undefined') Nav.overlayOpened('detail', { type: 'listing', id: listingId });
 
     requestAnimationFrame(() => {
       const closeBtn = panel.querySelector('.detail-close');
@@ -382,9 +382,10 @@ const App = {
     `).join('');
   },
 
-  async openLoadDetail(loadId) {
+  async openLoadDetail(loadId, canRender = () => true) {
     try {
       const data = await Utils.api('GET', `/loads/${encodeURIComponent(loadId)}`);
+      if (!canRender()) return;
       const load = data.load;
       this._listingsCache[load.id] = load;
       const panel = document.getElementById('detail-panel');
@@ -439,8 +440,8 @@ const App = {
       `;
       panel.querySelector('#detail-contact')?.addEventListener('click', () => App.openContactNotice(load.poster_id, poster));
       overlay.classList.add('active'); panel.classList.add('active'); document.body.classList.add('scroll-lock');
-      if (typeof Nav !== 'undefined') Nav.overlayOpened('detail');
-    } catch (err) { Utils.showToast(err.message, 'error'); }
+      if (typeof Nav !== 'undefined') Nav.overlayOpened('detail', { type: 'load', id: loadId });
+    } catch (err) { if (canRender()) Utils.showToast(err.message, 'error'); }
   },
 
   async cancelLoad(loadId) {

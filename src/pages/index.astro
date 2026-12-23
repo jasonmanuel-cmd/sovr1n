@@ -622,7 +622,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <header style="position:relative;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:20px 18px;max-width:856px;margin:0 auto;width:100%;">
     <nav aria-label="Breadcrumb"><a href="/" aria-current="page" style="color:var(--cream);font-size:14px;">Home</a></nav>
     <div style="display:flex;align-items:center;gap:10px;">
-        <button class="btn-ghost btn-sm" id="hamburger-btn" onclick="App.openHamburgerDrawer()" aria-label="Open menu" style="width:38px;height:38px;padding:0;">
+        <button class="btn-ghost btn-sm" id="hamburger-btn" aria-expanded="false" aria-controls="hamburger-drawer" onclick="App.openHamburgerDrawer()" aria-label="Open menu" style="width:38px;height:38px;padding:0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
         </button>
         <button class="btn-secondary btn-sm" onclick="App.openProfileOrLogin()" id="header-auth-btn">
@@ -633,7 +633,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 </header>
 
 <!-- HAMBURGER DRAWER -->
-<div class="modal-bg" id="hamburger-drawer" role="dialog" aria-modal="true" onclick="if(event.target===this)App.dismissHamburgerDrawer()">
+<div class="modal-bg" id="hamburger-drawer" inert aria-hidden="true" role="dialog" aria-modal="true" onclick="if(event.target===this)App.dismissHamburgerDrawer()">
     <div class="modal-panel" style="max-width:420px;margin:0 auto;padding:24px;">
         <button class="modal-close" onclick="App.dismissHamburgerDrawer()" aria-label="Close menu">&times;</button>
         <h2 class="font-display" style="font-size:22px;font-weight:600;margin-bottom:4px;color:var(--cream);">Choose your city</h2>
@@ -872,6 +872,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-transportation">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
+            <button class="back-btn" type="button" onclick="App.back()" aria-label="Go back">&larr;</button>
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / CA / <span data-transport-city></span> / Transportation</nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
@@ -900,6 +901,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-transportation-class">
     <main class="marketplace-screen marketplace-screen-wide">
         <header class="marketplace-screen-header">
+            <button class="back-btn" type="button" onclick="App.back()" aria-label="Go back">&larr;</button>
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / CA / <span data-transport-city></span> / <button type="button" onclick="Marketplace.openTransportation()">Transportation</button></nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
@@ -932,6 +934,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-rentals">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
+            <button class="back-btn" type="button" onclick="App.back()" aria-label="Go back">&larr;</button>
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / CA / <span class="module-city">Bakersfield</span> / Rentals</nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
@@ -953,6 +956,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-calendar">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
+            <button class="back-btn" type="button" onclick="App.back()" aria-label="Go back">&larr;</button>
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / CA / <span class="module-city">Bakersfield</span> / Community Calendar</nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
@@ -988,6 +992,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-my-profile">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
+            <button class="back-btn" type="button" onclick="App.back()" aria-label="Go back">&larr;</button>
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / My profile</nav>
             <div class="profile-header-actions">
                 <details class="profile-menu" id="profile-menu">
@@ -1096,6 +1101,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 <div class="module-view" id="mod-public-profile">
     <main class="marketplace-screen">
         <header class="marketplace-screen-header">
+            <button class="back-btn" type="button" onclick="App.back()" aria-label="Go back">&larr;</button>
             <nav aria-label="Breadcrumb"><button type="button" onclick="App.goHome()">Home</button> / Member profile</nav>
             <button class="btn-secondary btn-sm" type="button" data-account-action onclick="App.openProfileOrLogin()">Sign in</button>
         </header>
@@ -1321,8 +1327,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <p id="service-zip-note" class="field-hint" style="margin-top:-6px;">Buyers see your ZIP code and distance, never your street address.</p>
             <div><label class="field-label" for="service-area">SERVICE AREA <span class="field-hint">(optional)</span></label><input id="service-area" name="serviceArea" class="input-base" maxlength="120" placeholder="e.g. Bakersfield and Oildale"></div>
-            <label class="cash-option"><input type="checkbox" name="cash" id="service-cash" aria-describedby="service-cash-note"> I accept cash</label>
-            <p id="service-cash-note" class="field-hint" style="margin-top:-6px;">Buyers see: &ldquo;If you pay cash, you pay the seller directly. SOVR1N doesn&rsquo;t process cash payments, so there is no SOVR1N fee and no SOVR1N payment protection on that sale.&rdquo;</p>
+            <p class="field-hint">Example prices only. Customers contact you directly; SOVR1N does not book services or process payments.</p>
             <div><label class="field-label" for="service-tags">TAGS <span class="field-hint">(comma separated)</span></label><input id="service-tags" name="tags" class="input-base" placeholder="e.g. yard, weekly"></div>
             <button type="submit" class="btn-primary" style="width:100%;padding:14px;">Post to Services</button>
             <p style="font-size:11px;text-align:center;color:var(--dim);">Services is a directory: customers see your example price and contact you directly. Services aren&rsquo;t booked or paid for through SOVR1N.</p>
@@ -1383,7 +1388,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
                 <div class="about-points">
                     <div class="about-point">
                         <div class="about-check" aria-hidden="true">✓</div>
-                        <div><strong style="color:var(--cream);">Fair Pricing</strong> — Minimal, transparent fees with built-in calculators.<ul class="about-sub"><li>Free profile and shopping.</li><li>$2 quarterly to unlock sales and services after the beta period.</li><li>2.6% SOVR1N transaction fee.</li><li>Stripe card processing fee of 2.9% plus 30 cents.</li><li>Optional cash option (no transaction or processing fees).</li></ul></div>
+                        <div><strong style="color:var(--cream);">Fair Pricing</strong> — Minimal, transparent fees with built-in calculators.<ul class="about-sub"><li>Free profile and shopping.</li><li>Proposed $2 quarterly Market selling unlock after the free pilot; no charge now. Services is directory-only.</li><li>2.6% SOVR1N transaction fee.</li><li>Stripe card processing fee of 2.9% plus 30 cents.</li><li>Optional cash option (no transaction or processing fees).</li></ul></div>
                     </div>
                     <div class="about-point">
                         <div class="about-check" aria-hidden="true">✓</div>
@@ -1473,8 +1478,8 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <div>
                 <h3 style="color:var(--cream);font-weight:600;margin-bottom:6px;">Platform Fee</h3>
-                <p>SOVR1N charges a 2.6% platform fee on completed transactions. This fee funds platform operation and support.</p>
-                <p style="margin-top:6px;">Card payments also carry a processing fee from our payment processor, Stripe: 2.9% plus 30&cent; per charge. Both fees come out of the seller&rsquo;s price, and the posting forms show the seller what they will receive before they post. Sellers set their own prices and may raise them to cover these fees.</p>
+                <p>The invite-only Bakersfield Market pilot is free without checkout. The 2.6% fee is proposed for future Market card checkout. Services is directory-only; no platform booking or payment.</p>
+                <p style="margin-top:6px;">Future Market card checkout would carry a processing fee from Stripe: 2.9% plus 30&cent; per charge. Both fees come out of the seller&rsquo;s price, and the Market calculator illustrates the future fee breakdown. Sellers set their own prices and may raise them to cover these fees.</p>
             </div>
             <div style="padding:12px;background:rgba(74,158,255,0.07);border-radius:var(--rad-md);border-left:2px solid var(--warm);">
                 <p style="font-size:12px;color:var(--muted);">By using SOVR1N, you agree to these terms. For complete legal terms, contact support.</p>
@@ -1518,7 +1523,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
             </div>
             <div>
                 <h3 style="color:var(--warm);font-weight:600;margin-bottom:6px;">What fees do sellers pay?</h3>
-                <p style="color:var(--dim);">Joining and posting are free. When a sale is paid by card, two fees come out of the price: the SOVR1N fee of 2.6%, and card processing from Stripe of 2.9% plus 30&cent; per charge.</p>
+                <p style="color:var(--dim);">The invite-only Bakersfield Market pilot is free, with no checkout or seller charges. Future Market card checkout would include these proposed fees: the SOVR1N fee of 2.6%, and card processing from Stripe of 2.9% plus 30&cent; per charge.</p>
                 <p style="color:var(--dim);"><strong style="color:var(--cream);">Example:</strong> on a $20 sale, SOVR1N gets $0.52, Stripe gets $0.88, and you receive $18.60.</p>
                 <p style="color:var(--dim);">The Market posting form shows this breakdown as you type your price, so you can set a price that covers the fees. Services listings are a directory and aren&rsquo;t booked or paid for through SOVR1N.</p>
             </div>
@@ -1546,7 +1551,7 @@ import missionText from "../content/sovr1n-mission.txt?raw";
 </div>
 
 <!-- DETAIL OVERLAY + PANEL -->
-<div class="detail-overlay" id="detail-overlay" onclick="App.closeDetail()"></div>
+<div class="detail-overlay" id="detail-overlay"></div>
 <div class="detail-panel" id="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title"></div>
 
 <!-- TOAST CONTAINER -->

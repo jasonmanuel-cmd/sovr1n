@@ -276,3 +276,16 @@ body .listing-toggle { margin-top:8px; }
 .calendar-when { color: var(--teal) !important; font-weight: 600; }
 .calendar-event a { font-size: 13px; width: fit-content; }
 .calendar-event .btn-sm { width: fit-content; }
+
+/* Rectangular Market and Services browse cards. */
+#mod-services-buyer .listing-card, #mod-service-providers .listing-card {display:grid; grid-template-columns:clamp(88px,25%,148px) minmax(0,1fr); align-items:stretch; min-height:116px; overflow:hidden;}
+#mod-services-buyer .listing-photo, #mod-service-providers .listing-photo {position:relative; width:100%; height:100%; min-height:116px; aspect-ratio:auto; overflow:hidden;}
+#mod-services-buyer .listing-photo img, #mod-service-providers .listing-photo img {width:100%; height:100%; object-fit:cover; position:absolute; inset:0;}
+#mod-services-buyer .listing-info, #mod-service-providers .listing-info {min-width:0; padding:12px; overflow-wrap:anywhere;}
+#mod-services-buyer .listing-title, #mod-service-providers .listing-title {font-size:16px;}
+#mod-services-buyer .listing-desc, #mod-service-providers .listing-desc {font-size:14px;}
+#mod-services-buyer .skeleton-card, #mod-service-providers .skeleton-card {height:128px;}
+body .breadcrumb a, body .marketplace-screen-header nav button:not(.back-btn), body .poster-link {text-decoration:underline; text-underline-offset:3px; cursor:pointer;}
+body a[href], body button:not(:disabled), body [role="button"] {cursor:pointer;}
+body a:focus-visible, body button:focus-visible, body [role="button"]:focus-visible {outline:2px solid var(--warm); outline-offset:3px;}
+body .marketplace-screen-header > .back-btn {flex-shrink:0;}

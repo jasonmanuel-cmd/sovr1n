@@ -109,12 +109,12 @@ const Utils = {
     return `
       <div class="card card-interactive listing-card" data-id="${listing.id}" tabindex="0" role="button" onclick="App.openDetailView('${listing.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();App.openDetailView('${listing.id}')}" aria-label="View details for ${this.escapeHtml(listing.title)}">
         <div class="listing-photo">
-          ${photo ? `<img src="${photo}" alt="${this.escapeHtml(listing.title)}" loading="lazy">` : `<div class="listing-photo-placeholder" aria-hidden="true">${svgIcon('box', 30)}</div>`}
+          ${photo ? `<img src="${this.escapeHtml(photo)}" alt="${this.escapeHtml(listing.title)}" loading="lazy">` : `<div class="listing-photo-placeholder" aria-hidden="true">${svgIcon('box', 30)}</div>`}
           ${listing.type ? `<span class="listing-type-chip">${listing.type === 'service' ? svgIcon('spark', 10) : svgIcon('bag', 10)} ${listing.type === 'service' ? 'Service' : 'Item'}</span>` : ''}
         </div>
         <div class="listing-info">
           <h4 class="listing-title">${this.escapeHtml(listing.title)}</h4>
-          <p class="listing-desc">${this.escapeHtml(this.truncate(listing.description, 50))}</p>
+          <p class="listing-desc">${this.escapeHtml(this.truncate(listing.description, 110))}</p>
           ${priceHtml}
           <div class="listing-meta">
             ${listing.poster && typeof People !== 'undefined' ? People.linkHtml(listing.poster, listing.user_id) : ''}

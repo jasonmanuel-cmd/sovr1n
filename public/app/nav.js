@@ -48,7 +48,7 @@ const Nav = {
   },
 
   parse(hash) {
-    const match = /^#\/([a-z-]+)(?:\/([^/?#]+))?$/.exec(hash || '');
+    const match = /^#\/([a-z-]+)(?:\/([^/?#]+))?$/.exec((hash || '').split('?overlay=')[0]);
     if (!match) return null;
     let id = null;
     try { id = match[2] ? decodeURIComponent(match[2]) : null; } catch (_) { id = null; }
@@ -77,19 +77,21 @@ const Nav = {
   },
 
   // An overlay opened over the current screen.
-  overlayOpened(kind) {
+  overlayOpened(kind, detail = null) {
     if (this.restoring) return;
     const cur = this.state();
     if (!cur) return;
-    if (cur.overlay === kind) return;
-    const next = Object.assign({}, cur, { overlay: kind });
+    if (cur.overlay === kind && (!detail || (cur.detail?.type === detail.type && cur.detail?.id === detail.id))) return;
+    const next = Object.assign({}, cur, { overlay: kind, detail });
+    const screenUrl = this.url(cur.module, cur.id);
+    const overlayUrl = screenUrl + (screenUrl.includes('#') ? '' : '#') + '?overlay=' + encodeURIComponent(kind);
     if (cur.overlay) {
       // One overlay swapped for another (a listing's Message button opens
       // the messages panel): keep a single entry.
-      history.replaceState(next, '', location.href);
+      history.replaceState(next, '', overlayUrl);
     } else {
       next.depth = cur.depth + 1;
-      history.pushState(next, '', location.href);
+      history.pushState(next, '', overlayUrl);
     }
     this.depthSeen = next.depth;
   },
@@ -99,6 +101,7 @@ const Nav = {
   dismiss(kind, close) {
     const cur = this.state();
     if (cur && cur.overlay === kind) {
+      if (kind === 'detail') close();
       history.back();
       return;
     }
@@ -178,13 +181,21 @@ const Nav = {
     const route = this.parse(location.hash);
     const module = route ? route.module : null;
     const id = route ? route.id : null;
-    if (module === App.activeModule && (id || null) === (App.activeParam || null)) return;
-    if (!cur) {
+    const sameScreen = module === App.activeModule && (id || null) === (App.activeParam || null);
+    if (!cur && !sameScreen) {
       // An entry we did not make (an in-page #anchor). Give it a state so
       // the depth count stays right.
       history.replaceState({ sov: 1, module, id, overlay: null, depth: this.depthSeen + 1 }, '', location.href);
     }
-    this.show(route);
+    if (!sameScreen) this.show(route);
+    if (keep === 'detail' && cur.detail && !this.isOpen('detail')) {
+      const { type, id: detailId } = cur.detail;
+      if (type === 'listing') App.openDetailView(detailId);
+      if (type === 'load') App.openLoadDetail(detailId, () => {
+        const now = this.state();
+        return now?.overlay === 'detail' && now.depth === cur.depth && now.detail?.type === type && now.detail?.id === detailId;
+      });
+    }
   },
 
   // In-site back arrow on a screen.
@@ -227,7 +238,7 @@ const Nav = {
     const route = this.parse(location.hash);
     if (cur) {
       // A refresh keeps its history entry; drop any overlay it was showing.
-      history.replaceState(Object.assign({}, cur, { overlay: null }), '', location.href);
+      history.replaceState(Object.assign({}, cur, { overlay: null, detail: null }), '', this.url(cur.module, cur.id));
       this.depthSeen = cur.depth;
     } else {
       history.replaceState({ sov: 1, module: route ? route.module : null, id: route ? route.id : null, overlay: null, depth: 0 }, '', location.href);
